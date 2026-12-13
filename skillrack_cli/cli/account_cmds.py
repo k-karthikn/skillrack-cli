@@ -1,0 +1,90 @@
+"""whoami / profile show / status commands."""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+
+import httpx
+
+from .. import credentials, session
+from ..config import config_dir
+from .context import PROG, client, fail, session_client, stored_secret
+
+
+def cmd_whoami(_: argparse.Namespace) -> int:
+    if not credentials.saved_username() and not session.has_saved_cookies():
+        return fail("not logged in -- run 'login' first")
+    _http_client, account = session_client()
+    if account is None:
+        return fail("session expired and no stored password -- run 'login'")
+    print(f"name:     {account.name or 'unknown'}")
+    print(f"roll:     {account.username}")
+    if account.login_id:
+        print(f"login id: {account.login_id}")
+    print("session:  authenticated")
+    print(f"keyring:  {credentials.backend_name()}")
+    stored = "yes" if credentials.get_password() else "no"
+    print(f"stored password: {stored}")
+    if stored == "no":
+        print(
+            "  (cookies alone are enough for whoami, but `profile show` needs\n"
+            "   the password -- run `login` once to store it)"
+        )
+    return 0
+
+
+def cmd_profile_show(args: argparse.Namespace) -> int:
+    http_client, account = session_client()
+    if account is None:
+        if not args.ask_password:
+            return fail("not logged in -- run 'login' first")
+        username = credentials.saved_username() or input(
+            "SkillRack login id (e.g. 113224041083@vec): "
+        ).strip()
+        if not username:
+            return fail("a login id is required", 2)
+        password = getpass.getpass("SkillRack password: ")
+        try:
+            account = session.authenticate(username, password)
+        except session.RejectedLogin:
+            return fail("the site rejected that login id / password")
+        except (session.AuthError, httpx.HTTPError) as exc:
+            return fail(str(exc))
+        http_client = client()
+        session.load_cookies(http_client)
+    password = stored_secret(ask=args.ask_password)
+    if not password:
+        return fail(
+            "no password available to unlock the profile gate. "
+            f"run `{PROG} login` once (stores it in the OS keyring), or "
+            f"run `{PROG} profile show --ask-password` to type it for this command only."
+        )
+    try:
+        html = session.unlock_profile(http_client, password)
+    except session.AuthError as exc:
+        return fail(str(exc))
+    session.save_cookies(http_client)
+    text = session.html_to_text(html) if not args.raw else html
+    print(text)
+    return 0
+
+
+def cmd_status(_: argparse.Namespace) -> int:
+    has_password = bool(credentials.get_password())
+    username = credentials.saved_username()
+    print(f"config dir:  {config_dir()}")
+    print(
+        f"config file: "
+        f"{'present' if config_dir().joinpath('config.json').exists() else 'missing (written by login)'}"
+    )
+    print(f"cookies:     {'present' if session.has_saved_cookies() else 'missing'}")
+    print(f"username:    {username or 'unset (run login)'}")
+    print(f"keyring:     {credentials.backend_name()}")
+    print(f"password:    {'stored' if has_password else 'not stored (run login)'}")
+    if session.has_saved_cookies() and not has_password:
+        print(
+            "\nsession cookies are cached, so `whoami` works, but commands that lift a\n"
+            "password gate (`profile show`) need the password: run `login` once."
+        )
+    return 0

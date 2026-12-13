@@ -1,0 +1,48 @@
+"""`problems solve` subcommand registration."""
+
+from __future__ import annotations
+
+import argparse
+
+from .solver_cmds import cmd_problems_solve
+
+
+def add_solve_subparser(problems_sub) -> None:
+    p_solve = problems_sub.add_parser(
+        "solve",
+        help="open the solver editor and Save/Run a solution "
+        "(a successful real run marks the problem solved)",
+    )
+    p_solve.add_argument("--level", type=int, required=True)
+    p_solve.add_argument("--category", type=int, required=True)
+    p_solve.add_argument("--track", type=int, required=True)
+    p_solve.add_argument(
+        "--set", dest="set_index", type=int, required=True, help="set index"
+    )
+    target = p_solve.add_mutually_exclusive_group(required=True)
+    target.add_argument("--problem", type=int, help="problem index within the set")
+    target.add_argument("--program-id", type=int, help="ProgramID, e.g. 9862")
+    p_solve.add_argument("--file", help="solution source file (free editors)")
+    p_solve.add_argument("--code", help="solution source text (free editors)")
+    p_solve.add_argument(
+        "--blanks", help="comma-separated blank answers (multifib editors)"
+    )
+    p_solve.add_argument(
+        "--blanks-file", help="JSON list of blank answers (multifib editors)"
+    )
+    p_solve.add_argument("--lang", help="language label or value, e.g. C or 2")
+    p_solve.add_argument("--captcha", type=int, help="captcha answer (else OCR)")
+    p_solve.add_argument(
+        "--captcha-out", help="where to save the captcha PNG if OCR/prompt needs it"
+    )
+    p_solve.add_argument("--custom-input", help="custom test input text")
+    p_solve.add_argument("--custom-input-file", help="custom test input file")
+    p_solve.add_argument("--custom-expected", help="custom expected output text")
+    p_solve.add_argument("--custom-expected-file", help="custom expected output file")
+    p_solve.add_argument(
+        "--save-only", action="store_true", help="Save without running"
+    )
+    p_solve.add_argument(
+        "--timeout", type=int, default=180, help="run poll timeout seconds"
+    )
+    p_solve.set_defaults(func=cmd_problems_solve)

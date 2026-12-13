@@ -1,0 +1,77 @@
+"""Top-level argparse builder (auth/profile here, problems delegated)."""
+
+from __future__ import annotations
+
+import argparse
+
+from .account_cmds import cmd_profile_show, cmd_status, cmd_whoami
+from .auth_cmds import cmd_login, cmd_logout
+from .context import PROG
+from .problems_parser import add_problems_subparser
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog=PROG,
+        description="Drive skillrack.com from the terminal (auth layer).",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    login = sub.add_parser(
+        "login", help="authenticate and store credentials in the OS keyring"
+    )
+    login.add_argument(
+        "--user", help="login id, e.g. 113224041083@vec (prompted if omitted)"
+    )
+    login.add_argument(
+        "--password-stdin",
+        action="store_true",
+        help="read the password from stdin instead of prompting (for scripts). "
+        "Never pass a password as an argument.",
+    )
+    login.add_argument(
+        "--no-confirm", action="store_true", help="skip the second password prompt"
+    )
+    login.add_argument(
+        "--debug",
+        action="store_true",
+        help="on failure, print the request trace (cookie names only, never values)",
+    )
+    login.set_defaults(func=cmd_login)
+
+    logout = sub.add_parser(
+        "logout", help="delete the stored password and cached session"
+    )
+    logout.set_defaults(func=cmd_logout)
+
+    whoami = sub.add_parser(
+        "whoami", help="show the account behind the current session"
+    )
+    whoami.set_defaults(func=cmd_whoami)
+
+    status = sub.add_parser(
+        "status", help="show credential/session storage state"
+    )
+    status.set_defaults(func=cmd_status)
+
+    profile = sub.add_parser("profile", help="profile commands (default: show)")
+    profile_sub = profile.add_subparsers(dest="profile_command")
+    show = profile_sub.add_parser(
+        "show",
+        help="unlock the profile editor gate with the stored password and print it",
+    )
+    show.add_argument(
+        "--ask-password",
+        action="store_true",
+        help="prompt if no password is stored (needed for one-off runs)",
+    )
+    show.add_argument("--raw", action="store_true", help="print raw HTML")
+    profile.set_defaults(
+        func=cmd_profile_show,
+        profile_command="show",
+        ask_password=False,
+        raw=False,
+    )
+
+    add_problems_subparser(sub)
+    return parser

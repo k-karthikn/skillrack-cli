@@ -1,0 +1,98 @@
+"""login / logout commands."""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import sys
+
+import httpx
+
+from .. import credentials, session
+from ..config import cookies_path
+from .context import fail
+
+
+def cmd_login(args: argparse.Namespace) -> int:
+    username = args.user or credentials.saved_username()
+    if not username:
+        username = input("SkillRack login id (e.g. 113224041083@vec): ").strip()
+    if not username:
+        return fail("a login id is required", 2)
+    if "@" not in username:
+        print(
+            "note: login ids usually include the college suffix, "
+            "e.g. 113224041083@vec",
+            file=sys.stderr,
+        )
+
+    if args.password_stdin:
+        password = sys.stdin.readline().rstrip("\n")
+    else:
+        password = getpass.getpass("SkillRack password: ")
+        if not args.no_confirm:
+            again = getpass.getpass("Repeat password: ")
+            if password != again:
+                return fail("passwords do not match")
+
+    if not password:
+        return fail("an empty password is not allowed", 2)
+
+    if not credentials.available():
+        return fail(
+            "no OS keyring backend available (backend: "
+            f"{credentials.backend_name()}). Start GNOME Keyring or KWallet first."
+        )
+
+    debug: list[str] = []
+    try:
+        account = session.authenticate(username, password, debug=debug)
+    except session.RejectedLogin as exc:
+        message = str(exc)
+        if "@" not in username:
+            message += " (this id has no college suffix -- try 113224041083@vec)"
+        fail(message)
+        if args.debug:
+            for line in debug:
+                print(f"  {line}", file=sys.stderr)
+        else:
+            print(
+                "  re-run with --debug to see the request trace "
+                "(cookie names only, never values)",
+                file=sys.stderr,
+            )
+        return 1
+    except session.AuthError as exc:
+        fail(str(exc))
+        if args.debug:
+            for line in debug:
+                print(f"  {line}", file=sys.stderr)
+        else:
+            print(
+                "  re-run with --debug to see the request trace "
+                "(cookie names only, never values)",
+                file=sys.stderr,
+            )
+        return 1
+    except httpx.HTTPError as exc:
+        return fail(f"network error: {exc}")
+
+    credentials.store_password(username, password)
+    who = account.name if account else username
+    login_id = account.login_id if account and account.login_id else username
+    # Also file the secret under the canonical "roll@college" id, so later
+    # lookups work whichever form the config remembers.
+    if login_id != username:
+        credentials.store_password(login_id, password)
+    print(f"logged in as {who} ({login_id})")
+    print(f"session cached in {cookies_path()} (host: {session.saved_base_url()})")
+    print(f"password stored in {credentials.backend_name()}")
+    return 0
+
+
+def cmd_logout(_: argparse.Namespace) -> int:
+    removed_password = credentials.forget_password()
+    removed_cookies = session.clear_cookies()
+    print("removed stored password" if removed_password else "no stored password")
+    print("removed cached session" if removed_cookies else "no cached session")
+    return 0
