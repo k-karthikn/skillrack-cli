@@ -48,6 +48,7 @@ from .nav import (
     track_page_html,
 )
 from .crawl import CrawlResult, crawl_catalogue
+from .learn import Chapter, course_html, lesson_detail, open_chapter, parse_chapters
 from .paging import find_problem, iter_problem_pages, list_all_problems, paginator_info
 from .parsers_detail import parse_problem_detail
 from .parsers_lists import (
@@ -72,6 +73,7 @@ __all__ = [
     "TRACKS_HOME_PATH",
     "VALID_LEVELS",
     "Category",
+    "Chapter",
     "CrawlResult",
     "Level",
     "Problem",

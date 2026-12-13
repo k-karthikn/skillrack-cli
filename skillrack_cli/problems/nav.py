@@ -74,12 +74,10 @@ def pick(items, index: int, kind: str):
 
 def category_html(client: httpx.Client, level: int) -> str:
     if level == 1:
-        # lev1.xhtml is the Learn page (tutorials + DC/DT links); it has no
-        # CODETRACK category datagrid. Verified live 2026-12-13.
-        raise ProblemsError(
-            "Level 1 is the Learn page, not a CODETRACK category group; "
-            "use --level 2..6 or 100"
-        )
+        # Level 1 is the Learn hub (lev1.xhtml); its tutorial catalogue
+        # lives at gt=CODETUTOR with the same pkglistform expand buttons
+        # as CODETRACK levels. Verified live 2026-12-13.
+        return get_html(client, f"{GROUP_PATH}?gt=CODETUTOR", "level 1 (tutorials)")
     return get_html(client, level_url(level), f"level {level}")
 
 

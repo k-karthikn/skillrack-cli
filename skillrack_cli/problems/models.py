@@ -66,6 +66,16 @@ class Problem:
 
 
 @dataclass
+class Chapter:
+    index: int  # global position across both course tabs, DOM order
+    title: str
+    language: str | None
+    units: int | None
+    status: str  # "learning" | "completed"
+    button_id: str
+
+
+@dataclass
 class ProblemDetail:
     program_id: int | None
     title: str

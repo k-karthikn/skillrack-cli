@@ -25,6 +25,11 @@ def open_editor(
     captcha_prompt: Callable[[bytes], int | None] | None = None,
 ) -> Editor:
     """List -> detail -> captcha submit -> editor. Marks nothing solved."""
+    if level == 1:
+        raise SolverError(
+            "Level 1 tutor solving is not wired yet (browsing works via "
+            "problems sets/list/show --level 1); use levels 2-6/100 to solve"
+        )
     if (problem_index is None) == (program_id is None):
         raise SolverError("give exactly one of problem_index / program_id")
     try:

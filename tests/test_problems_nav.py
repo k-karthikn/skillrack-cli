@@ -69,12 +69,16 @@ class NavigationTests(unittest.TestCase):
         with self.assertRaisesRegex(problems.ProblemsError, "expired the view"):
             problems.list_tracks(make_client(handler), 2, 0)
 
-    def test_level1_is_not_a_category_group(self) -> None:
-        def handler(request: httpx.Request) -> httpx.Response:
-            raise AssertionError("Level 1 must not hit the network")
+    def test_level1_categories_come_from_codetutor(self) -> None:
+        seen_paths: list[str] = []
 
-        with self.assertRaisesRegex(problems.ProblemsError, "Level 1 is the Learn page"):
-            problems.list_categories(make_client(handler), 1)
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen_paths.append(request.url.path)
+            return httpx.Response(200, text=CATEGORIES_HTML)
+
+        categories = problems.list_categories(make_client(handler), 1)
+        self.assertEqual(len(categories), 2)
+        self.assertEqual(seen_paths, [problems.GROUP_PATH])
 
     def test_detail_requires_exactly_one_selector(self) -> None:
         with self.assertRaises(problems.ProblemsError):

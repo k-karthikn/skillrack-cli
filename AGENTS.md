@@ -142,7 +142,8 @@ skillrack_cli/cli/          # CLI package: context, auth_cmds, account_cmds, pro
                             #   problems_parser, solver_parser, main
 skillrack_cli/session/      # httpx session package: forms, client (cookies), login, flow, profile
 skillrack_cli/problems/     # read-only browsing: models, parsers_lists, parsers_detail, nav,
-                            #   paging (datagrid pages), crawl (catalogue crawler), cache, api
+                            #   paging (datagrid pages), crawl (catalogue crawler), cache, api,
+                            #   learn (Level 1 tutorials: chapters, lesson gate/summary)
 skillrack_cli/partial.py    # PrimeFaces partial-response parsing (shared problems/solver)
 skillrack_cli/solver/       # solver: captcha (OCR), editor/editor_parts (DOM discovery),
                             #   ajax (partial-response), payload (PF list/form rules),

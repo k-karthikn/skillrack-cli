@@ -194,7 +194,12 @@ List pagination (PrimeFaces datagrid, 10/page): page-change posts carry
 (source/execute/render = datagrid id, space-joined render);
 `list_problems` aggregates **all** pages by default (`--page N` for one
 0-based page), and detail/editor resolution searches across pages.
-Catalogue crawler (`problems crawl`, pattern adapted from eiga-cli):
+Level 1 (Learn/tutorials) is supported for browsing: `--level 1` routes
+categories/tracks through `gt=CODETUTOR` (same expand buttons), `sets`
+lists course **chapters** (Currently Learning + Completed rows), and
+`list`/`show` open the chapter lesson (`tutorprogram.xhtml` captcha gate
+for in-progress chapters, completed-summary page otherwise). Tutor
+*solving* is not wired yet. Catalogue crawler (`problems crawl`, pattern adapted from eiga-cli):
 levels→categories→tracks→sets→all problem pages, deduped by ProgramID,
 `--max-sets`/`--max-problems` caps (stop between sets), partial failures
 recorded and reported (exit 1), complete crawls cached 15 min
