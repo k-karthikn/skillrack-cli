@@ -1,0 +1,42 @@
+# SkillRack CLI — exploration notes
+
+Evidence captured with Playwright (`playwright-cli -s=skillrack --headed --persistent`) against https://skillrack.com. These notes are the proof/reference for building the CLI.
+
+**Resuming in a new chat?** Read `AGENTS.md` (rules) then [HANDOFF.md](HANDOFF.md) (current state + next action).
+
+## Docs
+
+| Step | File | Status |
+|---|---|---|
+| 1. Login + session | [01-login.md](01-login.md) | mapped (works) |
+| 2. Problems / practice (list → detail → solver) | [02-problems.md](02-problems.md) | browsing + pagination + crawl + solver implemented (httpx); multifib solver verified live (9862 custom+real); free-editor solver implemented, live verification pending; InfyTQ editor mapped, Run untested |
+| 3. Code run/submit/results | covered inside [02-problems.md](02-problems.md#solver-editor--run) | mapped (Run = evaluate; no separate Submit in this track) |
+| 4. Daily challenge | [03-daily-challenge.md](03-daily-challenge.md) | mapped (server-side eligibility gate: 512/600 solved; no bypass) |
+| 5. Contests/tests | [04-contests-tests.md](04-contests-tests.md) | partially mapped (no live test; lists/reports read-only) |
+| 6. Profile/stats/leaderboard/certificates | [05-profile-stats.md](05-profile-stats.md) | mapped (read-only; print/cert-claim actions unexecuted) |
+| 7. Programs/courses (full crawl) | [06-programs-courses.md](06-programs-courses.md) | mapped; marker audit and three approved Java tutorial runs complete; two sequential `Proceed Next` cycles verified |
+| 8. Endpoint/action map | [07-action-map.md](07-action-map.md) | consolidated documented routes and actions; live gaps remain explicit |
+
+## Raw traces (local, git-ignored)
+
+- `.playwright-cli/` — playwright-cli snapshots/logs/network traces for session `skillrack`.
+- `.auth/auth.json` — saved Playwright storage state (cookies + localStorage). **Do not commit.**
+- Live session profile (the actual auth store): `~/.cache/ms-playwright/daemon/<hash>/ud-skillrack-chromium`. Reopen with `--headed --persistent`; navigate with `goto`, **not** `open <url>` (that restarts headless with a temp profile and logs you out). See [01-login.md](01-login.md#where-the-session-actually-lives-learned-the-hard-way).
+
+## CLI (auth + problems browsing/pagination/crawl/solver implemented)
+
+`skillrack-cli login | logout | whoami | status | profile show`
+`skillrack-cli problems levels|categories|tracks|sets|list|show|solve|crawl` (see [02-problems.md](02-problems.md#cli-read-only-browsing-implemented-httpx))
+
+Credentials: password in the OS keyring (service `skillrack-cli`), session cookies in
+`~/.config/skillrack/cookies.json` (0600). No password ever goes through argv or shell history —
+`login` prompts hidden, or reads `--password-stdin`. `logout` deletes both.
+See [01-login.md](01-login.md#cli-auth-layer-implemented) for the gate payload and details.
+
+Tests: `uv run python -m unittest discover -s tests` (offline, mocked transport).
+
+## Conventions
+
+- Authenticated pages are JSF/PrimeFaces (`.xhtml`), server-rendered. State changes are POSTs carrying `jakarta.faces.ViewState` + component ids (and `jakarta.faces.partial.ajax=true` for Ajax updates).
+- Canonical page form: `/faces/<area>.xhtml`.
+- Observed on: 2026-12-13, Linux, Playwright CLI v0.1.1 (playwright-cli wrapper), Chromium persistent profile.
