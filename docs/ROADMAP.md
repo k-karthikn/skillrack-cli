@@ -36,6 +36,10 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
   read-only; Analyse Now never invoked.
 - [x] Contests read-only views covered by `stats mcq/code` (lists +
   summaries). Live participation stays out of scope per AGENTS.md rule 7.
+- [x] **Interactive mode**: bare `skillrack-cli` (TTY) opens an InquirerPy
+  home menu (Programming/View Solved/Leaderboards/Stats/Profile) drilling
+  to the problem statement, with optional `--solution`/`--blanks` presets
+  and confirm-before-real-run. Non-TTY bare invocation prints help.
 - [ ] Optional `--watch` for `show`/`solve`: headed browser mirror (cookie
   sync + click replay, execution stays httpx) with screenshots. Last
   priority — cosmetic only, no functional gain.

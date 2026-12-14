@@ -14,6 +14,7 @@ uv run skillrack-cli --help
 ## Usage
 
 ```sh
+skillrack-cli                       # interactive menu (TTY only; --solution sol.py preset)
 skillrack-cli login                 # password -> OS keyring, cookies cached 0600
 skillrack-cli whoami                # verify the cached session
 skillrack-cli profile show          # unlock the profile gate, print profile
