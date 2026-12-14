@@ -45,7 +45,8 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
   Non-TTY bare invocation prints help.
 - [x] **Library facade** (`Skillrack` in `site.py` + `examples/automation_loop.py`):
   one client for automation loops over ready-made solution files;
-  live-verified (custom solve via facade). Branch `feat/architecture-facade`.
+  live-verified (custom solve via facade). Merged to master — see
+  `docs/ARCHITECTURE.md` for the layering contract.
 - [x] **Watch mirror** (`--watch` on show/solve/solution + library
   `watch_session`): headed browser replays navigation post-hoc (own
   login session; mirroring *during* httpx ops corrupts ViewState — live
