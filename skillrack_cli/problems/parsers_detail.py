@@ -33,6 +33,11 @@ def parse_problem_detail(html: str) -> ProblemDetail:
         and not text_of(n).startswith(("ProgramID", "Max Execution")),
     )
     paragraphs = [text_of(n) for n in iter_nodes(card) if n.tag == "p" and text_of(n)]
+    pre_blocks = [
+        text_of(n) for n in iter_nodes(card) if n.tag == "pre" and text_of(n)
+    ]
+    if pre_blocks:
+        paragraphs.append("Example program:\n" + "\n".join(pre_blocks))
 
     captcha_png: bytes | None = None
     captcha_present = False

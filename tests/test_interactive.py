@@ -1,0 +1,83 @@
+"""Interactive-mode tests with a fake prompter (no terminal, no network)."""
+
+from __future__ import annotations
+
+import io
+import unittest
+import unittest.mock
+from contextlib import redirect_stdout
+
+from skillrack_cli import cli, problems
+from skillrack_cli.cli import interactive_problems
+
+
+class FakePrompter:
+    def __init__(self, answers: list) -> None:
+        self.answers = list(answers)
+
+    def select(self, message: str, choices: list[str]) -> str:
+        answer = self.answers.pop(0)
+        assert answer in choices, f"{answer!r} not in {choices}"
+        return answer
+
+    def confirm(self, message: str) -> bool:
+        return bool(self.answers.pop(0))
+
+    def text(self, message: str) -> str:
+        return str(self.answers.pop(0))
+
+
+LEVEL = problems.Level(label="Level 2", lev=2, href="/x")
+CATEGORY = problems.Category(
+    index=0, title="Cat Zero", description="", label=None, button_id="b1"
+)
+TRACK = problems.Track(index=0, title="Track Zero", description="", button_id="b2")
+PROGRAM_SET = problems.ProgramSet(
+    index=0, title="SET 001", language="C", challenges_count=1, button_id="b3"
+)
+PROBLEM = problems.Problem(
+    index=0, title="Prob One", program_id=111, solved_by=5, button_id="b4"
+)
+DETAIL = problems.ProblemDetail(
+    program_id=111,
+    title="Prob One",
+    set_title="SET 001",
+    time_limit_ms=4000,
+    statement="Statement text here.\n\nExample program:\ncode",
+    captcha_present=True,
+    captcha_png=None,
+)
+
+
+class ProgrammingFlowTests(unittest.TestCase):
+    def test_drilldown_shows_statement_then_back(self) -> None:
+        prompter = FakePrompter([
+            "Level 2 (lev=2)", "Cat Zero", "Track Zero", "SET 001",
+            "[111] Prob One", "Back",
+        ])
+        out = io.StringIO()
+        with unittest.mock.patch.object(problems, "list_levels", return_value=[LEVEL]), \
+             unittest.mock.patch.object(problems, "list_categories", return_value=[CATEGORY]), \
+             unittest.mock.patch.object(problems, "list_tracks", return_value=[TRACK]), \
+             unittest.mock.patch.object(problems, "list_sets", return_value=[PROGRAM_SET]), \
+             unittest.mock.patch.object(problems, "list_problems", return_value=[PROBLEM]), \
+             unittest.mock.patch.object(problems, "get_problem_detail", return_value=DETAIL), \
+             redirect_stdout(out):
+            interactive_problems.programming_flow(object(), prompter)
+        self.assertIn("Statement text here.", out.getvalue())
+        self.assertEqual(prompter.answers, [])
+
+
+class BareInvocationTests(unittest.TestCase):
+    def test_no_args_non_tty_prints_help(self) -> None:
+        out = io.StringIO()
+        with unittest.mock.patch("sys.stdin") as stdin:
+            stdin.isatty.return_value = False
+            with redirect_stdout(out):
+                code = cli.main([])
+        self.assertEqual(code, 0)
+        self.assertIn("usage:", out.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()
