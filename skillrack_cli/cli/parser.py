@@ -9,6 +9,7 @@ from .auth_cmds import cmd_login, cmd_logout
 from .context import PROG
 from .leaderboard_cmds import cmd_leaderboards
 from .problems_parser import add_problems_subparser
+from .stats_parser import add_stats_subparser
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -93,4 +94,5 @@ def build_parser() -> argparse.ArgumentParser:
     boards.set_defaults(func=cmd_leaderboards)
 
     add_problems_subparser(sub)
+    add_stats_subparser(sub)
     return parser
