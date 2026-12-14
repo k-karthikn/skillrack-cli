@@ -13,7 +13,7 @@ from collections.abc import Callable
 import httpx
 
 from .. import problems
-from ..problems.learn import TUTORPROGRAM_PATH
+from ..problems.learn import TUTORPROGRAM_PATH, course_html, parse_chapters
 from ..session import find_form_with_field
 from .captcha import solve_captcha_png
 from .editor import parse_editor
@@ -34,7 +34,7 @@ def open_editor(
     """List -> detail -> captcha submit -> editor. Marks nothing solved."""
     if (problem_index is None) == (program_id is None):
         raise SolverError("give exactly one of problem_index / program_id")
-    if level == 1:
+    if level == 1 and parse_chapters(course_html(client, category_index, track_index)):
         return _open_tutor_editor(
             client, category_index, track_index, set_index,
             problem_index, program_id, captcha_answer, captcha_prompt,

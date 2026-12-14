@@ -38,22 +38,9 @@ def _fetch(message, fn, *args, **kwargs):
     with ui.spinner(message):
         return fn(*args, **kwargs)
 
-def _mirror(watcher, *, editor: bool, **kwargs) -> None:
-    if watcher is None:
-        return
-    try:
-        if editor:
-            watcher.mirror_to_editor(**kwargs)
-        else:
-            watcher.mirror_to_gate(**kwargs)
-        watcher.screenshot("after")
-    except Exception:
-        pass
-
 def _solve(
     client, prompter, *, level, category, track, set_index,
     problem_index, program_id, preset_solution, preset_blanks,
-    watcher=None, final_button_id=None,
 ) -> None:
     try:
         editor = _fetch("Opening editor...", solver.open_editor, client, level, category, track, set_index, problem_index=problem_index, program_id=program_id)
@@ -86,11 +73,8 @@ def _solve(
         print(fail(str(exc)))
         return
     ui.print_result(result.text or "(no result text)", result.success)
-    if watcher is not None and final_button_id:
-        _mirror(watcher, editor=True, level=level, category=category,
-                track=track, set_index=set_index, final_button_id=final_button_id)
 
-def programming_flow(client, prompter, preset_solution=None, preset_blanks=None, watcher=None) -> None:
+def programming_flow(client, prompter, preset_solution=None, preset_blanks=None) -> None:
     levels = _fetch('Loading levels...', problems.list_levels, client)
     labels = [f"{lv.label} (lev={lv.lev})" for lv in levels]
     idx = _pick(prompter, "Programming level:", labels)
@@ -119,18 +103,16 @@ def programming_flow(client, prompter, preset_solution=None, preset_blanks=None,
         return
     set_index = sets[idx].index
 
-    if level == 1:
+    if level == 1 and sets[idx].status:
         if sets[idx].status == "completed":
             print("[COMPLETED] (summary view)")
         detail = _fetch('Loading lesson...', problems.get_problem_detail, client, 1, category, track, set_index, problem_index=0)
         _print_detail(detail)
-        _mirror(watcher, editor=False, level=1, category=category, track=track,
-                set_index=set_index, final_button_id=sets[idx].button_id)
         choice = prompter.select("Next:", choices=["Solve (real run)", "Back"])
         if choice.startswith("Solve"):
             _solve(client, prompter, level=1, category=category, track=track, set_index=set_index,
                    problem_index=0, program_id=None, preset_solution=preset_solution,
-                   preset_blanks=preset_blanks, watcher=watcher, final_button_id=sets[idx].button_id)
+                   preset_blanks=preset_blanks)
         return
 
     items = _fetch('Loading problems...', problems.list_problems, client, level, category, track, set_index)
@@ -141,10 +123,8 @@ def programming_flow(client, prompter, preset_solution=None, preset_blanks=None,
     problem = items[idx]
     detail = _fetch('Loading problem...', problems.get_problem_detail, client, level, category, track, set_index, program_id=problem.program_id)
     _print_detail(detail)
-    _mirror(watcher, editor=False, level=level, category=category, track=track,
-            set_index=set_index, final_button_id=problem.button_id)
     choice = prompter.select("Next:", choices=["Solve (real run)", "Back"])
     if choice.startswith("Solve"):
         _solve(client, prompter, level=level, category=category, track=track, set_index=set_index,
                problem_index=None, program_id=problem.program_id, preset_solution=preset_solution,
-               preset_blanks=preset_blanks, watcher=watcher, final_button_id=problem.button_id)
+               preset_blanks=preset_blanks)

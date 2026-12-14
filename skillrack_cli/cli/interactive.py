@@ -14,7 +14,6 @@ from .. import credentials, leaderboards, problems, session, stats, stats_score
 from ..problems.solved import fetch_solved
 from .context import fail
 from . import ui
-from ..watch import watch_session
 from .interactive_problems import programming_flow
 from .prompter import InquirerPrompter
 
@@ -111,13 +110,7 @@ def _profile_menu(client, prompter) -> bool:
     return True
 
 
-def run_interactive(client, prompter=None, preset_solution=None, preset_blanks=None,
-                    watch_enabled: bool = False, watch_dir: str = "watch-shots") -> int:
-    with watch_session(client, enabled=watch_enabled, shot_dir=watch_dir) as watcher:
-        return _run_loop(client, prompter, preset_solution, preset_blanks, watcher)
-
-
-def _run_loop(client, prompter, preset_solution, preset_blanks, watcher) -> int:
+def run_interactive(client, prompter=None, preset_solution=None, preset_blanks=None) -> int:
     prompter = prompter or InquirerPrompter()
     try:
         while True:
@@ -130,7 +123,7 @@ def _run_loop(client, prompter, preset_solution, preset_blanks, watcher) -> int:
                 return 0
             printed = False
             if choice == "Programming":
-                programming_flow(client, prompter, preset_solution, preset_blanks, watcher=watcher)
+                programming_flow(client, prompter, preset_solution, preset_blanks)
                 printed = True
             elif choice == "View Solved":
                 printed = _solved_menu(client, prompter)

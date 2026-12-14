@@ -38,12 +38,13 @@ def main(argv: list[str] | None = None) -> int:
                 from .context import fail  # noqa: PLC0415
 
                 return fail("not logged in -- run 'login' first")
+            if preset.watch:
+                print("note: --watch is not supported in interactive mode; "
+                      "use `problems solve/show --watch` instead", file=sys.stderr)
             return run_interactive(
                 client,
                 preset_solution=preset.solution,
                 preset_blanks=preset.blanks,
-                watch_enabled=preset.watch,
-                watch_dir=preset.watch_dir,
             )
         # Non-interactive (piped/cron): show help instead of hanging.
         build_parser().print_help()
