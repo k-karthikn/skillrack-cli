@@ -136,7 +136,7 @@ def run_interactive(client, prompter=None, preset_solution=None, preset_blanks=N
             session.save_cookies(client)
             if printed:
                 prompter.text("Press Enter to return to menu...")
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, EOFError):
         print("\ninterrupted")
         return 130
     except (problems.ProblemsError, session.AuthError, httpx.HTTPError) as exc:
