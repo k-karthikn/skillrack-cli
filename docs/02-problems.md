@@ -281,7 +281,7 @@ form's own `action` (`tutorprogram.xhtml`, not `codeprogram.xhtml` —
 wrong URL view-expires every post after entry); (10) do **not** fire
 the snapshot poll on tutor editors (it view-expires there; browser
 Save/Run work without it, unlike CODETRACK free editors).
-Offline tests: `tests/test_solver_*.py` (61-test suite total).
+Offline tests: `tests/test_solver_*.py` (84-test suite total).
 
 ## Evidence / traces
 

@@ -11,7 +11,6 @@ instead of guessing wrong.
 
 from __future__ import annotations
 
-import io
 import re
 import shutil
 import subprocess
@@ -19,7 +18,8 @@ import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from .captcha_preprocess import preprocess_variants as _preprocess_variants
+
 
 # Keep the canonical answer shape strict: only real arithmetic forms.
 EXPR_RE = re.compile(r"(?<!\d)(\d{1,4})\s*([+\-*xX/])\s*(\d{1,4})\s*=(?!\d)")
@@ -75,45 +75,6 @@ def _ocr_file(path: Path, *, psm: int = 6, whitelist: bool = False) -> str:
     if whitelist:
         cmd += ["-c", f"tessedit_char_whitelist={_WHITELIST}"]
     return _run(cmd)
-
-
-def _preprocess_variants(png_bytes: bytes, workdir: Path) -> list[Path]:
-    """Return image variants to OCR (original, upscaled, cropped/binarized)."""
-    out: list[Path] = []
-    original = workdir / "captcha.png"
-    original.write_bytes(png_bytes)
-    out.append(original)
-    try:
-        img = Image.open(io.BytesIO(png_bytes))
-        img.load()
-    except Exception:
-        return out
-
-    gray = ImageOps.grayscale(img)
-    big = gray.resize((gray.width * 4, gray.height * 4), Image.Resampling.LANCZOS)
-    big_path = workdir / "big.png"
-    big.save(big_path)
-    out.append(big_path)
-
-    # The expression sits near the bottom; the user id is top noise.
-    w, h = gray.size
-    crop = gray.crop((0, int(h * 0.45), w, h))
-    crop_big = crop.resize((crop.width * 4, crop.height * 4), Image.Resampling.LANCZOS)
-    for name, source in (("crop.png", crop_big), ("crop_inv.png", ImageOps.invert(crop_big))):
-        boosted = ImageOps.autocontrast(source, cutoff=1)
-        bw = boosted.point(lambda p: 255 if p > 160 else 0)
-        path = workdir / name
-        bw.save(path)
-        out.append(path)
-
-    # Full-image binarized variants help when the crop is too tight.
-    for name, source in (("big_bw.png", big), ("big_inv.png", ImageOps.invert(big))):
-        boosted = ImageOps.autocontrast(source, cutoff=1)
-        bw = boosted.point(lambda p: 255 if p > 160 else 0)
-        path = workdir / name
-        bw.save(path)
-        out.append(path)
-    return out
 
 
 def _candidate_answers(png_bytes: bytes) -> list[tuple[int, str]]:

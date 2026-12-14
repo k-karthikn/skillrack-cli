@@ -41,7 +41,7 @@ Do not assume still open. Protocol: `browser-protocol.md`. Idle timeout ≈82 mi
 
 ## Repo state
 
-Python ≥3.13, uv, `skillrack_cli:main`; 56 offline tests passing; every
+Python ≥3.13, uv, `skillrack_cli:main`; 84 offline tests passing; every
 `.py` ≤150 lines. Grouped commits in `git log` (latest: docs reorganization).
 User manual-test record: `manual_test.md` (untracked, user's file).
 Site model: `site-model.md`.
