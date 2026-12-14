@@ -67,6 +67,8 @@ class Level1ApiTests(unittest.TestCase):
         self.assertEqual(detail.title, "Printing output")
         self.assertFalse(detail.captcha_present)
         self.assertIn("Hint:", detail.statement)
+        self.assertNotIn("Ambiance", detail.statement)
+        self.assertNotIn("ONLY VIEW MODE", detail.statement)
 
 
 class TutorEntryTests(unittest.TestCase):

@@ -51,6 +51,8 @@ SUMMARY_HTML = """
 </select>
 <textarea id="txtCode" name="txtCode">System.out.println("hi");</textarea>
 <p>Print the message.</p><p>Hint: use println.</p>
+<div>Ambiance Chaos Cobalt Monokai Tomorrow Twilight Chrome XCode SQLServer</div>
+<div>ONLY VIEW MODE</div>
 <input type="hidden" name="code_SUBMIT" value="1">
 <input type="hidden" name="jakarta.faces.ViewState" value="VS-SUM">
 </form>

@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 import binascii
 
-from ..htmlutil import classes_of, first, iter_nodes, parse_html, text_of
+from ..htmlutil import classes_of, first, iter_nodes, parse_html, raw_text, text_of
 from .models import PROGRAM_ID_RE, TIME_LIMIT_RE, ProblemDetail
 
 
@@ -34,7 +34,7 @@ def parse_problem_detail(html: str) -> ProblemDetail:
     )
     paragraphs = [text_of(n) for n in iter_nodes(card) if n.tag == "p" and text_of(n)]
     pre_blocks = [
-        text_of(n) for n in iter_nodes(card) if n.tag == "pre" and text_of(n)
+        raw_text(n) for n in iter_nodes(card) if n.tag == "pre" and raw_text(n)
     ]
     if pre_blocks:
         paragraphs.append("Example program:\n" + "\n".join(pre_blocks))

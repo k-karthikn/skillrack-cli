@@ -1,8 +1,4 @@
-"""Tiny stdlib DOM for card/button scraping of JSF pages.
-
-Just enough structure to find PrimeFaces cards, their headers/descriptions,
-and clicked-button ancestors -- without pulling in a full HTML library.
-"""
+"""Tiny stdlib DOM for card/button scraping of JSF pages."""
 
 from __future__ import annotations
 
@@ -96,6 +92,24 @@ def text_of(node: Node, *, skip_labels: bool = False) -> str:
 
     walk(node, False)
     return re.sub(r"\s+", " ", unescape(" ".join(parts))).strip()
+
+
+def raw_text(node: Node) -> str:
+    """Descendant text, whitespace preserved; skips UI-chrome subtrees."""
+    parts: list[str] = []
+
+    def walk(current: Node) -> None:
+        if current.tag in {"script", "style", "select", "button", "textarea"}:
+            return
+        for child in current.children:
+            if isinstance(child, str):
+                parts.append(child)
+            else:
+                walk(child)
+
+    walk(node)
+    lines = [line.rstrip() for line in "".join(parts).splitlines()]
+    return "\n".join(lines).strip()
 
 
 def first(node: Node, pred) -> Node | None:

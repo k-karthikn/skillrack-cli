@@ -14,6 +14,7 @@ import httpx
 
 from ..htmlutil import first, iter_nodes, parse_html, text_of
 from ..session import html_to_text
+from .learn_text import panel_segments, pre_blocks
 from .models import Chapter, ProblemDetail, ProblemsError
 from .nav import pick, post_button, set_page_html
 from .parsers_detail import parse_problem_detail
@@ -78,36 +79,13 @@ def open_chapter(
     return chapter, lesson_html
 
 
-def _pre_blocks(html: str) -> list[str]:
-    """Text of every <pre> block (example programs live there, not in <p>)."""
-    root = parse_html(html)
-    blocks: list[str] = []
-    for node in iter_nodes(root):
-        if node.tag != "pre":
-            continue
-        parts: list[str] = []
-
-        def walk(current) -> None:
-            for child in current.children:
-                if isinstance(child, str):
-                    parts.append(child)
-                else:
-                    walk(child)
-
-        walk(node)
-        text = "".join(parts).strip()
-        if text:
-            blocks.append(text)
-    return blocks
-
-
 def lesson_detail(html: str, chapter: Chapter) -> ProblemDetail:
     """Detail for an opened chapter (gate or completed-summary shape)."""
     if "capval" in html:
         detail = parse_problem_detail(html)
         if not detail.title:
             detail.title = chapter.title
-        pres = _pre_blocks(html)
+        pres = pre_blocks(html)
         if pres:
             detail.statement = (
                 f"{detail.statement}\n\nExample program:\n" + "\n".join(pres)
@@ -125,12 +103,14 @@ def lesson_detail(html: str, chapter: Chapter) -> ProblemDetail:
             if node.tag == "option" and "selected" in node.attrs and text_of(node):
                 title = text_of(node)
                 break
-    full_text = html_to_text(html)
-    hint_at = full_text.find("Hint:")
-    if hint_at > 0:
-        statement = full_text[max(0, hint_at - 800): hint_at + 800].strip()
-    else:
-        statement = full_text[-1200:].strip()
+    statement = panel_segments(html)
+    if not statement:
+        full_text = html_to_text(html)
+        hint_at = full_text.find("Hint:")
+        statement = (
+            full_text[max(0, hint_at - 800): hint_at + 800].strip()
+            if hint_at > 0 else full_text[-1200:].strip()
+        )
     return ProblemDetail(
         program_id=None,
         title=title,
