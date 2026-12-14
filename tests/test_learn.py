@@ -90,6 +90,8 @@ class TutorEntryTests(unittest.TestCase):
         )
         self.assertEqual(editor.kind, "free")
         self.assertIsNotNone(editor.run_button)
+        # Tutor editors skip the snapshot poll (it view-expires there).
+        self.assertIsNone(editor.snapshot_poll)
 
 
 if __name__ == "__main__":

@@ -125,7 +125,12 @@ def _open_tutor_editor(
         raise SolverError(
             f"ProgramID {program_id} is not this lesson ({detail.program_id})"
         )
-    return _submit_captcha(
+    editor = _submit_captcha(
         client, gate_html, detail, captcha_answer, captcha_prompt,
         fallback_path=TUTORPROGRAM_PATH,
     )
+    # Tutor editors must NOT snapshot first: their snappoll post returns
+    # viewexpire and poisons the ViewState (browser Save/Run work without
+    # it -- verified live 2026-12-14, unlike CODETRACK free editors).
+    editor.snapshot_poll = None
+    return editor

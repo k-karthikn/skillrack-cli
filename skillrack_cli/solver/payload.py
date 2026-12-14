@@ -32,8 +32,10 @@ def form_values(editor: Editor, overrides: dict[str, str]) -> dict[str, str]:
 
 
 def post_partial(client: httpx.Client, editor: Editor, data: dict, what: str) -> str:
+    # Tutor editors live on tutorprogram.xhtml, CODETRACK editors on
+    # codeprogram.xhtml -- posting to the wrong one view-expires.
     return problems.check_response(
-        client.post(problems.CODE_PROGRAM_PATH, data=data), what
+        client.post(editor.action or problems.CODE_PROGRAM_PATH, data=data), what
     )
 
 
