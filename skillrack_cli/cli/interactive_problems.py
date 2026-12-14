@@ -1,5 +1,4 @@
 """Interactive Programming drill-down: levels -> problem -> solve."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -11,13 +10,11 @@ from ..problems.solved import fetch_solved
 from . import ui
 from .context import fail
 
-
 def _pick(prompter, message: str, labels: list[str]) -> int:
     choice = prompter.fuzzy(message, choices=[*labels, "Back"])
     if choice == "Back" or choice not in labels:
         return -1  # fuzzy no-match returns None -- treat as Back, never crash
     return labels.index(choice)
-
 
 def set_labels(sets, solved_map: dict[str, int]) -> list[str]:
     """Menu labels with status tags: [COMPLETED]/[LEARNING]/[PARTIAL n/m]."""
@@ -34,22 +31,19 @@ def set_labels(sets, solved_map: dict[str, int]) -> list[str]:
             labels.append(s.title)
     return labels
 
-
 def _print_detail(detail) -> None:
     ui.print_statement(detail)
-
 
 def _fetch(message, fn, *args, **kwargs):
     with ui.spinner(message):
         return fn(*args, **kwargs)
-
 
 def _solve(
     client, prompter, *, level, category, track, set_index,
     problem_index, program_id, preset_solution, preset_blanks,
 ) -> None:
     try:
-        editor = _fetch('Opening editor...', solver.open_editor, client, level, category, track, set_index, problem_index=problem_index, program_id=program_id)
+        editor = _fetch("Opening editor...", solver.open_editor, client, level, category, track, set_index, problem_index=problem_index, program_id=program_id)
     except (solver.SolverError, problems.ProblemsError) as exc:
         print(fail(str(exc)))
         return
@@ -67,9 +61,7 @@ def _solve(
     blanks = None
     code = content
     if editor.kind == "multifib":
-        raw = preset_blanks or prompter.text(
-            "Blanks (comma-separated, in template order): "
-        )
+        raw = preset_blanks or prompter.text("Blanks (comma-separated, in template order): ")
         blanks = [b.strip() for b in raw.split(",") if b.strip()]
         code = None
     if not prompter.confirm("Run for real now? A passing run marks it solved."):
@@ -81,7 +73,6 @@ def _solve(
         print(fail(str(exc)))
         return
     ui.print_result(result.text or "(no result text)", result.success)
-
 
 def programming_flow(client, prompter, preset_solution=None, preset_blanks=None) -> None:
     levels = _fetch('Loading levels...', problems.list_levels, client)
@@ -112,18 +103,16 @@ def programming_flow(client, prompter, preset_solution=None, preset_blanks=None)
         return
     set_index = sets[idx].index
 
-    if level == 1:
+    if level == 1 and sets[idx].status:
         if sets[idx].status == "completed":
             print("[COMPLETED] (summary view)")
         detail = _fetch('Loading lesson...', problems.get_problem_detail, client, 1, category, track, set_index, problem_index=0)
         _print_detail(detail)
         choice = prompter.select("Next:", choices=["Solve (real run)", "Back"])
         if choice.startswith("Solve"):
-            _solve(
-                client, prompter, level=1, category=category, track=track,
-                set_index=set_index, problem_index=0, program_id=None,
-                preset_solution=preset_solution, preset_blanks=preset_blanks,
-            )
+            _solve(client, prompter, level=1, category=category, track=track, set_index=set_index,
+                   problem_index=0, program_id=None, preset_solution=preset_solution,
+                   preset_blanks=preset_blanks)
         return
 
     items = _fetch('Loading problems...', problems.list_problems, client, level, category, track, set_index)
@@ -136,9 +125,6 @@ def programming_flow(client, prompter, preset_solution=None, preset_blanks=None)
     _print_detail(detail)
     choice = prompter.select("Next:", choices=["Solve (real run)", "Back"])
     if choice.startswith("Solve"):
-        _solve(
-            client, prompter, level=level, category=category, track=track,
-            set_index=set_index, problem_index=None,
-            program_id=problem.program_id,
-            preset_solution=preset_solution, preset_blanks=preset_blanks,
-        )
+        _solve(client, prompter, level=level, category=category, track=track, set_index=set_index,
+               problem_index=None, program_id=problem.program_id, preset_solution=preset_solution,
+               preset_blanks=preset_blanks)

@@ -82,6 +82,9 @@ def add_problems_subparser(sub) -> None:
         "--captcha-out",
         help="save the captcha PNG to this path (solver entry not implemented)",
     )
+    p_show.add_argument("--watch", action="store_true",
+                        help="mirror in a headed browser (best-effort)")
+    p_show.add_argument("--watch-dir", default="watch-shots")
     p_show.set_defaults(func=cmd_problems_show)
 
     p_crawl = problems_sub.add_parser(

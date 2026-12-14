@@ -20,45 +20,35 @@ from .paging import find_problem, iter_problem_pages, list_all_problems
 from .parsers_detail import parse_problem_detail
 from .parsers_lists import parse_categories, parse_levels, parse_sets, parse_tracks
 
-
 def list_levels(client: httpx.Client) -> list[Level]:
     html = get_html(client, TRACKS_HOME_PATH, "programming levels")
     return parse_levels(html)
 
-
 def list_categories(client: httpx.Client, level: int) -> list[Category]:
     return parse_categories(category_html(client, level))
-
 
 def list_tracks(
     client: httpx.Client, level: int, category_index: int
 ) -> list[Track]:
     return parse_tracks(track_page_html(client, level, category_index))
 
+def _level1_chapters(client, category_index: int, track_index: int) -> bool:
+    from .learn import course_html, parse_chapters
+    return bool(parse_chapters(course_html(client, category_index, track_index)))
 
-def list_sets(
-    client: httpx.Client, level: int, category_index: int, track_index: int
-) -> list[ProgramSet]:
+def list_sets(client: httpx.Client, level: int, category_index: int, track_index: int) -> list[ProgramSet]:
     if level == 1:
-        # Tutorials: a "track" is a course; its rows are chapters.
-        # Mapped onto ProgramSet for CLI compatibility (count = units).
+        # Tutorials: course tracks list chapters; practice tracks list sets.
         from .learn import course_html, parse_chapters
 
-        return [
-            ProgramSet(
-                index=chapter.index,
-                title=chapter.title,
-                language=chapter.language,
-                challenges_count=chapter.units,
-                button_id=chapter.button_id,
-                status=chapter.status,
-            )
-            for chapter in parse_chapters(
-                course_html(client, category_index, track_index)
-            )
-        ]
+        html = course_html(client, category_index, track_index)
+        chapters = parse_chapters(html)
+        if chapters:
+            return [ProgramSet(index=c.index, title=c.title, language=c.language,
+                               challenges_count=c.units, button_id=c.button_id,
+                               status=c.status) for c in chapters]
+        return parse_sets(html)
     return parse_sets(set_page_html(client, level, category_index, track_index))
-
 
 def list_problems(
     client: httpx.Client,
@@ -70,10 +60,10 @@ def list_problems(
 ) -> list[Problem]:
     """Problems in a set: all pages by default, or one 0-based page.
 
-    Level 1: ``set_index`` is a chapter index; returns the opened
-    lesson as a single-row list.
+    Level 1 chapters: ``set_index`` is a chapter; returns the lesson row.
+    Level 1 practice tracks fall through to the generic paging flow.
     """
-    if level == 1:
+    if level == 1 and _level1_chapters(client, category_index, track_index):
         if page not in (None, 0):
             raise ProblemsError(f"page {page} out of range for a lesson")
         from .learn import lesson_detail, open_chapter
@@ -102,7 +92,6 @@ def list_problems(
             return current.items
     raise ProblemsError(f"page {page} out of range")
 
-
 def get_problem_detail(
     client: httpx.Client,
     level: int,
@@ -112,13 +101,12 @@ def get_problem_detail(
     problem_index: int | None = None,
     program_id: int | None = None,
 ) -> ProblemDetail:
-    """Open a problem's detail page (statement + captcha). Read-only.
+    """Problem detail (statement + captcha), searching across pages.
 
-    Searches across all pages of the set (``problem_index`` is the
-    global 0-based position). Level 1: ``set_index`` is a chapter
-    index and the lesson gate/summary is returned as the detail.
+    Level 1 chapters: ``set_index`` is a chapter; lesson gate/summary
+    is returned. Level 1 practice tracks use the generic flow.
     """
-    if level == 1:
+    if level == 1 and _level1_chapters(client, category_index, track_index):
         if (problem_index is None) == (program_id is None):
             raise ProblemsError("give exactly one of problem_index / program_id")
         if problem_index not in (None, 0):

@@ -66,7 +66,8 @@ Done = reproducible from the doc alone, ~90–99% reliable.
 skillrack_cli/session/    forms, client (cookies), login, flow, profile
 skillrack_cli/problems/   models, parsers_*, nav, paging(+fetch), crawl, cache, learn, api
 skillrack_cli/solver/     captcha(+preprocess), editor(+parts), ajax*, payload, entry, api, run
-skillrack_cli/cli/        context, *_cmds, parser(s), main
+skillrack_cli/watch.py    headed-browser mirror (watch_session; best-effort)
+skillrack_cli/cli/        context, *_cmds, parser(s), main, interactive*, ui, prompter
 skillrack_cli/            htmlutil.py, partial.py, config.py, credentials.py
 tests/                    split by concern (+ support.py, fixtures_*.py)
 scripts/solve_captcha.py  tesseract helper (mirrors solver/captcha.py)

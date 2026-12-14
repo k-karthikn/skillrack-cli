@@ -13,6 +13,10 @@ def _preset_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--solution", help="answer file preset for interactive solve")
     parser.add_argument("--blanks", help="comma-separated blanks preset (multifib)")
+    parser.add_argument("--watch", action="store_true",
+                        help="mirror interactive navigation in a headed browser")
+    parser.add_argument("--watch-dir", default="watch-shots",
+                        help="screenshot directory for --watch")
     return parser
 
 
@@ -34,6 +38,9 @@ def main(argv: list[str] | None = None) -> int:
                 from .context import fail  # noqa: PLC0415
 
                 return fail("not logged in -- run 'login' first")
+            if preset.watch:
+                print("note: --watch is not supported in interactive mode; "
+                      "use `problems solve/show --watch` instead", file=sys.stderr)
             return run_interactive(
                 client,
                 preset_solution=preset.solution,

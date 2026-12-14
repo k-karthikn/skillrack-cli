@@ -43,9 +43,11 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
   are searchable option lists (all pages fetched); Rich colors/spinners
   for raw prints (statement/profile/results), Press-Enter pauses.
   Non-TTY bare invocation prints help.
-- [ ] Optional `--watch` for `show`/`solve`: headed browser mirror (cookie
-  sync + click replay, execution stays httpx) with screenshots. Last
-  priority — cosmetic only, no functional gain.
+- [x] **Watch mirror** (`--watch` on show/solve/solution + library
+  `watch_session`): headed browser replays navigation post-hoc (own
+  login session; mirroring *during* httpx ops corrupts ViewState — live
+  finding), screenshots per step. Hardened: GET retry/backoff, EOF-safe
+  prompts, watch failures never fail commands. Branch `feat/watch-browser-mirror`.
 
 ## Blocked / later
 

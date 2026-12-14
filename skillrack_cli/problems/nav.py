@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import httpx
 
 from ..session import AuthError, find_form_with_field
@@ -38,7 +40,20 @@ def check_response(response: httpx.Response, what: str) -> str:
 
 
 def get_html(client: httpx.Client, path: str, what: str) -> str:
-    return check_response(client.get(path), what)
+    """GET with small retry/backoff on transient network failures only.
+
+    The site drops connections intermittently (observed DNS/SSL timeouts);
+    GETs are idempotent so retrying them is safe. POSTs are never retried.
+    """
+    last: Exception | None = None
+    for attempt in range(3):
+        try:
+            return check_response(client.get(path), what)
+        except (httpx.TimeoutException, httpx.ConnectError) as exc:
+            last = exc
+            if attempt < 2:
+                time.sleep(0.5 * (2**attempt))
+    raise last  # type: ignore[misc]
 
 
 def post_button(
