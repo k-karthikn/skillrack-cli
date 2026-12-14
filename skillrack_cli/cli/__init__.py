@@ -19,6 +19,7 @@ from .problems_cmds import (
     cmd_problems_tracks,
 )
 from .crawl_cmds import cmd_problems_crawl
+from .solved_cmds import cmd_problems_solved
 from .solver_cmds import cmd_problems_solve
 
 # Back-compat private aliases (older internal names).
@@ -35,6 +36,7 @@ __all__ = [
     "cmd_problems_list",
     "cmd_problems_sets",
     "cmd_problems_solve",
+    "cmd_problems_solved",
     "cmd_problems_show",
     "cmd_problems_tracks",
     "cmd_profile_show",

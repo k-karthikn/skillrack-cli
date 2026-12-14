@@ -48,6 +48,7 @@ from .nav import (
     track_page_html,
 )
 from .crawl import CrawlResult, crawl_catalogue
+from .solved import SolvedList, SolvedRow, fetch_solved, parse_solved
 from .learn import Chapter, course_html, lesson_detail, open_chapter, parse_chapters
 from .paging import find_problem, iter_problem_pages, list_all_problems, paginator_info
 from .parsers_detail import parse_problem_detail
@@ -74,6 +75,8 @@ __all__ = [
     "VALID_LEVELS",
     "Category",
     "Chapter",
+    "SolvedList",
+    "SolvedRow",
     "CrawlResult",
     "Level",
     "Problem",
@@ -84,6 +87,7 @@ __all__ = [
     "category_html",
     "check_response",
     "crawl_catalogue",
+    "fetch_solved",
     "find_problem",
     "iter_problem_pages",
     "get_html",
@@ -100,6 +104,7 @@ __all__ = [
     "parse_levels",
     "parse_problem_detail",
     "parse_problems",
+    "parse_solved",
     "parse_sets",
     "parse_tracks",
     "pick",

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 
 from .crawl_cmds import cmd_problems_crawl
+from .solved_cmds import cmd_problems_solved
 from .problem_show_cmd import cmd_problems_show
 from .solver_parser import add_solve_subparser
 from .problems_cmds import (
@@ -97,5 +98,17 @@ def add_problems_subparser(sub) -> None:
         "--force", action="store_true", help="ignore the catalogue cache"
     )
     p_crawl.set_defaults(func=cmd_problems_crawl)
+
+    p_solved = problems_sub.add_parser(
+        "solved",
+        help="View Solved counts (read-only; never enables pending programs)",
+    )
+    p_solved.add_argument(
+        "--type",
+        choices=["tracks", "tutorials", "tests"],
+        default="tracks",
+        help="solved list kind (default: tracks)",
+    )
+    p_solved.set_defaults(func=cmd_problems_solved)
 
     add_solve_subparser(problems_sub)
