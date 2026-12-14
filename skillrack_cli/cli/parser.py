@@ -7,6 +7,7 @@ import argparse
 from .account_cmds import cmd_profile_show, cmd_status, cmd_whoami
 from .auth_cmds import cmd_login, cmd_logout
 from .context import PROG
+from .leaderboard_cmds import cmd_leaderboards
 from .problems_parser import add_problems_subparser
 
 
@@ -72,6 +73,24 @@ def build_parser() -> argparse.ArgumentParser:
         ask_password=False,
         raw=False,
     )
+
+    boards = sub.add_parser(
+        "leaderboards",
+        help="leaderboard lists (code/MCQ boards, read-only; "
+        "test scheduling/joining is out of scope)",
+    )
+    boards.add_argument(
+        "--type", choices=["code", "mcq"], default="code",
+        help="board to show (default: code)",
+    )
+    boards.add_argument("--page", type=int, default=0, help="0-based page")
+    boards.add_argument(
+        "--all", action="store_true", help="fetch every page (~10 posts)"
+    )
+    boards.add_argument(
+        "--rows", type=int, default=100, help="rows per page (default: 100)"
+    )
+    boards.set_defaults(func=cmd_leaderboards)
 
     add_problems_subparser(sub)
     return parser

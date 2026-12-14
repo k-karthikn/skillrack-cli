@@ -19,6 +19,7 @@ from .problems_cmds import (
     cmd_problems_tracks,
 )
 from .crawl_cmds import cmd_problems_crawl
+from .leaderboard_cmds import cmd_leaderboards
 from .solved_cmds import cmd_problems_solved
 from .solver_cmds import cmd_problems_solve
 
@@ -28,6 +29,7 @@ _fail = fail
 __all__ = [
     "PROG",
     "build_parser",
+    "cmd_leaderboards",
     "cmd_login",
     "cmd_logout",
     "cmd_problems_categories",
