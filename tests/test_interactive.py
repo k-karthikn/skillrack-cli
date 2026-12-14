@@ -105,6 +105,14 @@ class HomeLoopTests(unittest.TestCase):
         self.assertEqual(prompter.answers, [])
 
 
+class PickRobustnessTests(unittest.TestCase):
+    def test_fuzzy_none_is_back_not_crash(self) -> None:
+        import types
+
+        stub = types.SimpleNamespace(fuzzy=lambda m, choices: None)
+        self.assertEqual(interactive_problems._pick(stub, "X:", ["a", "b"]), -1)
+
+
 class BareInvocationTests(unittest.TestCase):
     def test_no_args_non_tty_prints_help(self) -> None:
         out = io.StringIO()

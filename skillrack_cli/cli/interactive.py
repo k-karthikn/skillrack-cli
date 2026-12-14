@@ -13,6 +13,7 @@ import httpx
 from .. import credentials, leaderboards, problems, session, stats, stats_score
 from ..problems.solved import fetch_solved
 from .context import fail
+from . import ui
 from .interactive_problems import programming_flow
 from .prompter import InquirerPrompter
 
@@ -21,7 +22,8 @@ def _solved_menu(client, prompter) -> bool:
     kind = prompter.fuzzy("View Solved:", choices=["tracks", "tutorials", "tests", "Back"])
     if kind == "Back":
         return False
-    result = fetch_solved(client, kind)
+    with ui.spinner('Loading solved counts...'):
+        result = fetch_solved(client, kind)
     labels = [f"{row.count:>4}  {row.title}" for row in result.rows]
     total = f" ({result.total} Programs Solved)" if result.total is not None else ""
     prompter.fuzzy(f"Solved {kind}{total}:", choices=labels)
@@ -32,7 +34,8 @@ def _leaderboards_menu(client, prompter) -> bool:
     board = prompter.fuzzy("Leaderboard:", choices=["code", "mcq", "Back"])
     if board == "Back":
         return False
-    result = leaderboards.fetch_board(client, board, page=None)
+    with ui.spinner('Loading leaderboard (all pages)...'):
+        result = leaderboards.fetch_board(client, board, page=None)
     saved = credentials.saved_username() or ""
     own = saved.split("@")[0] if saved else None
     labels = [
@@ -49,12 +52,16 @@ def _stats_menu(client, prompter) -> bool:
     if section == "Back":
         return False
     if section == "mcq":
-        rows = stats.fetch_mcq_list(client)
+        with ui.spinner('Loading MCQ reports...'):
+            rows = stats.fetch_mcq_list(client)
         pick = prompter.fuzzy(
             "MCQ exams:", choices=[f"{r.name} — {r.score} ({r.date})" for r in rows]
         )
+        if not pick:
+            return False
         idx = next(i for i, r in enumerate(rows) if pick.startswith(r.name))
-        detail = stats.fetch_mcq_detail(client, idx)
+        with ui.spinner('Loading exam detail...'):
+            detail = stats.fetch_mcq_detail(client, idx)
         print(detail.name)
         for line in detail.summary_lines:
             print(f"  {line}")
@@ -62,22 +69,29 @@ def _stats_menu(client, prompter) -> bool:
             print(f"  {q.label} {q.secs} [{q.score}] {q.text[:120]}")
         return True
     if section == "code":
-        rows = stats.fetch_code_reports(client)
+        with ui.spinner('Loading code reports...'):
+            rows = stats.fetch_code_reports(client)
         pick = prompter.fuzzy(
             "Code tests:", choices=[f"{r.name} — {r.window}" for r in rows]
         )
+        if not pick:
+            return False
         idx = next(i for i, r in enumerate(rows) if pick.startswith(r.name))
-        print(stats.fetch_code_summary(client, idx))
+        with ui.spinner('Loading summary...'):
+            print(stats.fetch_code_summary(client, idx))
         return True
     if section == "score":
-        result = stats_score.fetch_score_analysis(client)
+        with ui.spinner('Loading score analysis...'):
+            result = stats_score.fetch_score_analysis(client)
         if result.previous_at:
             print(f"Previous Analysis at: {result.previous_at}")
         for card in result.topics + result.subtopics:
             verdict = f" [{card.verdict}]" if card.verdict else ""
             print(f"  {card.name}: Correct = {card.correct}  Wrong = {card.wrong}{verdict}")
         return True
-    for row in stats_score.fetch_time_questions(client):
+    with ui.spinner('Analyzing time...'):
+        time_rows = stats_score.fetch_time_questions(client)
+    for row in time_rows:
         print(f"  {row.time_spent}  [{row.topic} / {row.subtopic}]  {row.question[:140]}")
     return True
 
@@ -87,11 +101,12 @@ def _profile_menu(client, prompter) -> bool:
     if not password:
         print(fail("no stored password -- run `login` first"))
         return False
-    html = session.unlock_profile(client, password)
-    info = session.parse_profile(html)
-    resume = session.fetch_resume(client, info.profile_url)
+    with ui.spinner('Unlocking profile...'):
+        html = session.unlock_profile(client, password)
+        info = session.parse_profile(html)
+        resume = session.fetch_resume(client, info.profile_url)
     session.save_cookies(client)
-    print(session.format_profile(info, resume))
+    ui.print_profile_text(session.format_profile(info, resume))
     return True
 
 

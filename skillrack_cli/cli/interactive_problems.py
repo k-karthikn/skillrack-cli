@@ -8,13 +8,14 @@ import httpx
 
 from .. import problems, solver
 from ..problems.solved import fetch_solved
+from . import ui
 from .context import fail
 
 
 def _pick(prompter, message: str, labels: list[str]) -> int:
     choice = prompter.fuzzy(message, choices=[*labels, "Back"])
-    if choice == "Back":
-        return -1
+    if choice == "Back" or choice not in labels:
+        return -1  # fuzzy no-match returns None -- treat as Back, never crash
     return labels.index(choice)
 
 
@@ -35,13 +36,12 @@ def set_labels(sets, solved_map: dict[str, int]) -> list[str]:
 
 
 def _print_detail(detail) -> None:
-    head = [f"ProgramID: {detail.program_id}"]
-    if detail.set_title:
-        head.append(f"Set: {detail.set_title}")
-    head.append(f"Title: {detail.title}")
-    if detail.time_limit_ms:
-        head.append(f"Time limit: {detail.time_limit_ms} millisecs")
-    print("\n".join(head) + "\n\n" + detail.statement)
+    ui.print_statement(detail)
+
+
+def _fetch(message, fn, *args, **kwargs):
+    with ui.spinner(message):
+        return fn(*args, **kwargs)
 
 
 def _solve(
@@ -49,10 +49,7 @@ def _solve(
     problem_index, program_id, preset_solution, preset_blanks,
 ) -> None:
     try:
-        editor = solver.open_editor(
-            client, level, category, track, set_index,
-            problem_index=problem_index, program_id=program_id,
-        )
+        editor = _fetch('Opening editor...', solver.open_editor, client, level, category, track, set_index, problem_index=problem_index, program_id=program_id)
     except (solver.SolverError, problems.ProblemsError) as exc:
         print(fail(str(exc)))
         return
@@ -79,35 +76,35 @@ def _solve(
         print("solve cancelled")
         return
     try:
-        result = solver.run_solution(client, editor, code=code, blanks=blanks)
+        result = _fetch('Running... polling result', solver.run_solution, client, editor, code=code, blanks=blanks)
     except (solver.SolverError, problems.ProblemsError, httpx.HTTPError) as exc:
         print(fail(str(exc)))
         return
-    print(result.text or "(no result text)")
+    ui.print_result(result.text or "(no result text)", result.success)
 
 
 def programming_flow(client, prompter, preset_solution=None, preset_blanks=None) -> None:
-    levels = problems.list_levels(client)
+    levels = _fetch('Loading levels...', problems.list_levels, client)
     labels = [f"{lv.label} (lev={lv.lev})" for lv in levels]
     idx = _pick(prompter, "Programming level:", labels)
     if idx < 0:
         return
     level = levels[idx].lev
-    categories = problems.list_categories(client, level)
+    categories = _fetch('Loading categories...', problems.list_categories, client, level)
     idx = _pick(prompter, "Category:", [c.title for c in categories])
     if idx < 0:
         return
     category = categories[idx].index
-    tracks = problems.list_tracks(client, level, category)
+    tracks = _fetch('Loading tracks...', problems.list_tracks, client, level, category)
     idx = _pick(prompter, "Track/course:", [t.title for t in tracks])
     if idx < 0:
         return
     track = tracks[idx].index
-    sets = problems.list_sets(client, level, category, track)
+    sets = _fetch('Loading sets...', problems.list_sets, client, level, category, track)
     solved_map: dict[str, int] = {}
     if level != 1:
         try:
-            solved_map = {r.title: r.count for r in fetch_solved(client, "tracks").rows}
+            solved_map = {r.title: r.count for r in _fetch('Loading solved counts...', fetch_solved, client, "tracks").rows}
         except Exception:
             solved_map = {}
     idx = _pick(prompter, "Set/chapter:", set_labels(sets, solved_map))
@@ -118,7 +115,7 @@ def programming_flow(client, prompter, preset_solution=None, preset_blanks=None)
     if level == 1:
         if sets[idx].status == "completed":
             print("[COMPLETED] (summary view)")
-        detail = problems.get_problem_detail(client, 1, category, track, set_index, problem_index=0)
+        detail = _fetch('Loading lesson...', problems.get_problem_detail, client, 1, category, track, set_index, problem_index=0)
         _print_detail(detail)
         choice = prompter.select("Next:", choices=["Solve (real run)", "Back"])
         if choice.startswith("Solve"):
@@ -129,16 +126,13 @@ def programming_flow(client, prompter, preset_solution=None, preset_blanks=None)
             )
         return
 
-    items = problems.list_problems(client, level, category, track, set_index)
+    items = _fetch('Loading problems...', problems.list_problems, client, level, category, track, set_index)
     labels = [f"[{p.program_id}] {p.title}" for p in items]
     idx = _pick(prompter, "Problem:", labels)
     if idx < 0:
         return
     problem = items[idx]
-    detail = problems.get_problem_detail(
-        client, level, category, track, set_index,
-        program_id=problem.program_id,
-    )
+    detail = _fetch('Loading problem...', problems.get_problem_detail, client, level, category, track, set_index, program_id=problem.program_id)
     _print_detail(detail)
     choice = prompter.select("Next:", choices=["Solve (real run)", "Back"])
     if choice.startswith("Solve"):
