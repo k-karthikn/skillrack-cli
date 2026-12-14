@@ -1,7 +1,7 @@
 # Step 2 — Problems / Practice (list → detail → solver)
 
 Status: **mapped (works)**. List/detail/solver flows reproduced end-to-end.
-Captcha gate is real (image arithmetic) but decodable with local OCR (`scripts/solve_captcha.py`); treat as human-in-the-loop for any real automation.
+Captcha gate is real (image arithmetic), OCR-assisted with consensus; ambiguous cases fall back to a human.
 
 ## Hierarchy
 
@@ -51,15 +51,26 @@ Everything below is a form POST to the same page with `jakarta.faces.ViewState` 
 - Captcha is a small **arithmetic PNG** rendered inline as `data:image/png;base64,...` (no external URL, no audio). Examples seen: `70+10=`, `64+20=`.
 - The PNG also contains the user's id as background noise; the actual challenge is the `<a> <op> <b>=` line.
 
-### Decoding (works)
+### Decoding (hardened 2026-12-14)
 
 ```sh
-# extract base64 src from the img, then:
-echo "<BASE64>" | python3 scripts/solve_captcha.py -   # prints answer, e.g. 80
+echo "<BASE64>" | uv run python scripts/solve_captcha.py -   # prints answer, or exits 1
+uv run python scripts/benchmark_captcha.py CAPTCHA_DIR        # labelled corpus scorecard
 ```
 
-`scripts/solve_captcha.py` uses `tesseract --psm 6` and parses `A op B =` (supports + - * x /).
-Verified on live captchas (80 for `70+10`, 84 for `64+20`).
+Single source of truth: `skillrack_cli/solver/captcha.py` (the script is a thin
+wrapper). Pipeline: Pillow preprocessing (grayscale, 4x upscale, crop the id
+line, threshold/invert variants) -> tesseract passes (PSM 6/7, digit
+whitelist) -> strict `A op B =` parse with glyph normalisation (`l/I -> 1`,
+`O -> 0`, spaced digits, `x/× -> *`) -> **weighted variant-level consensus**.
+Clean full-image variants count 2, cropped/inverted count 1; a competing
+answer needs score >= 4 to win. Ties/disagreements return `None` (human
+fallback), never a guess. Two live failure classes this fixes: a first-pass
+false positive (`27+410` vs `27+10`) and a crop-induced `5->9` misread.
+
+Offline: `tests/test_solver_captcha.py` (16 tests). Live: 5 saved samples
+solved 5/5, 0 wrong. `scripts/benchmark_captcha.py` scores a labelled corpus
+(`answers.tsv` or `<answer>_*.png`) and exits 1 on any wrong answer.
 
 ### CLI implication
 
@@ -246,9 +257,9 @@ against ours):
 5. Two editor shapes: free-code (`txtCode` textarea + Ace) vs multifib
    (`#multifibpanel` `<pre>` fragments + blank text inputs, no Save).
    The parser discovers either from the DOM.
-6. Captcha OCR: tesseract `--psm 6`, with a 400%-upscale retry
-   (ImageMagick) when the first pass misreads (`+` → `4`); `--captcha` /
-   `--captcha-out` + prompt remain as human fallback.
+6. Captcha OCR: Pillow preprocessing + multi-variant tesseract with
+   weighted consensus (see "Decoding (hardened)" above); ImageMagick no
+   longer needed. `--captcha` / `--captcha-out` + prompt remain human fallback.
 
 Free-editor Save/Run **live-verified 2026-12-14** (ProgramID 7866:
 custom test passed via CLI and in browser; approved real run passed
@@ -276,4 +287,4 @@ Offline tests: `tests/test_solver_*.py` (61-test suite total).
 
 - Playwright session: `-s=skillrack` (headed, persistent profile).
 - This doc + `docs/01-login.md` are the curated proof. Raw snapshots/logs under `.playwright-cli/` (git-ignored).
-- Captcha helper: `scripts/solve_captcha.py`.
+- Captcha helper: `scripts/solve_captcha.py`; corpus scorecard: `scripts/benchmark_captcha.py`.

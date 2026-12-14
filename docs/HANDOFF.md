@@ -17,8 +17,9 @@ Updated: 2026-12-13 (manual testing complete; Level 100 removed; docs reorganize
 
 ## Immediate next action
 
-See `ROADMAP.md` for the full list. Top items: profile-output cleanup →
-stats/leaderboards CLI. (View Solved + tutor solving done.)
+See `ROADMAP.md` for the full list. Top items: profile-output cleanup is
+done; remaining = optional `--watch`, Daily Challenge when account
+qualifies. (Leaderboards/stats/View Solved/tutor solving all done.)
 Pagination/crawler/Level-1 browsing done and live-verified; **full uncapped
 crawl verified 2026-12-14 (exit 0, 518 problems / 58 sets, 0 dupes)**;
 free-code custom verified (CLI + browser, 7866). Details in `02-problems.md`.

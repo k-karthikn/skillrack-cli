@@ -29,9 +29,10 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
   certificates from the profile View link — `manual_test.md` §2 resolved.
 - [x] Leaderboards CLI (`leaderboards --type code|mcq [--page N|--all]`) —
   live-verified; scheduling/joining stays out of scope (rule 7).
-- [ ] Stats/reports CLI (score/time analysis, report centers; reuse paging).
-- [ ] Contests read-only CLI (lists + past reports). Live participation
-  stays unmapped/out-of-scope per AGENTS.md rule 7.
+- [x] Stats/reports CLI (`stats mcq|code|score|time`) — live-verified
+  read-only; Analyse Now never invoked.
+- [x] Contests read-only views covered by `stats mcq/code` (lists +
+  summaries). Live participation stays out of scope per AGENTS.md rule 7.
 - [ ] Optional `--watch` for `show`/`solve`: headed browser mirror (cookie
   sync + click replay, execution stays httpx) with screenshots. Last
   priority — cosmetic only, no functional gain.
