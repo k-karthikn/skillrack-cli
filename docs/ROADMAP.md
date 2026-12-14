@@ -24,8 +24,8 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
   Check Pending buttons never posted.
 - [ ] Further free-code real runs as desired (needs per-run approval).
 - [x] **Tutor solving** for Level 1 — live-verified real runs on 1626/1627/1628 (chapter advanced to 1629).
-- [ ] **Profile output cleanup**: `profile show` currently dumps the whole
-  page; store/print only needed fields (`manual_test.md` §2 note).
+- [x] **Profile output cleanup**: `profile show` prints parsed fields only
+  (`--raw` keeps the full dump) — `manual_test.md` §2 note resolved.
 - [ ] Stats/leaderboards/reports CLI (read-only; reuse pagination patterns).
 - [ ] Contests read-only CLI (lists + past reports). Live participation
   stays unmapped/out-of-scope per AGENTS.md rule 7.
