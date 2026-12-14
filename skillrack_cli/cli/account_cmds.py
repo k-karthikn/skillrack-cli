@@ -69,7 +69,8 @@ def cmd_profile_show(args: argparse.Namespace) -> int:
         print(html)
         return 0
     info = session.parse_profile(html)
-    formatted = session.format_profile(info)
+    resume = session.fetch_resume(http_client, info.profile_url)
+    formatted = session.format_profile(info, resume)
     print(formatted if formatted else session.html_to_text(html))
     return 0
 

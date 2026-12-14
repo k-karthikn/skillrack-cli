@@ -6,6 +6,7 @@ import unittest
 
 from skillrack_cli import session
 from tests.fixtures_profile import PROFILE_HTML
+from tests.fixtures_resume import RESUME_HTML
 
 
 class ParseProfileTests(unittest.TestCase):
@@ -31,6 +32,25 @@ class ParseProfileTests(unittest.TestCase):
         self.assertIn("Plans:", text)
         self.assertNotIn("ANGULAR", text)
         self.assertNotIn("Valid Till: 31-May", text)
+
+
+class ParseResumeTests(unittest.TestCase):
+    def test_stats_and_certificates(self) -> None:
+        info = session.parse_resume(RESUME_HTML)
+        self.assertEqual(info.stats["RANK"], "123")
+        self.assertEqual(info.stats["PROGRAMS SOLVED"], "45")
+        self.assertEqual(len(info.certificates), 1)
+        self.assertEqual(info.certificates[0].title, "Fake Course (Hands-On)")
+        self.assertEqual(info.certificates[0].date, "01-02-2026 10:00")
+
+    def test_format_merges_resume(self) -> None:
+        profile = session.parse_profile(PROFILE_HTML)
+        resume = session.parse_resume(RESUME_HTML)
+        text = session.format_profile(profile, resume)
+        self.assertIn("Rank/Level/Medals:", text)
+        self.assertIn("Languages:", text)
+        self.assertIn("Certificates (1):", text)
+        self.assertIn("Fake Course", text)
 
 
 if __name__ == "__main__":
