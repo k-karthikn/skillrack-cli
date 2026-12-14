@@ -22,7 +22,7 @@ Programming  (/faces/candidate/trackshome.xhtml)
 |---|---|---|
 | Programming home (levels) | `/faces/candidate/trackshome.xhtml` | top-level menu |
 | Level 1 (Learn) | `/faces/candidate/lev1.xhtml` | |
-| Level N (2–6; 100=Prime) | `/faces/candidate/codeprogramgroup.xhtml?gt=CODETRACK&lev=N` | track list + drill-down |
+| Level N (2–6) | `/faces/candidate/codeprogramgroup.xhtml?gt=CODETRACK&lev=N` | track list + drill-down (Prime `lev=100` exists on site but is **not supported** by the CLI — removed per manual-test plan) |
 | Problem list / detail / solver | `/faces/candidate/codeprogram.xhtml` | **same URL** for list, detail, solver; state via JSF POST |
 | Track leaderboard | `/faces/candidate/leaderboardtrack.xhtml?RT=CODETRACK` | |
 

@@ -42,7 +42,7 @@ def add_problems_subparser(sub) -> None:
         "categories", help="list categories in a level"
     )
     p_categories.add_argument(
-        "--level", type=int, required=True, help="level (1-6, 100=Prime)"
+        "--level", type=int, required=True, help="level (1-6)"
     )
     p_categories.set_defaults(func=cmd_problems_categories)
 
@@ -88,7 +88,7 @@ def add_problems_subparser(sub) -> None:
     )
     p_crawl.add_argument(
         "--level", type=int, action="append",
-        help="level to crawl, repeatable (default: 2,3,4,5,6,100)",
+        help="level to crawl, repeatable (default: 2,3,4,5,6)",
     )
     p_crawl.add_argument("--out", required=True, help="output JSON path")
     p_crawl.add_argument("--max-sets", type=int, help="stop after N sets")

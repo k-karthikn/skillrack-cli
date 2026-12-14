@@ -49,7 +49,8 @@ def parse_levels(html: str) -> list[Level]:
             else None
         )
         label = text_of(header) if header is not None else ""
-        if not label or not (label.startswith("Level") or label == "Prime"):
+        # Prime (lev=100) deliberately excluded -- not supported.
+        if not label or not label.startswith("Level"):
             continue
         lev = 1 if is_lev1 else int(lev_param)  # type: ignore[arg-type]
         levels.append(Level(label=label, lev=lev, href=href))

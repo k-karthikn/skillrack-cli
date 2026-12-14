@@ -19,7 +19,7 @@ class ParserTests(unittest.TestCase):
         levels = problems.parse_levels(LEVELS_HTML)
         self.assertEqual(
             [(lv.label, lv.lev) for lv in levels],
-            [("Level 1", 1), ("Level 2", 2), ("Prime", 100)],
+            [("Level 1", 1), ("Level 2", 2)],  # Prime (100) deliberately excluded
         )
 
     def test_categories_label_split_from_title(self) -> None:

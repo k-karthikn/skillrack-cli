@@ -15,7 +15,7 @@ from ..config import config_dir
 from ..problems.cache import CatalogueCache
 from .context import fail, require_client
 
-ALL_LEVELS = [2, 3, 4, 5, 6, 100]
+ALL_LEVELS = [2, 3, 4, 5, 6]
 
 
 def _write_json_atomic(path: Path, data: dict) -> None:
