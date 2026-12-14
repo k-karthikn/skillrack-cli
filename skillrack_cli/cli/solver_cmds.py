@@ -10,6 +10,8 @@ from pathlib import Path
 import httpx
 
 from .. import problems, session, solver
+from ..watch import watch_session
+from .watch_mirror_cmds import mirror_after
 from .context import fail, require_client
 
 
@@ -34,6 +36,18 @@ def _resolve_language(editor: solver.Editor, lang: str | None) -> str | None:
 
 
 def cmd_problems_solve(args: argparse.Namespace) -> int:
+    with watch_session(require_client(), enabled=args.watch,
+                       shot_dir=args.watch_dir) as watcher:
+        code = _solve_inner(args)
+        mirror_after(
+            watcher, level=args.level, category=args.category, track=args.track,
+            set_index=args.set_index, problem_index=args.problem,
+            program_id=args.program_id, editor=True,
+        )
+        return code
+
+
+def _solve_inner(args: argparse.Namespace) -> int:
     client = require_client()
     if client is None:
         return fail("not logged in -- run 'login' first")

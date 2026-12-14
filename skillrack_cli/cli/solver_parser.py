@@ -47,6 +47,10 @@ def add_solve_subparser(problems_sub) -> None:
     p_solve.add_argument(
         "--timeout", type=int, default=180, help="run poll timeout seconds"
     )
+    p_solve.add_argument("--watch", action="store_true",
+                         help="mirror in a headed browser (best-effort)")
+    p_solve.add_argument("--watch-dir", default="watch-shots",
+                         help="screenshot directory for --watch")
     p_solve.set_defaults(func=cmd_problems_solve)
 
     p_solution = problems_sub.add_parser(
@@ -66,6 +70,9 @@ def add_solve_subparser(problems_sub) -> None:
     p_solution.add_argument("--lang", help="solution language: C/Java/Python3/CPP23")
     p_solution.add_argument("--captcha", type=int, help="captcha answer (else OCR)")
     p_solution.add_argument("--captcha-out", help="save captcha PNG if needed")
+    p_solution.add_argument("--watch", action="store_true",
+                            help="mirror in a headed browser (best-effort)")
+    p_solution.add_argument("--watch-dir", default="watch-shots")
     p_solution.set_defaults(func=cmd_problems_solution)
 
     p_editor = problems_sub.add_parser(
@@ -82,4 +89,7 @@ def add_solve_subparser(problems_sub) -> None:
     ed_target.add_argument("--program-id", type=int)
     p_editor.add_argument("--captcha", type=int)
     p_editor.add_argument("--captcha-out")
+    p_editor.add_argument("--watch", action="store_true",
+                          help="mirror in a headed browser (best-effort)")
+    p_editor.add_argument("--watch-dir", default="watch-shots")
     p_editor.set_defaults(func=cmd_problems_editor)
