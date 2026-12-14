@@ -200,3 +200,4 @@ file programmatically; never echo it.
 - [x] Consolidate documented routes/actions into `docs/07-action-map.md`
 - [x] Implement read-only problems browsing in `skillrack_cli` (`problems levels|categories|tracks|sets|list|show`, verified live; Level 1 = Learn page, no category group)
 - [x] Implement solver entry (captcha submit → editor) + Save/Run via Ajax poll — multifib shape verified live on ProgramID 9862 (custom + real run, approved); free-editor Save/Run implemented from mapped payloads, live verification pending. A successful real Run marks the problem solved — still needs explicit approval per run
+- [ ] Implement **View Solved** (`viewsolved.xhtml`, linked from Programming home `trackshome.xhtml`) — read-only solved counts per track/tutorial/test (`solcnt` selector `tr|co|te`, mapped in `docs/06`). **Never** click “Check Pending Programs” without explicit approval (state-changing: enables pending programs)
