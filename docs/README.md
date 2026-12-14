@@ -2,7 +2,7 @@
 
 Evidence captured with Playwright (`playwright-cli -s=skillrack --headed --persistent`) against https://skillrack.com. These notes are the proof/reference for building the CLI.
 
-**Resuming in a new chat?** Read `AGENTS.md` (rules) then [HANDOFF.md](HANDOFF.md) (current state + next action).
+**Resuming in a new chat?** Read `AGENTS.md` (compact map) then [HANDOFF.md](HANDOFF.md) (state), then only the one area doc you need. Cross-cutting: [browser-protocol.md](browser-protocol.md), [site-model.md](site-model.md), [ROADMAP.md](ROADMAP.md).
 
 ## Docs
 
@@ -16,6 +16,7 @@ Evidence captured with Playwright (`playwright-cli -s=skillrack --headed --persi
 | 6. Profile/stats/leaderboard/certificates | [05-profile-stats.md](05-profile-stats.md) | mapped (read-only; print/cert-claim actions unexecuted) |
 | 7. Programs/courses (full crawl) | [06-programs-courses.md](06-programs-courses.md) | mapped; marker audit and three approved Java tutorial runs complete; two sequential `Proceed Next` cycles verified |
 | 8. Endpoint/action map | [07-action-map.md](07-action-map.md) | consolidated documented routes and actions; live gaps remain explicit |
+| — | [browser-protocol.md](browser-protocol.md) · [site-model.md](site-model.md) · [ROADMAP.md](ROADMAP.md) | browser session rules · JSF/PF model + solver rules · done/next/blocked list |
 
 ## Raw traces (local, git-ignored)
 
