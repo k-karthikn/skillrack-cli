@@ -20,6 +20,9 @@ class FakePrompter:
         assert answer in choices, f"{answer!r} not in {choices}"
         return answer
 
+    def fuzzy(self, message: str, choices: list[str]) -> str:
+        return self.select(message, choices)
+
     def confirm(self, message: str) -> bool:
         return bool(self.answers.pop(0))
 
@@ -94,7 +97,7 @@ class HomeLoopTests(unittest.TestCase):
         prompter = FakePrompter(["Profile", "", "Exit"])
         out = io.StringIO()
         with unittest.mock.patch.object(
-            interactive, "_profile_menu", return_value=None
+            interactive, "_profile_menu", return_value=True
         ), unittest.mock.patch.object(interactive.session, "save_cookies"), \
              redirect_stdout(out):
             code = interactive.run_interactive(object(), prompter)

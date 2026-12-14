@@ -1,4 +1,10 @@
-"""Interactive home menu (bare `skillrack-cli`): implemented areas only."""
+"""Interactive home menu (bare `skillrack-cli`): implemented areas only.
+
+Lists (solved counts, leaderboards, report rows) are presented as
+fuzzy-search option lists -- all pages fetched up front, one clean
+prompt line per screen -- instead of raw prints that scroll away.
+Raw statement/profile/score prints keep a Press-Enter pause.
+"""
 
 from __future__ import annotations
 
@@ -11,90 +17,110 @@ from .interactive_problems import programming_flow
 from .prompter import InquirerPrompter
 
 
-def _solved_menu(client, prompter) -> None:
-    kind = prompter.select(
-        "View Solved:", choices=["tracks", "tutorials", "tests", "Back"]
-    )
+def _solved_menu(client, prompter) -> bool:
+    kind = prompter.fuzzy("View Solved:", choices=["tracks", "tutorials", "tests", "Back"])
     if kind == "Back":
-        return
+        return False
     result = fetch_solved(client, kind)
+    labels = [f"{row.count:>4}  {row.title}" for row in result.rows]
     total = f" ({result.total} Programs Solved)" if result.total is not None else ""
-    print(f"{result.kind}{total}: {len(result.rows)} entries")
-    for row in result.rows:
-        print(f"  {row.count:>4}  {row.title}")
+    prompter.fuzzy(f"Solved {kind}{total}:", choices=labels)
+    return False
 
 
-def _leaderboards_menu(client, prompter) -> None:
-    board = prompter.select("Leaderboard:", choices=["code", "mcq", "Back"])
+def _leaderboards_menu(client, prompter) -> bool:
+    board = prompter.fuzzy("Leaderboard:", choices=["code", "mcq", "Back"])
     if board == "Back":
-        return
-    result = leaderboards.fetch_board(client, board, page=0)
+        return False
+    result = leaderboards.fetch_board(client, board, page=None)
     saved = credentials.saved_username() or ""
     own = saved.split("@")[0] if saved else None
-    print(leaderboards.format_board(result, own_roll=own))
+    labels = [
+        f"{e.rank:>4}. {e.name} ({e.branch}, {e.registration}) — {e.score}"
+        + ("  <- you" if own and e.registration == own else "")
+        for e in result.entries
+    ]
+    prompter.fuzzy(result.note or f"{board} leaderboard:", choices=labels)
+    return False
 
 
-def _stats_menu(client, prompter) -> None:
-    section = prompter.select(
-        "Stats:", choices=["mcq", "code", "score", "time", "Back"]
-    )
+def _stats_menu(client, prompter) -> bool:
+    section = prompter.fuzzy("Stats:", choices=["mcq", "code", "score", "time", "Back"])
     if section == "Back":
-        return
+        return False
     if section == "mcq":
-        for row in stats.fetch_mcq_list(client):
-            print(f"{row.index}  {row.name} (REFID {row.refid}) — {row.score} — {row.date}")
-    elif section == "code":
-        for row in stats.fetch_code_reports(client):
-            print(f"{row.index}  {row.name} (Id-{row.test_id}) — {row.window}")
-    elif section == "score":
+        rows = stats.fetch_mcq_list(client)
+        pick = prompter.fuzzy(
+            "MCQ exams:", choices=[f"{r.name} — {r.score} ({r.date})" for r in rows]
+        )
+        idx = next(i for i, r in enumerate(rows) if pick.startswith(r.name))
+        detail = stats.fetch_mcq_detail(client, idx)
+        print(detail.name)
+        for line in detail.summary_lines:
+            print(f"  {line}")
+        for q in detail.questions:
+            print(f"  {q.label} {q.secs} [{q.score}] {q.text[:120]}")
+        return True
+    if section == "code":
+        rows = stats.fetch_code_reports(client)
+        pick = prompter.fuzzy(
+            "Code tests:", choices=[f"{r.name} — {r.window}" for r in rows]
+        )
+        idx = next(i for i, r in enumerate(rows) if pick.startswith(r.name))
+        print(stats.fetch_code_summary(client, idx))
+        return True
+    if section == "score":
         result = stats_score.fetch_score_analysis(client)
         if result.previous_at:
             print(f"Previous Analysis at: {result.previous_at}")
         for card in result.topics + result.subtopics:
             verdict = f" [{card.verdict}]" if card.verdict else ""
             print(f"  {card.name}: Correct = {card.correct}  Wrong = {card.wrong}{verdict}")
-    else:
-        for row in stats_score.fetch_time_questions(client):
-            print(f"  {row.time_spent}  [{row.topic} / {row.subtopic}]  {row.question[:140]}")
+        return True
+    for row in stats_score.fetch_time_questions(client):
+        print(f"  {row.time_spent}  [{row.topic} / {row.subtopic}]  {row.question[:140]}")
+    return True
 
 
-def _profile_menu(client, prompter) -> None:
+def _profile_menu(client, prompter) -> bool:
     password = credentials.get_password()
     if not password:
         print(fail("no stored password -- run `login` first"))
-        return
+        return False
     html = session.unlock_profile(client, password)
     info = session.parse_profile(html)
     resume = session.fetch_resume(client, info.profile_url)
     session.save_cookies(client)
     print(session.format_profile(info, resume))
+    return True
 
 
 def run_interactive(client, prompter=None, preset_solution=None, preset_blanks=None) -> int:
     prompter = prompter or InquirerPrompter()
     try:
         while True:
-            choice = prompter.select(
+            choice = prompter.fuzzy(
                 "SkillRack CLI — home:",
                 choices=["Programming", "View Solved", "Leaderboards",
                          "Stats", "Profile", "Exit"],
             )
             if choice == "Exit":
                 return 0
+            printed = False
             if choice == "Programming":
                 programming_flow(client, prompter, preset_solution, preset_blanks)
+                printed = True
             elif choice == "View Solved":
-                _solved_menu(client, prompter)
+                printed = _solved_menu(client, prompter)
             elif choice == "Leaderboards":
-                _leaderboards_menu(client, prompter)
+                printed = _leaderboards_menu(client, prompter)
             elif choice == "Stats":
-                _stats_menu(client, prompter)
+                printed = _stats_menu(client, prompter)
             elif choice == "Profile":
-                _profile_menu(client, prompter)
+                printed = _profile_menu(client, prompter)
             session.save_cookies(client)
-            # Pause so output stays readable (100-row boards etc.);
-            # without this the home prompt immediately scrolls it away.
-            prompter.text("Press Enter to return to menu...")
+            if printed:
+                prompter.text("Press Enter to return to menu...")
     except KeyboardInterrupt:
         print("\ninterrupted")
         return 130
