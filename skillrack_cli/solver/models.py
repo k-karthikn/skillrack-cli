@@ -38,6 +38,11 @@ class Editor:
     run_render: str | None = None
     save_execute: str | None = None
     form_fields: dict[str, str] = field(default_factory=dict)
+    # Snapshot poll (free editors): Run/Save evaluate the server-side
+    # snapshot, so it must be posted before them (verified live).
+    snapshot_poll: str | None = None
+    snapshot_execute: str | None = None
+    snapshot_render: str | None = None
 
 
 @dataclass

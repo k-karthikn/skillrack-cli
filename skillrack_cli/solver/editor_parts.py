@@ -29,6 +29,24 @@ class _TextareaFinder(HTMLParser):
             self.code = "".join(self._buf)
 
 
+import re as _re
+
+_SNAP_RE = _re.compile(
+    r'cw\("Poll","[^"]+",\{id:"([^"]+)"[^}]{0,200}?'
+    r'PrimeFaces\.ab\(\{s:"([^"]+)",f:"[^"]+",p:"([^"]*)",u:"([^"]*)"',
+    _re.S,
+)
+
+
+def snapshot_config(html: str) -> tuple[str, str, str] | None:
+    """(poll_id, execute, render) of the editor snapshot poll, if any."""
+    for match in _SNAP_RE.finditer(html):
+        poll_id, source, execute, render = match.groups()
+        if "snap" in poll_id.lower() or "snap" in source.lower():
+            return poll_id, execute, render
+    return None
+
+
 def find_txtcode(html: str) -> str | None:
     finder = _TextareaFinder()
     finder.feed(html)

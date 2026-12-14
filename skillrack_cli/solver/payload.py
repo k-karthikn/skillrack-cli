@@ -5,6 +5,7 @@ from __future__ import annotations
 import httpx
 
 from .. import problems
+from ..partial import viewstate_of_partial
 from .models import Editor
 
 
@@ -34,3 +35,34 @@ def post_partial(client: httpx.Client, editor: Editor, data: dict, what: str) ->
     return problems.check_response(
         client.post(problems.CODE_PROGRAM_PATH, data=data), what
     )
+
+
+def post_snapshot(
+    client: httpx.Client, editor: Editor, code: str, language: str | None = None
+) -> None:
+    """Fire the snapshot poll so the server stores txtCode before Save/Run
+    (free editors evaluate the snapshot; without it Run renders empty)."""
+    if not editor.snapshot_poll:
+        return
+    data = form_values(
+        editor,
+        {
+            "txtCode": code,
+            "langs_input": language or editor.selected_language or "",
+            editor.snapshot_poll: editor.snapshot_poll,
+        },
+    )
+    data.update(
+        {
+            "jakarta.faces.partial.ajax": "true",
+            "jakarta.faces.source": editor.snapshot_poll,
+            "jakarta.faces.partial.execute": pf_list(
+                editor.snapshot_execute or f"txtCode {editor.snapshot_poll}"
+            ),
+            "jakarta.faces.partial.render": pf_list(
+                editor.snapshot_render or "txtCode srmsg"
+            ),
+        }
+    )
+    xml_text = post_partial(client, editor, data, "snapshot")
+    editor.view_state = viewstate_of_partial(xml_text, editor.view_state)

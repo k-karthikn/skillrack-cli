@@ -51,8 +51,19 @@ def progresspanel_text(page_html: str) -> str:
     return text_of(node) if node is not None else ""
 
 
+def _growl_summaries(srmsg_html: str) -> list[str]:
+    """Growl message summaries live in widget-config JSON inside <script>,
+    which html_to_text strips -- extract them raw (verified live)."""
+    found: list[str] = []
+    for match in re.finditer(r"""summary:\s*["']([^"']*)["']""", srmsg_html):
+        if match.group(1):
+            found.append(match.group(1))
+    return found
+
+
 def result_text(updates: dict[str, str]) -> str:
     parts = [progress_text(updates), html_to_text(updates.get("srmsg", ""))]
+    parts.extend(_growl_summaries(updates.get("srmsg", "")))
     return "\n".join(p for p in parts if p).strip()
 
 

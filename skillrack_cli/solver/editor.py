@@ -17,7 +17,7 @@ import re
 
 from ..htmlutil import iter_nodes, parse_html, text_of
 from ..session import find_form_with_field
-from .editor_parts import find_txtcode, multifib_template
+from .editor_parts import find_txtcode, multifib_template, snapshot_config
 from .models import Editor, Language, SolverError
 
 
@@ -91,6 +91,7 @@ def parse_editor(html: str) -> Editor:
     if form is None or "capval" in form.field_names():
         raise SolverError("not an editor page (captcha not accepted?)")
     fields = dict(form.fields)
+    snap = snapshot_config(html)
     root = parse_html(html)
     languages, selected = _languages(root)
     run_button, run_execute, run_render = _button_by_label(root, form.id, "Run")
@@ -107,6 +108,9 @@ def parse_editor(html: str) -> Editor:
         run_render=run_render,
         save_execute=save_execute,
         form_fields=fields,
+        snapshot_poll=snap[0] if snap else None,
+        snapshot_execute=snap[1] if snap else None,
+        snapshot_render=snap[2] if snap else None,
     )
 
     code = find_txtcode(html)

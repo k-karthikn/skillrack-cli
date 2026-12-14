@@ -16,7 +16,7 @@ from .ajax import (
     result_text,
     viewstate_of_partial,
 )
-from .payload import form_values, pf_list, post_partial
+from .payload import form_values, pf_list, post_partial, post_snapshot
 from .models import Editor, RunResult, SolverError
 
 TEXTAREA_NAME_RE = re.compile(r'<textarea[^>]+name="([^"]+)"')
@@ -86,6 +86,8 @@ def run_solution(
         overrides[in_field] = custom[0]
         overrides[out_field] = custom[1]
 
+    if editor.kind == "free":
+        post_snapshot(client, editor, code or "", language)
     data = form_values(editor, overrides)
     data.update(
         {

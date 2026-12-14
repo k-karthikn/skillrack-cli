@@ -16,7 +16,7 @@ from .. import problems
 from .ajax import partial_updates, result_text, viewstate_of_partial
 from .entry import open_editor
 from .models import Editor, SolverError
-from .payload import form_values, pf_list, post_partial
+from .payload import form_values, pf_list, post_partial, post_snapshot
 from .run import run_solution, toggle_custom
 
 # Back-compat aliases (probes/tests used sapi._form_values etc.).
@@ -31,6 +31,7 @@ def save_solution(
     """Ajax Save (free editors only). Returns the server's message text."""
     if editor.kind != "free" or not editor.save_button:
         raise SolverError("this editor has no Save button")
+    post_snapshot(client, editor, code, language)
     data = form_values(
         editor,
         {
