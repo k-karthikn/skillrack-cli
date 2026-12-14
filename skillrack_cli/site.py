@@ -9,7 +9,7 @@ Automation entry point (CLI is a thin wrapper over the same functions)::
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
