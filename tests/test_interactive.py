@@ -87,6 +87,21 @@ class SetLabelTests(unittest.TestCase):
         self.assertEqual(labels[2], "[LEARNING] Learning Set")
 
 
+class HomeLoopTests(unittest.TestCase):
+    def test_pause_after_action_before_next_prompt(self) -> None:
+        from skillrack_cli.cli import interactive
+
+        prompter = FakePrompter(["Profile", "", "Exit"])
+        out = io.StringIO()
+        with unittest.mock.patch.object(
+            interactive, "_profile_menu", return_value=None
+        ), unittest.mock.patch.object(interactive.session, "save_cookies"), \
+             redirect_stdout(out):
+            code = interactive.run_interactive(object(), prompter)
+        self.assertEqual(code, 0)
+        self.assertEqual(prompter.answers, [])
+
+
 class BareInvocationTests(unittest.TestCase):
     def test_no_args_non_tty_prints_help(self) -> None:
         out = io.StringIO()

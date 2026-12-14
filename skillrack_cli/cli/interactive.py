@@ -92,6 +92,9 @@ def run_interactive(client, prompter=None, preset_solution=None, preset_blanks=N
             elif choice == "Profile":
                 _profile_menu(client, prompter)
             session.save_cookies(client)
+            # Pause so output stays readable (100-row boards etc.);
+            # without this the home prompt immediately scrolls it away.
+            prompter.text("Press Enter to return to menu...")
     except KeyboardInterrupt:
         print("\ninterrupted")
         return 130
