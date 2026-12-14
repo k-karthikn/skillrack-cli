@@ -1,5 +1,6 @@
-"""skillrack-cli -- a CLI for skillrack.com."""
+"""skillrack-cli -- library + CLI for skillrack.com."""
 
 from .cli import main
+from .site import Skillrack
 
-__all__ = ["main"]
+__all__ = ["Skillrack", "main"]

@@ -1,0 +1,136 @@
+"""Library facade: one Skillrack client over session/problems/solver/stats.
+
+Automation entry point (CLI is a thin wrapper over the same functions)::
+
+    site = Skillrack()
+    site.ensure()
+    result = site.solve_problem(2, 0, 0, 0, program_id=9862, blanks=[...])
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+import httpx
+
+from . import credentials, leaderboards, problems, session, solver, stats, stats_score
+from .problems.learn_harvest import harvest_completed
+from .problems.solved import fetch_solved
+from .watch import BrowserWatch, watch_session
+
+
+class Skillrack:
+    def __init__(self, client: httpx.Client | None = None, *, watch: bool = False,
+                 watch_dir: str | Path = "watch-shots") -> None:
+        self.client = client or session.new_client(session.saved_base_url())
+        self.watch_enabled = watch
+        self.watch_dir = watch_dir
+        self._account: session.Account | None = None
+
+    def ensure(self) -> session.Account | None:
+        if self._account is None:
+            username = credentials.saved_username()
+            password = credentials.get_password(username)
+            self._account = session.ensure_session(self.client, username, password)
+        return self._account
+
+    def whoami(self) -> session.Account | None:
+        return self.ensure()
+
+    def save(self) -> None:
+        session.save_cookies(self.client)
+
+    @contextmanager
+    def watch_context(self) -> Iterator[BrowserWatch | None]:
+        with watch_session(self.client, enabled=self.watch_enabled,
+                           shot_dir=self.watch_dir) as watcher:
+            yield watcher
+
+    def profile(self):
+        password = credentials.get_password()
+        if not password:
+            raise RuntimeError("no stored password -- run login first")
+        html = session.unlock_profile(self.client, password)
+        info = session.parse_profile(html)
+        resume = session.fetch_resume(self.client, info.profile_url)
+        self.save()
+        return info, resume
+
+    def levels(self):
+        return problems.list_levels(self.client)
+
+    def categories(self, level: int):
+        return problems.list_categories(self.client, level)
+
+    def tracks(self, level: int, category: int):
+        return problems.list_tracks(self.client, level, category)
+
+    def sets(self, level: int, category: int, track: int):
+        return problems.list_sets(self.client, level, category, track)
+
+    def problems_list(self, level: int, category: int, track: int, set_index: int, *, page=None):
+        return problems.list_problems(self.client, level, category, track, set_index, page=page)
+
+    def problem(self, level: int, category: int, track: int, set_index: int, *, problem_index=None, program_id=None):
+        return problems.get_problem_detail(self.client, level, category, track, set_index,
+                                           problem_index=problem_index, program_id=program_id)
+
+    def completed_units(self, category: int, track: int, chapter: int):
+        return harvest_completed(self.client, category, track, chapter)
+
+    def crawl(self, levels: list[int], **kwargs):
+        return problems.crawl_catalogue(self.client, levels, **kwargs)
+
+    def solved(self, kind: str = "tracks"):
+        return fetch_solved(self.client, kind)
+
+    def leaderboard(self, board: str = "code", *, page: int | None = 0):
+        return leaderboards.fetch_board(self.client, board, page=page)
+
+    def mcq_reports(self):
+        return stats.fetch_mcq_list(self.client)
+
+    def mcq_detail(self, row_index: int):
+        return stats.fetch_mcq_detail(self.client, row_index)
+
+    def code_reports(self):
+        return stats.fetch_code_reports(self.client)
+
+    def code_summary(self, row_index: int):
+        return stats.fetch_code_summary(self.client, row_index)
+
+    def score_analysis(self):
+        return stats_score.fetch_score_analysis(self.client)
+
+    def time_questions(self, mins="1", secs="30", recent="25"):
+        return stats_score.fetch_time_questions(self.client, mins=mins, secs=secs, recent=recent)
+
+    def _mirror(self, watcher, **kwargs) -> None:
+        from .site_mirror import mirror_after  # noqa: PLC0415
+
+        mirror_after(self, watcher, **kwargs)
+
+    def open_problem(self, level: int, category: int, track: int, set_index: int, *, problem_index=None, program_id=None, captcha_answer=None, captcha_prompt=None, watcher=None):
+        editor = solver.open_editor(
+            self.client, level, category, track, set_index,
+            problem_index=problem_index, program_id=program_id,
+            captcha_answer=captcha_answer, captcha_prompt=captcha_prompt)
+        self._mirror(watcher, level=level, category=category, track=track,
+                     set_index=set_index, problem_index=problem_index,
+                     program_id=program_id, editor=True)
+        return editor
+
+    def solve_problem(self, level: int, category: int, track: int, set_index: int, *, problem_index=None, program_id=None, code=None, blanks=None, custom=None, captcha_answer=None, captcha_prompt=None, watcher=None):
+        """Open + run. A passing real run marks the problem solved."""
+        editor = solver.open_editor(
+            self.client, level, category, track, set_index,
+            problem_index=problem_index, program_id=program_id,
+            captcha_answer=captcha_answer, captcha_prompt=captcha_prompt)
+        result = solver.run_solution(self.client, editor, code=code, blanks=blanks, custom=custom)
+        self._mirror(watcher, level=level, category=category, track=track,
+                     set_index=set_index, problem_index=problem_index,
+                     program_id=program_id, editor=True)
+        self.save()
+        return result
