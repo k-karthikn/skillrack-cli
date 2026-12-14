@@ -30,6 +30,9 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
 - [ ] Stats/leaderboards/reports CLI (read-only; reuse pagination patterns).
 - [ ] Contests read-only CLI (lists + past reports). Live participation
   stays unmapped/out-of-scope per AGENTS.md rule 7.
+- [ ] Optional `--watch` for `show`/`solve`: headed browser mirror (cookie
+  sync + click replay, execution stays httpx) with screenshots. Last
+  priority — cosmetic only, no functional gain.
 
 ## Blocked / later
 
