@@ -8,8 +8,8 @@ from pathlib import Path
 
 import httpx
 
-from skillrack_cli.watch import BrowserWatch
 from skillrack_cli.watch_mirror import playwright_cookies
+from skillrack_cli.watch_worker import _SyncWatchSession
 
 
 class CookieConversionTests(unittest.TestCase):
@@ -44,7 +44,7 @@ class _FakePage:
 class MirrorSequenceTests(unittest.TestCase):
     def test_gate_mirror_records_clicks(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            watcher = BrowserWatch(
+            watcher = _SyncWatchSession(
                 httpx.Client(base_url="https://www.skillrack.com"),
                 shot_dir=Path(tmp) / "shots",
             )
