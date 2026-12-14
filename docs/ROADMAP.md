@@ -23,7 +23,7 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
   read-only counts verified live (121 tracks / 361 tutorials / 38 tests);
   Check Pending buttons never posted.
 - [ ] Further free-code real runs as desired (needs per-run approval).
-- [ ] **Tutor solving** for Level 1 (gate → tutor editor Save/Run).
+- [x] **Tutor solving** for Level 1 — live-verified real run on 1626 (chapter advanced to 1627).
 - [ ] **Profile output cleanup**: `profile show` currently dumps the whole
   page; store/print only needed fields (`manual_test.md` §2 note).
 - [ ] Stats/leaderboards/reports CLI (read-only; reuse pagination patterns).

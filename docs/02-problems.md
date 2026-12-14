@@ -261,7 +261,14 @@ same day — 7866 left the list). Two extra rules found the hard way:
    srmsg widget-config JSON inside `<script>` — extract `summary:` raw
    from the partial update, not via tag-stripped text.
 
-Offline tests: `tests/test_solver_*.py` (56-test suite total).
+**Tutor solving live-verified 2026-12-14** (Level 1, ProgramID 1626):
+gate → captcha → tutor editor → real run passed; chapter advanced to
+1627. Two tutor-specific rules: (9) post editor actions to the editor
+form's own `action` (`tutorprogram.xhtml`, not `codeprogram.xhtml` —
+wrong URL view-expires every post after entry); (10) do **not** fire
+the snapshot poll on tutor editors (it view-expires there; browser
+Save/Run work without it, unlike CODETRACK free editors).
+Offline tests: `tests/test_solver_*.py` (61-test suite total).
 
 ## Evidence / traces
 
