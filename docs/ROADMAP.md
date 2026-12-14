@@ -39,7 +39,10 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
 - [x] **Interactive mode**: bare `skillrack-cli` (TTY) opens an InquirerPy
   home menu (Programming/View Solved/Leaderboards/Stats/Profile) drilling
   to the problem statement, with optional `--solution`/`--blanks` presets
-  and confirm-before-real-run. Non-TTY bare invocation prints help.
+  and confirm-before-real-run. Fuzzy-search menus everywhere; leaf lists
+  are searchable option lists (all pages fetched); Rich colors/spinners
+  for raw prints (statement/profile/results), Press-Enter pauses.
+  Non-TTY bare invocation prints help.
 - [ ] Optional `--watch` for `show`/`solve`: headed browser mirror (cookie
   sync + click replay, execution stays httpx) with screenshots. Last
   priority — cosmetic only, no functional gain.
