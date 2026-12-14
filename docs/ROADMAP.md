@@ -43,6 +43,9 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
   are searchable option lists (all pages fetched); Rich colors/spinners
   for raw prints (statement/profile/results), Press-Enter pauses.
   Non-TTY bare invocation prints help.
+- [x] **Library facade** (`Skillrack` in `site.py` + `examples/automation_loop.py`):
+  one client for automation loops over ready-made solution files;
+  live-verified (custom solve via facade). Branch `feat/architecture-facade`.
 - [x] **Watch mirror** (`--watch` on show/solve/solution + library
   `watch_session`): headed browser replays navigation post-hoc (own
   login session; mirroring *during* httpx ops corrupts ViewState — live
