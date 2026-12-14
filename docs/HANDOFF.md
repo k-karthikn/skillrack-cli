@@ -8,7 +8,7 @@ Updated: 2026-12-13 (manual testing complete; Level 100 removed; docs reorganize
 | Step | Area | Status | Doc |
 |---|---|---|---|
 | 1 | Login + session | works | `01-login.md` |
-| 2 | Problems → solver → Run/Save | works; multifib live-verified, free editor pending live check | `02-problems.md` |
+| 2 | Problems → solver → Run/Save | works; multifib + free-code custom live-verified (real free run pending approval) | `02-problems.md` |
 | 3 | Daily Challenge | gated (600 solved), no bypass | `03-daily-challenge.md` |
 | 4 | Contests/tests | read-only mapped; out of scope to implement (AGENTS rule 7) | `04-contests-tests.md` |
 | 5 | Profile/stats/leaderboards | mapped read-only; claim/analyse unexecuted | `05-profile-stats.md` |
@@ -17,10 +17,11 @@ Updated: 2026-12-13 (manual testing complete; Level 100 removed; docs reorganize
 
 ## Immediate next action
 
-See `ROADMAP.md` for the full list. Top items: live-verify free-code solver
-(custom first, real run needs approval) → View Solved CLI → tutor solving →
-profile-output cleanup. Pagination/crawler/Level-1 browsing are done and
-live-verified; details in `02-problems.md`.
+See `ROADMAP.md` for the full list. Top items: free-code real run (approval
+per problem) → View Solved CLI → tutor solving → profile-output cleanup.
+Pagination/crawler/Level-1 browsing done and live-verified; **full uncapped
+crawl verified 2026-12-14 (exit 0, 518 problems / 58 sets, 0 dupes)**;
+free-code custom verified (CLI + browser, 7866). Details in `02-problems.md`.
 
 ## Browser state (last known)
 
@@ -39,7 +40,7 @@ Do not assume still open. Protocol: `browser-protocol.md`. Idle timeout ≈82 mi
 
 ## Repo state
 
-Python ≥3.13, uv, `skillrack_cli:main`; 54 offline tests passing; every
+Python ≥3.13, uv, `skillrack_cli:main`; 56 offline tests passing; every
 `.py` ≤150 lines. Grouped commits in `git log` (latest: docs reorganization).
 User manual-test record: `manual_test.md` (untracked, user's file).
 Site model: `site-model.md`.

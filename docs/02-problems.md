@@ -250,9 +250,18 @@ against ours):
    (ImageMagick) when the first pass misreads (`+` → `4`); `--captcha` /
    `--captcha-out` + prompt remain as human fallback.
 
-Free-editor Save/Run are implemented from the mapped payloads above but
-not yet live-verified (multifib was the live path). Offline tests:
-`tests/test_solver_*.py` (42-test suite total).
+Free-editor Save/Run **live-verified 2026-12-14** (ProgramID 7866:
+custom test passed via CLI and in browser; real run not executed —
+needs explicit approval). Two extra rules found the hard way:
+
+7. **Fire the snapshot poll (`snappoll`) before Save/Run** on free
+   editors: the server evaluates the stored snapshot, not the posted
+   `txtCode` (without it, Run returns an empty progresspanel forever).
+8. Growl messages (e.g. Save’s “Code Saved Successfully!!”) live in the
+   srmsg widget-config JSON inside `<script>` — extract `summary:` raw
+   from the partial update, not via tag-stripped text.
+
+Offline tests: `tests/test_solver_*.py` (56-test suite total).
 
 ## Evidence / traces
 
