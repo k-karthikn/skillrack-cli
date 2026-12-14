@@ -7,7 +7,8 @@ from urllib.parse import parse_qs
 
 import httpx
 
-from skillrack_cli import problems
+from skillrack_cli import problems, solver
+from tests.fixtures_editor import FREE_EDITOR_HTML
 from tests.fixtures_pages import CATEGORIES_HTML, TRACKS_HTML
 from tests.fixtures_tutor import COURSE_HTML, LESSON_GATE_HTML, SUMMARY_HTML
 from tests.support import make_client
@@ -65,6 +66,30 @@ class Level1ApiTests(unittest.TestCase):
         self.assertEqual(detail.title, "Printing output")
         self.assertFalse(detail.captcha_present)
         self.assertIn("Hint:", detail.statement)
+
+
+class TutorEntryTests(unittest.TestCase):
+    def test_open_editor_via_lesson_gate(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET":
+                return httpx.Response(200, text=CATEGORIES_HTML)
+            keys = set(parse_qs(request.read().decode()))
+            if "capval" in keys:
+                return httpx.Response(200, text=FREE_EDITOR_HTML)
+            if "j_id_4i:cttbl:0:j_id_4q" in keys:
+                return httpx.Response(200, text=LESSON_GATE_HTML)
+            if "pkglistform:cttbl:0:j_id_41" in keys:
+                return httpx.Response(200, text=TRACKS_HTML)
+            if "pkglistform:j_id_49:0:j_id_4h" in keys:
+                return httpx.Response(200, text=COURSE_HTML)
+            return httpx.Response(500, text="unexpected")
+
+        editor = solver.open_editor(
+            make_client(handler), 1, 0, 0, 0,
+            program_id=1626, captcha_answer=48,
+        )
+        self.assertEqual(editor.kind, "free")
+        self.assertIsNotNone(editor.run_button)
 
 
 if __name__ == "__main__":
