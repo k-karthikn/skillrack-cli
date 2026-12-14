@@ -284,7 +284,16 @@ form's own `action` (`tutorprogram.xhtml`, not `codeprogram.xhtml` —
 wrong URL view-expires every post after entry); (10) do **not** fire
 the snapshot poll on tutor editors (it view-expires there; browser
 Save/Run work without it, unlike CODETRACK free editors).
-Offline tests: `tests/test_solver_*.py` (84-test suite total).
+Offline tests: `tests/test_solver_*.py` (87-test suite total).
+
+**Harvest helpers (for solution-writing assignments):**
+`problems units --category C --track T --set CH` prints every unit's
+solution code for a *completed* Level 1 chapter (summary selector walk);
+`problems editor …` opens an editor read-only and prints
+kind/languages/initial_code/blanks (saves/runs nothing). ⚠️
+`problems solution` must NEVER be used on unsolved problems (site
+solutions may cost points) — solved-inspected answers come only from
+completed summary pages via `problems units`.
 
 ## Evidence / traces
 
