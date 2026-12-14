@@ -27,7 +27,9 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
 - [x] **Profile output cleanup**: `profile show` prints parsed fields only
   (`--raw` keeps the full dump), merged with public resume stats +
   certificates from the profile View link — `manual_test.md` §2 resolved.
-- [ ] Stats/leaderboards/reports CLI (read-only; reuse pagination patterns).
+- [x] Leaderboards CLI (`leaderboards --type code|mcq [--page N|--all]`) —
+  live-verified; scheduling/joining stays out of scope (rule 7).
+- [ ] Stats/reports CLI (score/time analysis, report centers; reuse paging).
 - [ ] Contests read-only CLI (lists + past reports). Live participation
   stays unmapped/out-of-scope per AGENTS.md rule 7.
 - [ ] Optional `--watch` for `show`/`solve`: headed browser mirror (cookie
