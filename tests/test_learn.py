@@ -7,7 +7,7 @@ from urllib.parse import parse_qs
 
 import httpx
 
-from skillrack_cli import problems, solver
+from skillrack_cli import cli, problems, solver
 from tests.fixtures_editor import FREE_EDITOR_HTML
 from tests.fixtures_pages import CATEGORIES_HTML, TRACKS_HTML
 from tests.fixtures_tutor import COURSE_HTML, LESSON_GATE_HTML, SUMMARY_HTML
@@ -93,6 +93,55 @@ class TutorEntryTests(unittest.TestCase):
         self.assertIsNotNone(editor.run_button)
         # Tutor editors skip the snapshot poll (it view-expires there).
         self.assertIsNone(editor.snapshot_poll)
+
+
+class HarvestTests(unittest.TestCase):
+    def test_harvest_completed_units(self) -> None:
+        from skillrack_cli.problems.learn_harvest import harvest_completed
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET":
+                return httpx.Response(200, text=CATEGORIES_HTML)
+            body = parse_qs(request.read().decode())
+            keys = set(body)
+            if "j_id_3o_input" in keys:
+                fragment = (
+                    "<div>Variables</div>"
+                    '<textarea id="txtCode" name="txtCode">int y = 2;</textarea>'
+                )
+                return httpx.Response(
+                    200,
+                    text=(
+                        '<?xml version="1.0"?><partial-response><changes>'
+                        f'<update id="code"><![CDATA[{fragment}]]></update>'
+                        '<update id="j_id__v_0:jakarta.faces.ViewState:1">'
+                        "<![CDATA[VS2]]></update></changes></partial-response>"
+                    ),
+                )
+            if "j_id_4i:completedtbl:0:j_id_4z" in keys:
+                return httpx.Response(200, text=SUMMARY_HTML)
+            if "pkglistform:cttbl:0:j_id_41" in keys:
+                return httpx.Response(200, text=TRACKS_HTML)
+            if "pkglistform:j_id_49:0:j_id_4h" in keys:
+                return httpx.Response(200, text=COURSE_HTML)
+            return httpx.Response(500, text="unexpected")
+
+        _chapter, units = harvest_completed(make_client(handler), 0, 0, 1)
+        self.assertEqual([u.label for u in units], ["Printing output", "Variables"])
+        self.assertIn("int y = 2;", units[1].code)
+
+
+class UnitsCliTests(unittest.TestCase):
+    def test_parser(self) -> None:
+        args = cli.build_parser().parse_args(
+            ["problems", "units", "--category", "0", "--track", "0", "--set", "1"]
+        )
+        self.assertEqual(args.func, cli.cmd_problems_units)
+        args2 = cli.build_parser().parse_args(
+            ["problems", "editor", "--level", "2", "--category", "0",
+             "--track", "0", "--set", "0", "--program-id", "7870"]
+        )
+        self.assertEqual(args2.func, cli.cmd_problems_editor)
 
 
 if __name__ == "__main__":

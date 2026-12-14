@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 
 from .crawl_cmds import cmd_problems_crawl
+from .units_cmds import cmd_problems_units
 from .solved_cmds import cmd_problems_solved
 from .problem_show_cmd import cmd_problems_show
 from .solver_parser import add_solve_subparser
@@ -110,5 +111,17 @@ def add_problems_subparser(sub) -> None:
         help="solved list kind (default: tracks)",
     )
     p_solved.set_defaults(func=cmd_problems_solved)
+
+    p_units = problems_sub.add_parser(
+        "units",
+        help="harvest a completed Level 1 chapter: every unit + solution code",
+    )
+    p_units.add_argument("--category", type=int, required=True)
+    p_units.add_argument("--track", type=int, required=True)
+    p_units.add_argument("--set", dest="set_index", type=int, required=True,
+                         help="chapter index")
+    p_units.add_argument("--statement", action="store_true",
+                         help="also print each unit's statement excerpt")
+    p_units.set_defaults(func=cmd_problems_units)
 
     add_solve_subparser(problems_sub)

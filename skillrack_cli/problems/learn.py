@@ -1,18 +1,9 @@
-"""Level 1 (tutorials) drill-down: course chapters and lesson pages.
+"""Level 1 (tutorials): course chapters and lesson pages.
 
-Shape differs from CODETRACK levels after the track step (verified
-live 2026-12-13, docs/06-programs-courses.md):
-
-* category -> course reuses the pkglistform expand buttons;
-* a course page lists **chapters** in tabs (Currently Learning rows
-  ``j_id_4i:cttbl:<row>:j_id_4q``, Completed rows
-  ``j_id_4i:completedtbl:<row>:j_id_4z``) -- only the rendered tab's
-  rows are in the initial HTML;
-* opening a chapter lands on ``tutorprogram.xhtml`` (captcha gate for
-  in-progress chapters, parsed by parsers_detail) or
-  ``tutorprogramsummary.xhtml`` (unit selector for completed ones).
-
-Tutor *solving* (gate -> editor -> Save/Run) is not wired yet.
+Category -> course reuses pkglistform expand buttons; chapters are
+rows ``j_id_4i:cttbl:<r>:j_id_4q`` (learning) / ``completedtbl:<r>:j_id_4z``
+(completed, rendered tab only). Opening lands on tutorprogram.xhtml
+gate or tutorprogramsummary.xhtml. Details: docs/06.
 """
 
 from __future__ import annotations

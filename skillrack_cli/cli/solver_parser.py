@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from .editor_cmds import cmd_problems_editor
 from .solution_cmds import cmd_problems_solution
 from .solver_cmds import cmd_problems_solve
 
@@ -66,3 +67,19 @@ def add_solve_subparser(problems_sub) -> None:
     p_solution.add_argument("--captcha", type=int, help="captcha answer (else OCR)")
     p_solution.add_argument("--captcha-out", help="save captcha PNG if needed")
     p_solution.set_defaults(func=cmd_problems_solution)
+
+    p_editor = problems_sub.add_parser(
+        "editor",
+        help="open an editor read-only and print kind/languages/initial code "
+        "(saves and runs nothing)",
+    )
+    p_editor.add_argument("--level", type=int, required=True)
+    p_editor.add_argument("--category", type=int, required=True)
+    p_editor.add_argument("--track", type=int, required=True)
+    p_editor.add_argument("--set", dest="set_index", type=int, required=True)
+    ed_target = p_editor.add_mutually_exclusive_group(required=True)
+    ed_target.add_argument("--problem", type=int)
+    ed_target.add_argument("--program-id", type=int)
+    p_editor.add_argument("--captcha", type=int)
+    p_editor.add_argument("--captcha-out")
+    p_editor.set_defaults(func=cmd_problems_editor)
