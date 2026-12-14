@@ -261,9 +261,11 @@ same day — 7866 left the list). Two extra rules found the hard way:
    srmsg widget-config JSON inside `<script>` — extract `summary:` raw
    from the partial update, not via tag-stripped text.
 
-**Tutor solving live-verified 2026-12-14** (Level 1, ProgramID 1626):
-gate → captcha → tutor editor → real run passed; chapter advanced to
-1627. Two tutor-specific rules: (9) post editor actions to the editor
+**Tutor solving live-verified 2026-12-14** (Level 1, ProgramIDs 1626
+char, 1627 float, 1628 double — declaration snippets, all passed
+first-try; chapter advanced 1626→1627→1628→1629):
+gate → captcha → tutor editor → real run passed. Two tutor-specific
+rules: (9) post editor actions to the editor
 form's own `action` (`tutorprogram.xhtml`, not `codeprogram.xhtml` —
 wrong URL view-expires every post after entry); (10) do **not** fire
 the snapshot poll on tutor editors (it view-expires there; browser
