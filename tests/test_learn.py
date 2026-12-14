@@ -59,6 +59,7 @@ class Level1ApiTests(unittest.TestCase):
         self.assertEqual(detail.program_id, 1626)
         self.assertEqual(detail.title, "Primitive Data Types - char")
         self.assertTrue(detail.captcha_present)
+        self.assertIn("public class Hello", detail.statement)
 
     def test_summary_detail(self) -> None:
         chapter = problems.parse_chapters(COURSE_HTML)[1]

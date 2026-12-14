@@ -87,12 +87,40 @@ def open_chapter(
     return chapter, lesson_html
 
 
+def _pre_blocks(html: str) -> list[str]:
+    """Text of every <pre> block (example programs live there, not in <p>)."""
+    root = parse_html(html)
+    blocks: list[str] = []
+    for node in iter_nodes(root):
+        if node.tag != "pre":
+            continue
+        parts: list[str] = []
+
+        def walk(current) -> None:
+            for child in current.children:
+                if isinstance(child, str):
+                    parts.append(child)
+                else:
+                    walk(child)
+
+        walk(node)
+        text = "".join(parts).strip()
+        if text:
+            blocks.append(text)
+    return blocks
+
+
 def lesson_detail(html: str, chapter: Chapter) -> ProblemDetail:
     """Detail for an opened chapter (gate or completed-summary shape)."""
     if "capval" in html:
         detail = parse_problem_detail(html)
         if not detail.title:
             detail.title = chapter.title
+        pres = _pre_blocks(html)
+        if pres:
+            detail.statement = (
+                f"{detail.statement}\n\nExample program:\n" + "\n".join(pres)
+            ).strip()
         return detail
     # Completed summary: unit selector + lesson text, no captcha.
     root = parse_html(html)

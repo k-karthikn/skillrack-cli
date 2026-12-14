@@ -27,6 +27,12 @@ LESSON_GATE_HTML = f"""
 <div class="ui label circular">ProgramID- 1626</div>
 <div class="ui label">Primitive Data Types - char</div>
 <p>Declare a char variable called gender and assign the value M to it.</p>
+<pre>public class Hello {{
+public static void main(String[] args) {{
+char letter = 'J';
+System.out.println(letter);
+}}
+}}</pre>
 <div class="ui label">Max Execution Time Limit: 5000 millisecs</div>
 </div>
 <img id="j_id_75" src="data:image/png;base64,{PNG_B64}">
