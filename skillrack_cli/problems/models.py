@@ -54,6 +54,7 @@ class ProgramSet:
     language: str | None
     challenges_count: int | None
     button_id: str
+    status: str | None = None  # tutorials: "learning" | "completed"
 
 
 @dataclass

@@ -51,6 +51,7 @@ def list_sets(
                 language=chapter.language,
                 challenges_count=chapter.units,
                 button_id=chapter.button_id,
+                status=chapter.status,
             )
             for chapter in parse_chapters(
                 course_html(client, category_index, track_index)

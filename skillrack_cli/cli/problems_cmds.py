@@ -72,7 +72,8 @@ def cmd_problems_sets(args: argparse.Namespace) -> int:
         if program_set.challenges_count is not None:
             meta.append(f"{program_set.challenges_count} challenges")
         suffix = f"  ({', '.join(meta)})" if meta else ""
-        print(f"{program_set.index}  {program_set.title}{suffix}")
+        tag = f"[{program_set.status.upper()}] " if program_set.status else ""
+        print(f"{program_set.index}  {tag}{program_set.title}{suffix}")
     return 0
 
 

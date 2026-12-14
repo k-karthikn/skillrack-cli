@@ -56,7 +56,9 @@ class ProgrammingFlowTests(unittest.TestCase):
             "[111] Prob One", "Back",
         ])
         out = io.StringIO()
-        with unittest.mock.patch.object(problems, "list_levels", return_value=[LEVEL]), \
+        with unittest.mock.patch("skillrack_cli.cli.interactive_problems.fetch_solved",
+                                 return_value=problems.SolvedList(kind="tracks", total=0, rows=[])), \
+             unittest.mock.patch.object(problems, "list_levels", return_value=[LEVEL]), \
              unittest.mock.patch.object(problems, "list_categories", return_value=[CATEGORY]), \
              unittest.mock.patch.object(problems, "list_tracks", return_value=[TRACK]), \
              unittest.mock.patch.object(problems, "list_sets", return_value=[PROGRAM_SET]), \
@@ -66,6 +68,23 @@ class ProgrammingFlowTests(unittest.TestCase):
             interactive_problems.programming_flow(object(), prompter)
         self.assertIn("Statement text here.", out.getvalue())
         self.assertEqual(prompter.answers, [])
+
+
+class SetLabelTests(unittest.TestCase):
+    def test_tags(self) -> None:
+        sets = [
+            PROGRAM_SET,
+            problems.ProgramSet(index=1, title="Part Set", language="C",
+                                  challenges_count=5, button_id="b9"),
+            problems.ProgramSet(index=2, title="Learning Set", language="Java",
+                                  challenges_count=9, button_id="b10", status="learning"),
+        ]
+        labels = interactive_problems.set_labels(
+            sets, {"SET 001": 1, "Part Set": 2}
+        )
+        self.assertEqual(labels[0], "[COMPLETED] SET 001")
+        self.assertEqual(labels[1], "[PARTIAL 2/5] Part Set")
+        self.assertEqual(labels[2], "[LEARNING] Learning Set")
 
 
 class BareInvocationTests(unittest.TestCase):

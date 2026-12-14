@@ -7,6 +7,7 @@ from pathlib import Path
 import httpx
 
 from .. import problems, solver
+from ..problems.solved import fetch_solved
 from .context import fail
 
 
@@ -15,6 +16,22 @@ def _pick(prompter, message: str, labels: list[str]) -> int:
     if choice == "Back":
         return -1
     return labels.index(choice)
+
+
+def set_labels(sets, solved_map: dict[str, int]) -> list[str]:
+    """Menu labels with status tags: [COMPLETED]/[LEARNING]/[PARTIAL n/m]."""
+    labels = []
+    for s in sets:
+        if s.status:
+            labels.append(f"[{s.status.upper()}] {s.title}")
+            continue
+        count = solved_map.get(s.title)
+        if count and s.challenges_count:
+            tag = "[COMPLETED]" if count >= s.challenges_count else f"[PARTIAL {count}/{s.challenges_count}]"
+            labels.append(f"{tag} {s.title}")
+        else:
+            labels.append(s.title)
+    return labels
 
 
 def _print_detail(detail) -> None:
@@ -90,12 +107,20 @@ def programming_flow(client, prompter, preset_solution=None, preset_blanks=None)
         return
     track = tracks[idx].index
     sets = problems.list_sets(client, level, category, track)
-    idx = _pick(prompter, "Set/chapter:", [s.title for s in sets])
+    solved_map: dict[str, int] = {}
+    if level != 1:
+        try:
+            solved_map = {r.title: r.count for r in fetch_solved(client, "tracks").rows}
+        except Exception:
+            solved_map = {}
+    idx = _pick(prompter, "Set/chapter:", set_labels(sets, solved_map))
     if idx < 0:
         return
     set_index = sets[idx].index
 
     if level == 1:
+        if sets[idx].status == "completed":
+            print("[COMPLETED] (summary view)")
         detail = problems.get_problem_detail(
             client, 1, category, track, set_index, problem_index=0
         )
