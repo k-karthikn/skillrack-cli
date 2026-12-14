@@ -41,6 +41,7 @@ Updated: 2026-12-13, after solver (multifib live-verified), pagination and catal
 - Do **not** click **“Check & Claim”** certificates or trigger state-changing course/certificate actions without approval.
 - **“Check Pending Programs” (`viewsolved.xhtml`) is state-changing** (enabled pending items on `KICKSTART SET001` in an earlier probe). Do not automate without approval.
 - One area at a time; ~90–99% verified before advancing. No passwords/cookie values in chat, docs, or commits.
+- **Out of scope (user decision 2026-12-13, AGENTS.md rule 7):** do not test/analyze/implement Code/MCQ implementations, Prime content, paid events, live assisted coding sessions (LACS), the Telegram group, buy plans, the CTC indicator, articles, or Help — including the homepage Telegram-join and YouTube-XOR cards quoted there.
 
 ## Repo state
 

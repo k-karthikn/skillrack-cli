@@ -18,6 +18,9 @@ Engine choice (httpx / Playwright / hybrid) is decided **after** mapping, based 
 4. **No secrets in the repo.** No passwords, no cookie values, no `JSESSIONID`/`AWSALB*` contents printed or committed.
 5. **Ask before destructive/irreversible actions** (closing the browser, submitting a solution that marks a problem solved, changing account state).
 6. Small, honest docs. No forced brevity, no padding. Include the payloads and component IDs someone would need to redo it.
+7. **Out of scope — do not test, analyze, or implement** (user decision, 2026-12-13): Code/MCQ test implementations, Prime content, paid events, live assisted coding sessions (LACS), the Telegram group, buy plans, the CTC indicator, articles, and Help. These live on the homepage (`/faces/ui/profile.xhtml`), including the cards:
+   - “PLEASE JOIN New SkillRack Telegram Group — After joining please solve the CAPTCHA challenge by Rose. The invite link is https://telegram.me/joinchat/e1fAGsrU76I2YmVl”
+   - “SkillRack YouTube - Swap using XOR — How to [swap] two integer values using Bitwise XOR? Please watch at https://youtu.be/TtVvGrth6h0”
 
 ## 3. Browser session protocol (learned the hard way — do not repeat the mistake)
 
