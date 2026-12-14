@@ -1,0 +1,66 @@
+# Architecture (library facade branch, 2026-12-15)
+
+## Layers (bottom-up; each only depends downward)
+
+```
+site.py (Skillrack facade) ──► problems/ solver/ stats* leaderboards
+        │                            │          │
+        └─► session/ ──► config/credentials    │
+cli/ (thin: parse args → facade/functions → print) ┘
+watch*.py (optional headed mirror, worker thread)
+partial.py / htmlutil.py (shared parsing primitives)
+```
+
+- **session** — httpx client, cookies (0600 json), container FORM login
+  with www/apex fallback, profile gate. No printing, no CLI knowledge.
+- **problems** — JSF navigation (nav), parsers, datagrid paging,
+  crawl+cache, Level-1 learn/harvest, solved counts. All read-only
+  except drill-down POSTs that only move server-side view state.
+- **solver** — captcha OCR (consensus), editor discovery (free/multifib
+  by DOM, never by title), snapshot-before-Run (CODETRACK free only),
+  Ajax Run + result poll, entry (captcha submit).
+- **stats / stats_* / leaderboards** — read-only report surfaces.
+- **site.Skillrack** — the automation API: one client, cached account,
+  every area as a method, watch post-hoc mirroring. **This is the
+  intended embedding surface** (see `examples/automation_loop.py`).
+- **cli** — argparse + printing only; interactive mode reuses the same
+  library functions via a Prompter abstraction.
+
+## Request lifecycle (why replays are necessary)
+
+JSF views are server-side session state keyed by rotating ViewState.
+Each drill step POSTs the previous page's form; reusing an older
+ViewState from a cached page returns the *wrong branch's* data
+(verified: single-pass crawl produced duplicates). So every
+navigation replays its chain — correctness over request count.
+Within one process, reuse is safe only via the latest response's
+ViewState (paging does this).
+
+## Policies
+
+- **Retries:** GETs only (3 attempts, exp. backoff) in `problems.nav`.
+  POSTs are never retried (non-idempotent).
+- **Caching:** crawl results only (complete crawls, 15-min TTL,
+  sha256-keyed JSON, atomic replace) in `problems/cache.py`.
+- **Watch:** post-hoc headed-browser replay on a worker thread
+  (Playwright sync API would poison the main thread's event loop and
+  break prompts). Mirroring *during* httpx ops corrupts ViewState.
+- **Secrets:** passwords only in OS keyring; cookies 0600; debug
+  traces print cookie names only.
+
+## Adding an area (checklist)
+
+1. Map it read-only first (docs/NN + HANDOFF/ROADMAP updates).
+2. Parser as pure function over HTML → unit test with fixture.
+3. Fetch function in the owning package (≤150-line files).
+4. Facade method on `Skillrack` (one-liner delegate) + CLI command.
+5. Live-verify read-only; mutating actions need explicit approval.
+
+## Performance notes
+
+- Crawl of the full catalogue (518 problems) ≈ 8–12 min sequential —
+  dominated by per-set chain replays (inherent, see above) and the
+  site's latency; parallel sessions would need separate logins and
+  risk account throttling — not recommended.
+- Captcha OCR: consensus across passes (accuracy > speed, deliberate).
+- Leaderboard `page=0` parses the initial GET (no extra post).
