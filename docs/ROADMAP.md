@@ -6,7 +6,7 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
 
 - [x] Auth layer (`login/logout/whoami/status/profile show`) — `docs/01-login.md`
 - [x] Problems browsing + pagination + crawl — `docs/02-problems.md`
-- [x] Solver: captcha→editor, Save/Run+poll; multifib live-verified (9862), free-code live-verified custom (7866, CLI + browser) — `docs/02-problems.md`
+- [x] Solver: captcha→editor, Save/Run+poll; multifib live-verified (9862 custom+real), free-code live-verified (7866 custom CLI+browser, approved real run passed) — `docs/02-problems.md`
 - [x] Level 1 tutorial browsing (categories/courses/chapters/lesson) — `docs/06-programs-courses.md`
 - [x] Programs/courses mapped incl. approved Java tutorial runs (browser) — `docs/06`
 - [x] Non-KICKSTART C flow verified in browser (CTS 6695 Save/Run) — `docs/02`
@@ -22,8 +22,7 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
 - [ ] **View Solved** (`viewsolved.xhtml` from `trackshome.xhtml`): read-only
   counts via `solcnt` (`tr|co|te`), mapped in `docs/06`. ⚠️ Never click
   “Check Pending Programs” without approval (state-changing).
-- [ ] Free-code **real** run on a chosen problem (custom already passes;
-  needs per-run approval).
+- [ ] Further free-code real runs as desired (needs per-run approval).
 - [ ] **Tutor solving** for Level 1 (gate → tutor editor Save/Run).
 - [ ] **Profile output cleanup**: `profile show` currently dumps the whole
   page; store/print only needed fields (`manual_test.md` §2 note).

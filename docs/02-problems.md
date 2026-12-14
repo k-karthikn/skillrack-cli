@@ -251,8 +251,8 @@ against ours):
    `--captcha-out` + prompt remain as human fallback.
 
 Free-editor Save/Run **live-verified 2026-12-14** (ProgramID 7866:
-custom test passed via CLI and in browser; real run not executed —
-needs explicit approval). Two extra rules found the hard way:
+custom test passed via CLI and in browser; approved real run passed
+same day — 7866 left the list). Two extra rules found the hard way:
 
 7. **Fire the snapshot poll (`snappoll`) before Save/Run** on free
    editors: the server evaluates the stored snapshot, not the posted
