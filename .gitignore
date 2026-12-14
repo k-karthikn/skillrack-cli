@@ -17,3 +17,6 @@ traces/
 # local artifacts
 dumps/
 logs/
+
+# watch screenshots
+watch-shots/

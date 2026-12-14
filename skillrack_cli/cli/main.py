@@ -13,6 +13,10 @@ def _preset_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--solution", help="answer file preset for interactive solve")
     parser.add_argument("--blanks", help="comma-separated blanks preset (multifib)")
+    parser.add_argument("--watch", action="store_true",
+                        help="mirror interactive navigation in a headed browser")
+    parser.add_argument("--watch-dir", default="watch-shots",
+                        help="screenshot directory for --watch")
     return parser
 
 
@@ -38,6 +42,8 @@ def main(argv: list[str] | None = None) -> int:
                 client,
                 preset_solution=preset.solution,
                 preset_blanks=preset.blanks,
+                watch_enabled=preset.watch,
+                watch_dir=preset.watch_dir,
             )
         # Non-interactive (piped/cron): show help instead of hanging.
         build_parser().print_help()
