@@ -65,8 +65,12 @@ def cmd_profile_show(args: argparse.Namespace) -> int:
     except session.AuthError as exc:
         return fail(str(exc))
     session.save_cookies(http_client)
-    text = session.html_to_text(html) if not args.raw else html
-    print(text)
+    if args.raw:
+        print(html)
+        return 0
+    info = session.parse_profile(html)
+    formatted = session.format_profile(info)
+    print(formatted if formatted else session.html_to_text(html))
     return 0
 
 

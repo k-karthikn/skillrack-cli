@@ -34,7 +34,7 @@ from .client import (
 from .flow import authenticate, ensure_session, login_and_identify
 from .forms import Form, find_form_with_field, parse_forms
 from .login import Account, AuthError, RejectedLogin, identify, is_authenticated, login
-from .profile import html_to_text, unlock_profile
+from .profile import ProfileInfo, format_profile, html_to_text, parse_profile, unlock_profile
 
 __all__ = [
     "BASE_URL",
@@ -48,11 +48,13 @@ __all__ = [
     "Account",
     "AuthError",
     "Form",
+    "ProfileInfo",
     "RejectedLogin",
     "authenticate",
     "clear_cookies",
     "ensure_session",
     "find_form_with_field",
+    "format_profile",
     "has_saved_cookies",
     "html_to_text",
     "identify",
@@ -62,6 +64,7 @@ __all__ = [
     "login_and_identify",
     "new_client",
     "parse_forms",
+    "parse_profile",
     "save_cookies",
     "saved_base_url",
     "unlock_profile",
