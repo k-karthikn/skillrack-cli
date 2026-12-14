@@ -19,9 +19,9 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
 
 ## Next to implement
 
-- [ ] **View Solved** (`viewsolved.xhtml` from `trackshome.xhtml`): read-only
-  counts via `solcnt` (`tr|co|te`), mapped in `docs/06`. ⚠️ Never click
-  “Check Pending Programs” without approval (state-changing).
+- [x] **View Solved** (`problems solved --type tracks|tutorials|tests`):
+  read-only counts verified live (121 tracks / 361 tutorials / 38 tests);
+  Check Pending buttons never posted.
 - [ ] Further free-code real runs as desired (needs per-run approval).
 - [ ] **Tutor solving** for Level 1 (gate → tutor editor Save/Run).
 - [ ] **Profile output cleanup**: `profile show` currently dumps the whole
