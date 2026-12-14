@@ -14,6 +14,11 @@ int main(){}</textarea>
 <input id="customtc_input" name="customtc_input" type="checkbox">
 <button id="j_id_bf" name="j_id_bf" type="submit" onclick="PrimeFaces.ab({s:&quot;j_id_bf&quot;,f:&quot;code&quot;,p:&quot;txtCode j_id_bf&quot;,u:&quot;srmsg&quot;});"><span>Save</span></button>
 <button id="j_id_bg" name="j_id_bg" type="submit" onclick="PrimeFaces.ab({s:&quot;j_id_bg&quot;,f:&quot;code&quot;,p:&quot;txtCode langs customtcpanel j_id_bg&quot;,u:&quot;progresspanel srmsg&quot;});"><span>Run</span></button>
+<div id="solndiv" style="display:none">
+<div id="solnC"><pre><code>#include&lt;stdio.h&gt;
+int main(){printf("x");}</code></pre></div>
+<div id="solnPython3"><pre><code>print(1)</code></pre></div>
+</div>
 <input type="hidden" name="code_SUBMIT" value="1">
 <input type="hidden" name="jakarta.faces.ViewState" value="VS-FREE">
 </form>

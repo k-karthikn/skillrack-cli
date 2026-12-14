@@ -26,6 +26,8 @@ class FreeEditorTests(unittest.TestCase):
         self.assertEqual(editor.run_render, "progresspanel srmsg")
         self.assertEqual(editor.view_state, "VS-FREE")
         self.assertEqual(editor.custom_toggle, "customtc")
+        self.assertEqual(set(editor.solutions), {"C", "Python3"})
+        self.assertIn('printf("x")', editor.solutions["C"])
 
 
 class MultifibEditorTests(unittest.TestCase):

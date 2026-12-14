@@ -43,6 +43,9 @@ class Editor:
     snapshot_poll: str | None = None
     snapshot_execute: str | None = None
     snapshot_render: str | None = None
+    # View Solution content rendered in the editor page (#solndiv),
+    # keyed by language label (C/Java/Python3/CPP23) when permitted.
+    solutions: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass

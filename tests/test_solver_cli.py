@@ -22,5 +22,16 @@ class SolveParserTests(unittest.TestCase):
         self.assertEqual(args.timeout, 180)
 
 
+class SolutionParserTests(unittest.TestCase):
+    def test_solution_parses(self) -> None:
+        args = cli.build_parser().parse_args(
+            ["problems", "solution", "--level", "2", "--category", "0",
+             "--track", "0", "--set", "0", "--program-id", "7870",
+             "--lang", "Python3"]
+        )
+        self.assertEqual(args.func, cli.cmd_problems_solution)
+        self.assertEqual(args.lang, "Python3")
+
+
 if __name__ == "__main__":
     unittest.main()

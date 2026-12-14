@@ -22,6 +22,7 @@ from .crawl_cmds import cmd_problems_crawl
 from .leaderboard_cmds import cmd_leaderboards
 from .solved_cmds import cmd_problems_solved
 from .stats_cmds import cmd_stats_code, cmd_stats_mcq, cmd_stats_score, cmd_stats_time
+from .solution_cmds import cmd_problems_solution
 from .solver_cmds import cmd_problems_solve
 
 # Back-compat private aliases (older internal names).
@@ -40,6 +41,7 @@ __all__ = [
     "cmd_problems_sets",
     "cmd_problems_solve",
     "cmd_problems_solved",
+    "cmd_problems_solution",
     "cmd_stats_code",
     "cmd_stats_mcq",
     "cmd_stats_score",

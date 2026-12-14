@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from .solution_cmds import cmd_problems_solution
 from .solver_cmds import cmd_problems_solve
 
 
@@ -46,3 +47,22 @@ def add_solve_subparser(problems_sub) -> None:
         "--timeout", type=int, default=180, help="run poll timeout seconds"
     )
     p_solve.set_defaults(func=cmd_problems_solve)
+
+    p_solution = problems_sub.add_parser(
+        "solution",
+        help="print the editor's View Solution code (opens editor, "
+        "saves/runs nothing)",
+    )
+    p_solution.add_argument("--level", type=int, required=True)
+    p_solution.add_argument("--category", type=int, required=True)
+    p_solution.add_argument("--track", type=int, required=True)
+    p_solution.add_argument(
+        "--set", dest="set_index", type=int, required=True, help="set index"
+    )
+    sol_target = p_solution.add_mutually_exclusive_group(required=True)
+    sol_target.add_argument("--problem", type=int, help="problem index within the set")
+    sol_target.add_argument("--program-id", type=int, help="ProgramID, e.g. 7870")
+    p_solution.add_argument("--lang", help="solution language: C/Java/Python3/CPP23")
+    p_solution.add_argument("--captcha", type=int, help="captcha answer (else OCR)")
+    p_solution.add_argument("--captcha-out", help="save captcha PNG if needed")
+    p_solution.set_defaults(func=cmd_problems_solution)
