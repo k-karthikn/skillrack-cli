@@ -17,7 +17,7 @@ import re
 
 from ..htmlutil import iter_nodes, parse_html, text_of
 from ..session import find_form_with_field
-from .editor_parts import find_txtcode, multifib_template, snapshot_config
+from .editor_parts import find_txtcode, multifib_template, snapshot_config, solutions_of
 from .models import Editor, Language, SolverError
 
 
@@ -84,37 +84,6 @@ def _languages(root) -> tuple[list[Language], str | None]:
     return languages, selected
 
 
-def _solutions(root) -> dict[str, str]:
-    """Per-language solution code from #solndiv (View Solution panel)."""
-    panel = next(
-        (n for n in iter_nodes(root) if n.attrs.get("id") == "solndiv"), None
-    )
-    if panel is None:
-        return {}
-    found: dict[str, str] = {}
-    for node in iter_nodes(panel):
-        node_id = node.attrs.get("id", "")
-        if node.tag == "div" and node_id.startswith("soln") and node_id != "solndiv":
-            code_node = next(
-                (n for n in iter_nodes(node) if n.tag in {"pre", "code"}), None
-            )
-            target = code_node or node
-            parts: list[str] = []
-
-            def walk(current) -> None:
-                for child in current.children:
-                    if isinstance(child, str):
-                        parts.append(child)
-                    else:
-                        walk(child)
-
-            walk(target)
-            code = "".join(parts).strip()
-            if code:
-                found[node_id[4:]] = code
-    return found
-
-
 def parse_editor(html: str) -> Editor:
     form = find_form_with_field(html, "langs_input") or find_form_with_field(
         html, "jakarta.faces.ViewState"
@@ -142,7 +111,7 @@ def parse_editor(html: str) -> Editor:
         snapshot_poll=snap[0] if snap else None,
         snapshot_execute=snap[1] if snap else None,
         snapshot_render=snap[2] if snap else None,
-        solutions=_solutions(root),
+        solutions=solutions_of(root),
     )
 
     code = find_txtcode(html)

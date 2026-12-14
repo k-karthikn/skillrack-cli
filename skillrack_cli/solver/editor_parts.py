@@ -47,6 +47,37 @@ def snapshot_config(html: str) -> tuple[str, str, str] | None:
     return None
 
 
+def solutions_of(root) -> dict[str, str]:
+    """Per-language solution code from #solndiv (View Solution panel)."""
+    panel = next(
+        (n for n in iter_nodes(root) if n.attrs.get("id") == "solndiv"), None
+    )
+    if panel is None:
+        return {}
+    found: dict[str, str] = {}
+    for node in iter_nodes(panel):
+        node_id = node.attrs.get("id", "")
+        if node.tag == "div" and node_id.startswith("soln") and node_id != "solndiv":
+            code_node = next(
+                (n for n in iter_nodes(node) if n.tag in {"pre", "code"}), None
+            )
+            target = code_node or node
+            parts: list[str] = []
+
+            def walk(current) -> None:
+                for child in current.children:
+                    if isinstance(child, str):
+                        parts.append(child)
+                    else:
+                        walk(child)
+
+            walk(target)
+            code = "".join(parts).strip()
+            if code:
+                found[node_id[4:]] = code
+    return found
+
+
 def find_txtcode(html: str) -> str | None:
     finder = _TextareaFinder()
     finder.feed(html)

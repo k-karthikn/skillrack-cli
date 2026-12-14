@@ -1,10 +1,6 @@
-"""Leaderboard lists (code test + MCQ) -- read-only, paged Ajax scans.
+"""Leaderboard lists (code/MCQ) -- read-only paged scans (docs/05).
 
-Both boards share one datatable contract (``statustbl`` in form
-``status``, 100 rows/page, rank = first + row index + 1); see
-docs/05-profile-stats.md for the mapped payload. Scheduling/joining
-tests themselves is out of scope (AGENTS.md rule 7) -- this module
-only reads the published boards.
+Scheduling/joining tests is out of scope (AGENTS.md rule 7).
 """
 
 from __future__ import annotations
@@ -94,8 +90,10 @@ def fetch_board(
     note = _note(first_html)
 
     def fetch_page(first: int) -> tuple[list[LeaderEntry], str]:
-        if first == 0 and page is None:
-            return parse_rows(first_html, 0), view_state
+        if first == 0:
+            # Initial GET already renders page 0 (100 rows); slice if the
+            # caller asked for a smaller page size.
+            return parse_rows(first_html, 0)[:rows_per_page], view_state
         data = {
             "jakarta.faces.partial.ajax": "true",
             "jakarta.faces.source": "statustbl",
