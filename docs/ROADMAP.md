@@ -47,7 +47,7 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
   `watch_session`): headed browser replays navigation post-hoc (own
   login session; mirroring *during* httpx ops corrupts ViewState — live
   finding), screenshots per step. Hardened: GET retry/backoff, EOF-safe
-  prompts, watch failures never fail commands. Branch `feat/watch-browser-mirror`.
+  prompts, watch failures never fail commands. (Merged to master.)
 
 ## Blocked / later
 
