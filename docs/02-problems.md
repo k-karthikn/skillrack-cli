@@ -274,7 +274,9 @@ same day — 7866 left the list). Two extra rules found the hard way:
 
 **Tutor solving live-verified 2026-12-14** (Level 1, ProgramIDs 1626
 char, 1627 float, 1628 double — declaration snippets, all passed
-first-try; chapter advanced 1626→1627→1628→1629):
+first-try; 1629 Scanner needed a **full program** (snippet alone fails
+compile with “unnamed classes” — snippet-vs-full varies per lesson,
+compiler output shows which); chapter advanced to 1630):
 gate → captcha → tutor editor → real run passed. Two tutor-specific
 rules: (9) post editor actions to the editor
 form's own `action` (`tutorprogram.xhtml`, not `codeprogram.xhtml` —
