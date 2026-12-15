@@ -40,8 +40,9 @@ def cmd_login(args: argparse.Namespace) -> int:
 
     if not credentials.available():
         return fail(
-            "no OS keyring backend available (backend: "
-            f"{credentials.backend_name()}). Start GNOME Keyring or KWallet first."
+            "no credential store available (keyring: "
+            f"{credentials.backend_name()}): cannot write the private file "
+            "either -- check permissions on the config directory"
         )
 
     debug: list[str] = []
@@ -77,16 +78,23 @@ def cmd_login(args: argparse.Namespace) -> int:
     except httpx.HTTPError as exc:
         return fail(f"network error: {exc}")
 
-    credentials.store_password(username, password)
     who = account.name if account else username
     login_id = account.login_id if account and account.login_id else username
-    # Also file the secret under the canonical "roll@college" id, so later
-    # lookups work whichever form the config remembers.
-    if login_id != username:
-        credentials.store_password(login_id, password)
+    try:
+        stored_in = credentials.store_password(username, password)
+        # Also file the secret under the canonical "roll@college" id, so later
+        # lookups work whichever form the config remembers.
+        if login_id != username:
+            stored_in = credentials.store_password(login_id, password)
+    except (credentials.CredentialStoreError, credentials.KeyringUnavailable) as exc:
+        fail(str(exc))
+        # The login itself succeeded and cookies are usable; report clearly.
+        print(f"logged in as {who} ({login_id}), but password was not stored",
+              file=sys.stderr)
+        return 1
     print(f"logged in as {who} ({login_id})")
     print(f"session cached in {cookies_path()} (host: {session.saved_base_url()})")
-    print(f"password stored in {credentials.backend_name()}")
+    print(f"password stored in {stored_in}")
     return 0
 
 
