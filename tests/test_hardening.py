@@ -12,7 +12,7 @@ from skillrack_cli.cli import interactive
 from skillrack_cli.cli.watch_mirror_cmds import mirror_after
 from skillrack_cli.problems import nav
 from skillrack_cli.watch import BrowserWatch
-from skillrack_cli.watch_mirror import watch_session
+from skillrack_cli.watch import watch_session
 from tests.support import make_client
 
 

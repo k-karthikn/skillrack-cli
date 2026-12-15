@@ -93,7 +93,7 @@ On OCR failure (missing extras/tesseract, blurry image, conflicting votes):
 
 ## Watch mirror discovery
 
-`skillrack_cli/watch_browser.py`:
+`skillrack_cli/watch/browser.py`:
 
 - Windows: Chrome, Edge, Chromium, Brave under `%PROGRAMFILES%`,
   `%PROGRAMFILES(X86)%`, `%LOCALAPPDATA%`.

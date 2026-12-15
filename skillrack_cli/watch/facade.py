@@ -17,7 +17,7 @@ from pathlib import Path
 import httpx
 
 
-from .watch_ops import WatchError  # noqa: E402,F401
+from .ops import WatchError  # noqa: E402,F401
 
 
 class BrowserWatch:
@@ -51,7 +51,7 @@ class BrowserWatch:
         return self
 
     def _worker_main(self, ready: queue.Queue) -> None:
-        from .watch_worker import _SyncWatchSession  # noqa: PLC0415
+        from .worker import _SyncWatchSession  # noqa: PLC0415
 
         session = _SyncWatchSession(
             self._client, shot_dir=self.shot_dir,
@@ -116,14 +116,14 @@ class BrowserWatch:
         self._call("fill_captcha")
 
     def mirror_to_gate(self, **kwargs) -> None:
-        from .watch_mirror import mirror_to_gate as _m  # noqa: PLC0415
+        from .mirror import mirror_to_gate as _m  # noqa: PLC0415
 
         _m(self, **kwargs)
 
     def mirror_to_editor(self, **kwargs) -> None:
-        from .watch_mirror import mirror_to_editor as _m  # noqa: PLC0415
+        from .mirror import mirror_to_editor as _m  # noqa: PLC0415
 
         _m(self, **kwargs)
 
 
-from .watch_mirror import watch_session  # noqa: E402,F401
+from .mirror import watch_session  # noqa: E402,F401

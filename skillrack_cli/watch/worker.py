@@ -5,9 +5,9 @@ from pathlib import Path
 
 import httpx
 
-from .config import config_dir
-from .solver.captcha import solve_captcha_png
-from .watch_ops import WatchError, WatchOps
+from ..config import config_dir
+from ..solver.captcha import solve_captcha_png
+from .ops import WatchError, WatchOps
 
 TRACKSHOME_URL = "/faces/candidate/trackshome.xhtml"
 CODETUTOR_URL = "/faces/candidate/codeprogramgroup.xhtml?gt=CODETUTOR"
@@ -32,7 +32,7 @@ class _SyncWatchSession(WatchOps):
         self._seq = 0
 
     def start(self) -> "BrowserWatch":
-        from .watch_browser import watch_unsupported_reason  # noqa: PLC0415
+        from .browser import watch_unsupported_reason  # noqa: PLC0415
 
         reason = watch_unsupported_reason()
         if reason:
@@ -50,7 +50,7 @@ class _SyncWatchSession(WatchOps):
         kwargs: dict = {}
         # Prefer an installed Chromium-family browser (avoids the bundled
         # download); fall back to Playwright's own Chromium when absent.
-        from .watch_browser import find_browser  # noqa: PLC0415
+        from .browser import find_browser  # noqa: PLC0415
 
         exe = find_browser()
         if exe:
@@ -75,7 +75,7 @@ class _SyncWatchSession(WatchOps):
         return self
 
     def _ensure_logged_in(self) -> None:
-        from .watch_mirror import ensure_logged_in  # noqa: PLC0415
+        from .mirror import ensure_logged_in  # noqa: PLC0415
 
         ensure_logged_in(self)
 
@@ -96,4 +96,4 @@ class _SyncWatchSession(WatchOps):
         self.stop()
 
 
-from .watch_mirror import watch_session  # noqa: E402,F401
+from .mirror import watch_session  # noqa: E402,F401

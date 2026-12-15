@@ -7,7 +7,8 @@ from urllib.parse import parse_qs
 
 import httpx
 
-from skillrack_cli import cli, stats, stats_score
+from skillrack_cli import cli, stats
+from skillrack_cli.stats import score as stats_score
 from tests.fixtures_stats import (
     CODE_PAGE_HTML,
     MCQ_DETAIL_HTML,

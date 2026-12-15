@@ -8,9 +8,9 @@ from __future__ import annotations
 import re
 import httpx
 
-from .leaderboards_format import BoardResult, LeaderEntry, format_board
-from .problems.nav import check_response
-from .session import find_form_with_field, html_to_text
+from ..problems.nav import check_response
+from ..session import find_form_with_field, html_to_text
+from .format import BoardResult, LeaderEntry, format_board
 
 BOARDS = {
     "code": "/faces/candidate/leaderboardtest.xhtml?RT=codetest",
@@ -109,7 +109,7 @@ def fetch_board(
             "jakarta.faces.ViewState": view_state,
         }
         xml_text = check_response(client.post(url, data=data), "leaderboard page")
-        from .partial import partial_updates, viewstate_of_partial
+        from ..partial import partial_updates, viewstate_of_partial
 
         updates = partial_updates(xml_text)
         new_vs = viewstate_of_partial(xml_text, view_state)

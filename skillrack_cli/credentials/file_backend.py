@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .config import config_dir, read_json, write_json_private
+from ..config import config_dir, read_json, write_json_private
 
 
 def path() -> Path:

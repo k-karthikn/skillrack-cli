@@ -3,13 +3,26 @@
 ## Layers (bottom-up; each only depends downward)
 
 ```
-site.py (Skillrack facade) ──► problems/ solver/ stats* leaderboards
-        │                            │          │
-        └─► session/ ──► config/credentials    │
+site.py (Skillrack facade) ──► problems/ solver/ stats/ leaderboards/
+        │                            │            │
+        └─► session/ ──► config / credentials/   │
 cli/ (thin: parse args → facade/functions → print) ┘
-watch*.py (optional headed mirror, worker thread)
+watch/ (optional headed mirror, worker thread)
 partial.py / htmlutil.py (shared parsing primitives)
 ```
+
+Package layout (one concern per subpackage, flat modules only for shared
+primitives and the `site`/`partial`/`config` core):
+
+| Package | Modules |
+|---|---|
+| `credentials/` | `store.py` (facade) + `keyring_backend.py` + `file_backend.py` |
+| `stats/` | `aggregate.py` (reports shim) + `code.py` + `mcq.py` + `score.py` |
+| `leaderboards/` | `board.py` (fetch) + `format.py` (rendering) |
+| `watch/` | `facade.py` + `worker.py` + `ops.py` + `mirror.py` + `browser.py` |
+
+Each package `__init__.py` re-exports its public names, so callers keep
+using `from .. import stats` / `stats.score.fetch_score_analysis(...)`.
 
 - **session** — httpx client, cookies (0600 json), container FORM login
   with www/apex fallback, profile gate. No printing, no CLI knowledge.
@@ -22,7 +35,9 @@ partial.py / htmlutil.py (shared parsing primitives)
   entry (captcha submit), `captcha_store`/`captcha_entry` (save raw PNG;
   `CaptchaChallenge`; non-fatal `CaptchaRequired(SolverError)` carrying
   `image_path`/`directory`/`program_id`; optional `captcha_prompt`).
-- **stats / stats_* / leaderboards** — read-only report surfaces.
+- **stats / leaderboards** — read-only report surfaces (`stats/` splits
+  lists (MCQ/code) from `score.py` analysis; `leaderboards/` splits
+  fetching from formatting).
 - **site.Skillrack** — the automation API: one client, cached account,
   every area as a method, watch post-hoc mirroring. `open_problem` /
   `solve_problem` accept `captcha_out`/`captcha_dir`/`captcha_prompt`/
@@ -51,10 +66,11 @@ ViewState (paging does this).
 - **Watch:** post-hoc headed-browser replay on a worker thread
   (Playwright sync API would poison the main thread's event loop and
   break prompts). Mirroring *during* httpx ops corrupts ViewState.
-- **Credentials:** `credentials.py` facade over `credentials_keyring.py`
-  (OS keyring) and `credentials_file.py` (`$CONFIG_DIR/credentials.json`,
-  atomic 0600 fallback for keyring-less devices such as Android
-  Termux/proot); `SKILLRACK_CREDENTIAL_STORE=auto|keyring|file`;
+- **Credentials:** `credentials/store.py` facade over
+  `credentials/keyring_backend.py` (OS keyring) and
+  `credentials/file_backend.py` (`$CONFIG_DIR/credentials.json`, atomic
+  0600 fallback for keyring-less devices such as Android Termux/proot);
+  `SKILLRACK_CREDENTIAL_STORE=auto|keyring|file`;
   `SKILLRACK_PASSWORD` read-only env override. `status`/`whoami` report
   the active backend; `logout` clears keyring + file + cookies.
 - **Secrets:** passwords in OS keyring or private 0600 file fallback;

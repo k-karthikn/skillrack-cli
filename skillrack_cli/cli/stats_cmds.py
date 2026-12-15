@@ -6,7 +6,7 @@ import argparse
 
 import httpx
 
-from .. import session, stats, stats_score
+from .. import session, stats
 from .context import fail, require_client
 
 
@@ -71,7 +71,7 @@ def cmd_stats_score(args: argparse.Namespace) -> int:
     if client is None:
         return 1
     try:
-        result = stats_score.fetch_score_analysis(client)
+        result = stats.score.fetch_score_analysis(client)
     except httpx.HTTPError as exc:
         return fail(f"network error: {exc}")
     except (stats.StatsError, session.AuthError) as exc:
@@ -92,7 +92,7 @@ def cmd_stats_time(args: argparse.Namespace) -> int:
     if client is None:
         return 1
     try:
-        rows = stats_score.fetch_time_questions(
+        rows = stats.score.fetch_time_questions(
             client, mins=args.mins, secs=args.secs, recent=args.recent
         )
     except httpx.HTTPError as exc:

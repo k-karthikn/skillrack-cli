@@ -14,10 +14,10 @@ from __future__ import annotations
 
 import os
 
-from . import credentials_file as _file
-from . import credentials_keyring as _kr
-from .config import config_path, read_json, write_json_private
-from .credentials_keyring import KeyringUnavailable
+from ..config import config_path, read_json, write_json_private
+from . import file_backend as _file
+from . import keyring_backend as _kr
+from .keyring_backend import KeyringUnavailable
 
 SERVICE = _kr.SERVICE
 MODES = ("auto", "keyring", "file")

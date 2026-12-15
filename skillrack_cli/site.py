@@ -15,7 +15,7 @@ from pathlib import Path
 
 import httpx
 
-from . import credentials, leaderboards, problems, session, solver, stats, stats_score
+from . import credentials, leaderboards, problems, session, solver, stats
 from .problems.learn_harvest import harvest_completed
 from .problems.solved import fetch_solved
 from .watch import BrowserWatch, watch_session
@@ -102,10 +102,10 @@ class Skillrack:
         return stats.fetch_code_summary(self.client, row_index)
 
     def score_analysis(self):
-        return stats_score.fetch_score_analysis(self.client)
+        return stats.score.fetch_score_analysis(self.client)
 
     def time_questions(self, mins="1", secs="30", recent="25"):
-        return stats_score.fetch_time_questions(self.client, mins=mins, secs=secs, recent=recent)
+        return stats.score.fetch_time_questions(self.client, mins=mins, secs=secs, recent=recent)
 
     def _mirror(self, watcher, **kwargs) -> None:
         from .site_mirror import mirror_after  # noqa: PLC0415

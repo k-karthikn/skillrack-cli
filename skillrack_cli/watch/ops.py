@@ -69,16 +69,16 @@ class WatchOps:
         self.screenshot(label)
 
     def fill_captcha(self) -> None:
-        from .watch_mirror import fill_captcha as _fill  # noqa: PLC0415
+        from .mirror import fill_captcha as _fill  # noqa: PLC0415
 
         _fill(self)
 
     def mirror_to_gate(self, **kwargs) -> None:
-        from .watch_mirror import mirror_to_gate as _m  # noqa: PLC0415
+        from .mirror import mirror_to_gate as _m  # noqa: PLC0415
 
         _m(self, **kwargs)
 
     def mirror_to_editor(self, **kwargs) -> None:
-        from .watch_mirror import mirror_to_editor as _m  # noqa: PLC0415
+        from .mirror import mirror_to_editor as _m  # noqa: PLC0415
 
         _m(self, **kwargs)

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 TRACKS_HOME_PATH = "/faces/candidate/trackshome.xhtml"
 GROUP_PATH = "/faces/candidate/codeprogramgroup.xhtml"
 CODE_PROGRAM_PATH = "/faces/candidate/codeprogram.xhtml"
-VALID_LEVELS = (1, 2, 3, 4, 5, 6)  # Prime (100) removed: plan not needed (manual_test.md)
+VALID_LEVELS = (1, 2, 3, 4, 5, 6)  # Prime (100) removed: plan not needed (docs/10-manual-tests.md)
 
 CATEGORY_BUTTON_RE = re.compile(r"^pkglistform:cttbl:(\d+):j_id_41$")
 TRACK_BUTTON_RE = re.compile(r"^pkglistform:j_id_49:(\d+):j_id_4h$")

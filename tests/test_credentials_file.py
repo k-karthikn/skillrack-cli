@@ -11,7 +11,8 @@ import unittest.mock
 from contextlib import redirect_stderr, redirect_stdout
 
 from tests.cred_support import CredentialStoreBase, _login_args, _ns
-from skillrack_cli import cli, credentials, credentials_keyring, session
+from skillrack_cli import cli, credentials, session
+from skillrack_cli.credentials import keyring_backend as credentials_keyring
 
 
 class FileFallbackTests(CredentialStoreBase):

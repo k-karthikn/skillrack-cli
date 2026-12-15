@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import httpx
 
-from .. import credentials, leaderboards, problems, session, stats, stats_score
+from .. import credentials, leaderboards, problems, session, stats
 from ..problems.solved import fetch_solved
 from .context import fail
 from . import ui
@@ -82,7 +82,7 @@ def _stats_menu(client, prompter) -> bool:
         return True
     if section == "score":
         with ui.spinner('Loading score analysis...'):
-            result = stats_score.fetch_score_analysis(client)
+            result = stats.score.fetch_score_analysis(client)
         if result.previous_at:
             print(f"Previous Analysis at: {result.previous_at}")
         for card in result.topics + result.subtopics:
@@ -90,7 +90,7 @@ def _stats_menu(client, prompter) -> bool:
             print(f"  {card.name}: Correct = {card.correct}  Wrong = {card.wrong}{verdict}")
         return True
     with ui.spinner('Analyzing time...'):
-        time_rows = stats_score.fetch_time_questions(client)
+        time_rows = stats.score.fetch_time_questions(client)
     for row in time_rows:
         print(f"  {row.time_spent}  [{row.topic} / {row.subtopic}]  {row.question[:140]}")
     return True

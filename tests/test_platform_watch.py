@@ -7,7 +7,7 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-from skillrack_cli import watch_browser
+from skillrack_cli.watch import browser as watch_browser
 
 
 class BrowserDiscoveryTests(unittest.TestCase):

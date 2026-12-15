@@ -11,10 +11,10 @@ from pathlib import Path
 
 import httpx
 
-from skillrack_cli import watch_browser
+from skillrack_cli.watch import browser as watch_browser
 from skillrack_cli.watch import WatchError, watch_session
-from skillrack_cli.watch_mirror import playwright_cookies
-from skillrack_cli.watch_worker import _SyncWatchSession
+from skillrack_cli.watch.mirror import playwright_cookies
+from skillrack_cli.watch.worker import _SyncWatchSession
 
 
 class CookieConversionTests(unittest.TestCase):

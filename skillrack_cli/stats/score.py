@@ -11,10 +11,10 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from .htmlutil import first, iter_nodes, parse_html, text_of
-from .problems.nav import check_response
-from .session import find_form_with_field, html_to_text
-from .stats import StatsError
+from ..htmlutil import first, iter_nodes, parse_html, text_of
+from ..problems.nav import check_response
+from ..session import find_form_with_field, html_to_text
+from .mcq import StatsError
 
 SCORE_PATH = "/faces/candidate/scoreanalysis.xhtml"
 TIME_PATH = "/faces/candidate/timeanalysis.xhtml"

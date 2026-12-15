@@ -1,17 +1,17 @@
-"""Reports shim: MCQ (stats_mcq) + code (stats_code) re-exports.
+"""Reports aggregate: MCQ (``mcq``) + code (``code``) re-exports.
 
-Score/time analysis lives in stats_score.py. Read-only throughout --
+Score/time analysis lives in ``score.py``. Read-only throughout --
 scheduling/joining tests is out of scope (AGENTS.md rule 7).
 """
 
-from .stats_code import (
+from .code import (
     CODE_PATH,
     CodeReportRow,
     fetch_code_reports,
     fetch_code_summary,
     parse_code_rows,
 )
-from .stats_mcq import (
+from .mcq import (
     MCQ_PATH,
     McqDetail,
     McqQuestion,

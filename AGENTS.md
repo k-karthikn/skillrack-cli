@@ -67,9 +67,12 @@ skillrack_cli/session/    forms, client (cookies), login, flow, profile
 skillrack_cli/problems/   models, parsers_*, nav, paging(+fetch), crawl, cache, learn, api
 skillrack_cli/solver/     captcha(+preprocess), captcha_store/entry, editor(+parts), ajax*, payload, entry, api, run
 skillrack_cli/site.py     Skillrack library facade (automation API) + site_mirror.py
-skillrack_cli/watch*.py   watch facade/mirror/worker/ops/browser discovery (best-effort)
+skillrack_cli/watch/      facade/worker/ops/mirror/browser discovery (best-effort)
+skillrack_cli/stats/      aggregate (reports shim), code, mcq, score analysis
+skillrack_cli/leaderboards/  board (fetch) + format (render)
+skillrack_cli/credentials/  store facade + keyring_backend/file_backend
 skillrack_cli/cli/        context, *_cmds, parser(s), main, interactive*, ui, prompter, captcha_prompt
-skillrack_cli/            htmlutil.py, partial.py, config.py, credentials*.py (keyring+file)
+skillrack_cli/            htmlutil.py, partial.py, config.py (shared primitives/core)
 tests/                    split by concern (+ support.py, fixtures_*.py)
 scripts/solve_captcha.py  tesseract helper (mirrors solver/captcha.py)
 ```

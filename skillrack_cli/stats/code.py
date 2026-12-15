@@ -7,10 +7,10 @@ from dataclasses import dataclass
 
 import httpx
 
-from .partial import partial_updates, viewstate_of_partial
-from .problems.nav import check_response
-from .session import find_form_with_field, html_to_text
-from .stats_mcq import StatsError
+from ..partial import partial_updates, viewstate_of_partial
+from ..problems.nav import check_response
+from ..session import find_form_with_field, html_to_text
+from .mcq import StatsError
 
 CODE_PATH = "/faces/candidate/codereportcenter.xhtml"
 SCHEDULE_RE = re.compile(r"\(ScheduleId-\s*(\d+)\)\(Id-\s*(\d+)\)")

@@ -14,7 +14,7 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
 - [x] Profile/stats/leaderboards/certificates mapped read-only — `docs/05`
 - [x] Contests lists/reports mapped read-only — `docs/04`
 - [x] Endpoint/action map consolidated — `docs/07-action-map.md`
-- [x] Level 100 (Prime) removed from CLI (manual-test plan) — `manual_test.md`
+- [x] Level 100 (Prime) removed from CLI (manual-test plan) — `docs/10-manual-tests.md`
 - [x] Full uncapped crawl verified: exit 0, 518 problems / 58 sets, 0 dupes, no empty sets (2026-12-14)
 
 ## Next to implement
@@ -29,7 +29,7 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
   solutions) + `problems editor` (read-only editor info) — live-verified.
 - [x] **Profile output cleanup**: `profile show` prints parsed fields only
   (`--raw` keeps the full dump), merged with public resume stats +
-  certificates from the profile View link — `manual_test.md` §2 resolved.
+  certificates from the profile View link — `docs/10-manual-tests.md` §2 resolved.
 - [x] Leaderboards CLI (`leaderboards --type code|mcq [--page N|--all]`) —
   live-verified; scheduling/joining stays out of scope (rule 7).
 - [x] Stats/reports CLI (`stats mcq|code|score|time`) — live-verified

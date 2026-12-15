@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .watch import BrowserWatch
+    from .facade import BrowserWatch
 
 TRACKSHOME_URL = "/faces/candidate/trackshome.xhtml"
 CODETUTOR_URL = "/faces/candidate/codeprogramgroup.xhtml?gt=CODETUTOR"
@@ -57,8 +57,8 @@ def fill_captcha(watcher: "BrowserWatch") -> None:
     import base64
     import binascii
 
-    from .solver.captcha import solve_captcha_png
-    from .watch import WatchError
+    from ..solver.captcha import solve_captcha_png
+    from .facade import WatchError
 
     src = watcher._page.evaluate(
         "() => { const i = document.querySelector('img[src^=\"data:image/png\"]');"
@@ -95,7 +95,7 @@ def watch_session(
     if not enabled:
         yield None
         return
-    from .watch import BrowserWatch  # noqa: PLC0415
+    from .facade import BrowserWatch  # noqa: PLC0415
 
     watcher = BrowserWatch(client, shot_dir=shot_dir, headed=headed)
     try:
@@ -117,8 +117,8 @@ def ensure_logged_in(watcher) -> None:
     Cookie-syncing the httpx session instead would make both clients
     share one server session and corrupt each other's ViewState.
     """
-    from .credentials import get_password, saved_username
-    from .watch import WatchError
+    from ..credentials import get_password, saved_username
+    from .facade import WatchError
 
     base = str(watcher._client.base_url).rstrip("/")
     watcher._page.goto(base + "/faces/ui/profile.xhtml",

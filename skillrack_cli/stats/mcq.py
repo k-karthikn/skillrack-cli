@@ -7,9 +7,9 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from .htmlutil import first, iter_nodes, parse_html, text_of
-from .problems.nav import check_response
-from .session import find_form_with_field, html_to_text
+from ..htmlutil import first, iter_nodes, parse_html, text_of
+from ..problems.nav import check_response
+from ..session import find_form_with_field, html_to_text
 
 MCQ_PATH = "/faces/candidate/reportcenter.xhtml"
 REFID_RE = re.compile(r"REFID:\s*(\d+)")

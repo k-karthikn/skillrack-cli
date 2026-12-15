@@ -10,7 +10,8 @@ import unittest
 import unittest.mock
 from contextlib import redirect_stderr, redirect_stdout
 
-from skillrack_cli import cli, credentials, credentials_keyring, session
+from skillrack_cli import cli, credentials, session
+from skillrack_cli.credentials import keyring_backend as credentials_keyring
 
 
 class FakeKeyring:
