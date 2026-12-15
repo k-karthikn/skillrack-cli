@@ -112,7 +112,7 @@ The login survives browser restarts only through the **persistent Chromium profi
 | `skillrack-cli login --password-stdin` | same, password piped on stdin (scripts). There is deliberately **no** `--password` flag |
 | `skillrack-cli whoami` | reuses cached cookies, auto re-logins from the credential store if they expired; prints active credential backend |
 | `skillrack-cli profile show [--ask-password]` | clears the profile re-auth gate, then prints the unlocked page |
-| `skillrack-cli logout` | deletes password entries from **both** keyring and file fallback **and** the cookie file |
+| `skillrack-cli logout` | deletes password entries from **both** keyring and file fallback, the cookie file, the remembered login id, and the watch browser profile |
 | `skillrack-cli status` | paths, active credential backend, whether a password/cookie cache exists |
 
 Storage (cross-platform; details/checklist in [09-platforms.md](09-platforms.md)):
@@ -186,7 +186,7 @@ Termux/proot) use the private `credentials.json` fallback; `login` prints
 `password stored in file (<path>, mode 0600)` and `status` shows
 `cred store:  file (<path>)`. Offline tests cover keyring, file fallback,
 `SKILLRACK_CREDENTIAL_STORE`, `SKILLRACK_PASSWORD`, dual-id lookup, and
-logout clearing both stores. See [09-platforms.md](09-platforms.md).
+logout clearing both stores and the remembered login id. See [09-platforms.md](09-platforms.md).
 
 `profile` with no subcommand runs `show` (same defaults, `--ask-password` / `--raw` still work).
 

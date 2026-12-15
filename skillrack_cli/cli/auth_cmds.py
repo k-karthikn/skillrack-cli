@@ -4,17 +4,24 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import shutil
 import sys
 
 import httpx
 
 from .. import credentials, session
-from ..config import cookies_path
+from ..config import config_dir, cookies_path
 from .context import fail
 
 
 def cmd_login(args: argparse.Namespace) -> int:
     username = args.user or credentials.saved_username()
+    if username and not args.user and credentials.get_password(username) is None:
+        # Remembered id with no stored password behind it (e.g. an older
+        # logout left the id behind): forget it and ask for the id again,
+        # instead of pretending we still know who is logging in.
+        credentials.forget_username()
+        username = None
     if not username:
         username = input("SkillRack login id (e.g. 113224041083@vec): ").strip()
     if not username:
@@ -101,6 +108,14 @@ def cmd_login(args: argparse.Namespace) -> int:
 def cmd_logout(_: argparse.Namespace) -> int:
     removed_password = credentials.forget_password()
     removed_cookies = session.clear_cookies()
+    removed_username = credentials.forget_username()
+    profile = config_dir() / "watch-profile"
+    had_profile = profile.exists()
+    if had_profile:
+        shutil.rmtree(profile, ignore_errors=True)
     print("removed stored password" if removed_password else "no stored password")
     print("removed cached session" if removed_cookies else "no cached session")
+    print("removed stored login id" if removed_username else "no stored login id")
+    if had_profile and not profile.exists():
+        print("removed watch browser profile")
     return 0

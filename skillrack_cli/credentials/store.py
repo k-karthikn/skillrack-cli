@@ -2,12 +2,9 @@
 
 Order (``SKILLRACK_CREDENTIAL_STORE=auto|keyring|file``, default auto):
 1. OS keyring (Windows Credential Locker / macOS Keychain / Secret Service).
-2. ``config_dir()/credentials.json`` (0600, atomic) when no keyring is
-   available or a keyring read/write fails -- e.g. Android Termux/proot,
-   headless servers without Secret Service.
-
-``SKILLRACK_PASSWORD`` overrides reads only (CI/headless one-offs; never
-written to disk by the tool). Passwords are never printed or placed in argv.
+2. ``config_dir()/credentials.json`` (0600, atomic) when no keyring backend
+   works (Termux, headless servers). ``SKILLRACK_PASSWORD`` overrides reads
+   only; passwords are never printed or placed in argv.
 """
 
 from __future__ import annotations
@@ -45,7 +42,6 @@ def _file_usable() -> bool:
 
 
 def available() -> bool:
-    """True when the active backend can store a password."""
     mode = credential_store_mode()
     if mode == "keyring":
         return keyring_available()
@@ -68,7 +64,6 @@ def backend_name() -> str:
         return "unavailable (keyring requested)"
     return f"file ({_file.path()})"
 
-
 def remember_username(username: str) -> None:
     data = read_json(config_path())
     data["username"] = username
@@ -78,6 +73,15 @@ def remember_username(username: str) -> None:
 def saved_username() -> str | None:
     value = read_json(config_path()).get("username")
     return value if isinstance(value, str) and value else None
+
+
+def forget_username() -> bool:
+    """Remove the remembered login id. Logout forgets the identity, too."""
+    data = read_json(config_path())
+    if not data.pop("username", None):
+        return False
+    write_json_private(config_path(), data)
+    return True
 
 
 def store_password(username: str, password: str) -> str:
@@ -141,8 +145,6 @@ def forget_password(username: str | None = None) -> bool:
         return False
     removed = False
     for key in _key_variants(user):
-        if _kr.delete_password(key):
-            removed = True
-        if _file.delete_password(key):
-            removed = True
+        removed = _kr.delete_password(key) or removed
+        removed = _file.delete_password(key) or removed
     return removed
