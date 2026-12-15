@@ -31,7 +31,7 @@ if str(ROOT) not in sys.path:
 
 import httpx  # noqa: E402
 
-from skillrack_cli import Skillrack, session  # noqa: E402
+from skillrack import Skillrack, session  # noqa: E402
 
 try:  # run as a script (user_scripts/ on sys.path)
     from easy_catalogue import DEFAULT_SOLUTIONS, load_level, show, walk  # noqa: E402

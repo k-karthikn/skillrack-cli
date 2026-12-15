@@ -9,8 +9,8 @@ from contextlib import redirect_stderr, redirect_stdout
 
 from pathlib import Path
 
-from skillrack_cli import cli, problems, solver
-from skillrack_cli.cli import interactive_problems
+from skillrack import cli, problems, solver
+from skillrack.cli import interactive_problems
 
 
 class FakePrompter:
@@ -61,7 +61,7 @@ class ProgrammingFlowTests(unittest.TestCase):
             "[111] Prob One", "Back",
         ])
         out = io.StringIO()
-        with unittest.mock.patch("skillrack_cli.cli.interactive_problems.fetch_solved",
+        with unittest.mock.patch("skillrack.cli.interactive_problems.fetch_solved",
                                  return_value=problems.SolvedList(kind="tracks", total=0, rows=[])), \
              unittest.mock.patch.object(problems, "list_levels", return_value=[LEVEL]), \
              unittest.mock.patch.object(problems, "list_categories", return_value=[CATEGORY]), \
@@ -94,7 +94,7 @@ class SetLabelTests(unittest.TestCase):
 
 class HomeLoopTests(unittest.TestCase):
     def test_pause_after_action_before_next_prompt(self) -> None:
-        from skillrack_cli.cli import interactive
+        from skillrack.cli import interactive
 
         prompter = FakePrompter(["Profile", "", "Exit"])
         out = io.StringIO()

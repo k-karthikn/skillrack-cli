@@ -22,9 +22,9 @@ import json
 import sys
 from pathlib import Path
 
-from skillrack_cli import Skillrack, problems
-from skillrack_cli.config import config_dir
-from skillrack_cli.problems.cache import CatalogueCache
+from skillrack import Skillrack, problems
+from skillrack.config import config_dir
+from skillrack.problems.cache import CatalogueCache
 
 DEFAULT_SOLUTIONS = Path.home() / "Projects" / "skillrack-solutions" / "solutions"
 SUFFIXES = (".blanks", ".py", ".c", ".cpp", ".java")

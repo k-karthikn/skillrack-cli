@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from skillrack_cli import problems
+from skillrack import problems
 from tests.fixtures_detail import DETAIL_HTML, LIST_HTML, PNG_BYTES
 from tests.fixtures_pages import (
     CATEGORIES_HTML,

@@ -21,7 +21,7 @@ Tests can point it at a temp dir without touching user state.
 
 ## Python and dependencies
 
-- `requires-python = ">=3.11"`; CLI entry point `skillrack_cli:main`.
+- `requires-python = ">=3.11"`; CLI entry point `skillrack:main`.
 - Core (`uv sync`): `httpx`, `inquirerpy`, `keyring`, `rich`.
 - Optional extras: `--extra ocr` (`pillow`), `--extra watch` (`playwright`),
   `--extra all` (both).
@@ -68,7 +68,7 @@ On OCR failure (missing extras/tesseract, blurry image, conflicting votes):
    - else `--captcha-dir DIR` / `$SKILLRACK_CAPTCHA_DIR` / `captcha-shots/`;
    - unique filename `captcha-<program_id>-<timestamp>.png`.
 2. CLI commands (`solve`, `solution`, `editor`) call
-   `skillrack_cli.cli.captcha_prompt.prompt_for_captcha`: prints the saved
+   `skillrack.cli.captcha_prompt.prompt_for_captcha`: prints the saved
    path + folder to stderr, asks up to 3 times for a numeric answer
    (blank/EOF/non-TTY skips). Interactive mode uses the same helper through
    the InquirerPy prompter and returns to the menu on failure.
@@ -93,7 +93,7 @@ On OCR failure (missing extras/tesseract, blurry image, conflicting votes):
 
 ## Watch mirror discovery
 
-`skillrack_cli/watch/browser.py`:
+`skillrack/watch/browser.py`:
 
 - Windows: Chrome, Edge, Chromium, Brave under `%PROGRAMFILES%`,
   `%PROGRAMFILES(X86)%`, `%LOCALAPPDATA%`.

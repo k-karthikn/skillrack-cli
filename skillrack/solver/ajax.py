@@ -1,5 +1,5 @@
 """Back-compat re-exports: partial-response parsing lives in
-``skillrack_cli.partial`` (shared with problems.paging)."""
+``skillrack.partial`` (shared with problems.paging)."""
 
 from ..partial import (  # noqa: F401
     TERMINAL_MARKERS,

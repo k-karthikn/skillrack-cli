@@ -12,8 +12,8 @@ from types import SimpleNamespace
 
 import httpx
 
-from skillrack_cli.site_mirror import mirror_after
-from skillrack_cli.watch.worker import _SyncWatchSession
+from skillrack.site_mirror import mirror_after
+from skillrack.watch.worker import _SyncWatchSession
 
 
 class _FakePage:
@@ -55,7 +55,7 @@ class MirrorAfterTests(unittest.TestCase):
         watcher, calls = self.fake_watcher()
         site = SimpleNamespace(client=object())
         with unittest.mock.patch(
-                "skillrack_cli.site_mirror.final_button",
+                "skillrack.site_mirror.final_button",
                 side_effect=AssertionError("must not look up")):
             mirror_after(site, watcher, level=2, category=0, track=0,
                          set_index=0, problem_index=None, program_id=7870,
@@ -68,7 +68,7 @@ class MirrorAfterTests(unittest.TestCase):
         site = SimpleNamespace(client=object())
         err = io.StringIO()
         with unittest.mock.patch(
-                "skillrack_cli.site_mirror.final_button",
+                "skillrack.site_mirror.final_button",
                 side_effect=RuntimeError("gone from list")), \
                 redirect_stderr(err):
             mirror_after(site, watcher, level=2, category=0, track=0,

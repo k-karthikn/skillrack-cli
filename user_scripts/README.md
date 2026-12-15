@@ -1,6 +1,6 @@
 # User scripts
 
-Small automation built on the `skillrack_cli` library (not the CLI). Nothing
+Small automation built on the `skillrack` library (not the CLI). Nothing
 here runs on import; each script is a `__main__` with `--plan` where useful.
 
 ## `solve_easy_level2.py` — solve N easy Level-2 problems with a browser watch
@@ -70,7 +70,7 @@ program, 59 restate a signature, 15 insert at a marker, 1 merges into a
 skeleton body, 8 are multifib, 0 refused.
 If no payload exists, the statement is printed and the script prompts for a
 path; a blank answer skips that problem. Captcha OCR failure saves the PNG and
-asks for the answer in the terminal (`skillrack_cli.cli.captcha_prompt`).
+asks for the answer in the terminal (`skillrack.cli.captcha_prompt`).
 
 The watch browser runs its **own login session** (so it cannot disturb the
 httpx editor's ViewState) and navigates **live, before each run**: it drills

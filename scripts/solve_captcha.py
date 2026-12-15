@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Decode a SkillRack arithmetic captcha PNG.
 
-Thin wrapper over ``skillrack_cli.solver.captcha`` so the script and the
+Thin wrapper over ``skillrack.solver.captcha`` so the script and the
 CLI always use the same preprocessing/consensus logic (single source of
 truth).
 
@@ -17,7 +17,7 @@ import base64
 import sys
 from pathlib import Path
 
-from skillrack_cli.solver.captcha import solve_captcha_png
+from skillrack.solver.captcha import solve_captcha_png
 
 
 def main() -> int:

@@ -3,7 +3,7 @@
 **Status:** mapped (read-only). Verified 2026-12-14 — 92 editor opens attempted,
 65 succeeded; **no Save/Run**, nothing marked solved. OCR captcha failures and
 already-completed tutorial chapters are the only misses (no unknown editor
-shape). Method: `skillrack_cli.solver.entry.open_editor()` over a stratified
+shape). Method: `skillrack.solver.entry.open_editor()` over a stratified
 sample of the 518-problem cache (`~/.config/skillrack/cache/`) + Level-1
 tutorial chapters. Raw editor HTML kept in `/tmp/opencode/format_html/`.
 

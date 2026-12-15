@@ -7,7 +7,7 @@ from urllib.parse import parse_qs
 
 import httpx
 
-from skillrack_cli import problems, solver
+from skillrack import problems, solver
 from tests.fixtures_detail import DETAIL_HTML, LIST_HTML
 from tests.fixtures_editor import FREE_EDITOR_HTML, MULTIFIB_EDITOR_HTML
 from tests.fixtures_pages import CATEGORIES_HTML, SETS_HTML, TRACKS_HTML

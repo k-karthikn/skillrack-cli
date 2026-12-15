@@ -7,8 +7,8 @@ from urllib.parse import parse_qs
 
 import httpx
 
-from skillrack_cli import Skillrack
-from skillrack_cli.solver.api import toggle_custom
+from skillrack import Skillrack
+from skillrack.solver.api import toggle_custom
 from tests.fixtures_detail import DETAIL_HTML, LIST_HTML
 from tests.fixtures_leaderboard import BOARD_PAGE_HTML
 from tests.fixtures_pages import CATEGORIES_HTML, SETS_HTML, TRACKS_HTML

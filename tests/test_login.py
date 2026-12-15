@@ -6,7 +6,7 @@ import unittest
 
 import httpx
 
-from skillrack_cli import session
+from skillrack import session
 from tests.support import make_client
 
 

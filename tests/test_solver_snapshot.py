@@ -7,8 +7,8 @@ from urllib.parse import parse_qs
 
 import httpx
 
-from skillrack_cli import solver
-from skillrack_cli.partial import result_text
+from skillrack import solver
+from skillrack.partial import result_text
 from tests.fixtures_editor import FREE_EDITOR_HTML
 from tests.support import make_client
 

@@ -1,6 +1,6 @@
 # AGENTS.md — skillrack-cli (compact map; detail lives in docs/)
 
-CLI for skillrack.com (`skillrack_cli:main`, Python ≥3.11, uv). **Map first,
+CLI for skillrack.com (`skillrack:main`, Python ≥3.11, uv). **Map first,
 code second:** explore live in a browser, record evidence in `docs/`, then
 implement. Engine (decided): **httpx core** + local captcha OCR (optional
 extra); Playwright optional for mapping/watch fallback.
@@ -63,16 +63,16 @@ Done = reproducible from the doc alone, ~90–99% reliable.
 ## Layout (keep every file ≤ ~150 lines; split by concern, never append-dump)
 
 ```
-skillrack_cli/session/    forms, client (cookies), login, flow, profile
-skillrack_cli/problems/   models, parsers_*, nav, paging(+fetch), crawl, cache, learn, api
-skillrack_cli/solver/     captcha(+preprocess), captcha_store/entry, editor(+parts), ajax*, payload, entry, api, run
-skillrack_cli/site.py     Skillrack library facade (automation API) + site_mirror.py
-skillrack_cli/watch/      facade/worker/ops/mirror/browser discovery (best-effort)
-skillrack_cli/stats/      aggregate (reports shim), code, mcq, score analysis
-skillrack_cli/leaderboards/  board (fetch) + format (render)
-skillrack_cli/credentials/  store facade + keyring_backend/file_backend
-skillrack_cli/cli/        context, *_cmds, parser(s), main, interactive*, ui, prompter, captcha_prompt
-skillrack_cli/            htmlutil.py, partial.py, config.py (shared primitives/core)
+skillrack/session/    forms, client (cookies), login, flow, profile
+skillrack/problems/   models, parsers_*, nav, paging(+fetch), crawl, cache, learn, api
+skillrack/solver/     captcha(+preprocess), captcha_store/entry, editor(+parts), ajax*, payload, entry, api, run
+skillrack/site.py     Skillrack library facade (automation API) + site_mirror.py
+skillrack/watch/      facade/worker/ops/mirror/browser discovery (best-effort)
+skillrack/stats/      aggregate (reports shim), code, mcq, score analysis
+skillrack/leaderboards/  board (fetch) + format (render)
+skillrack/credentials/  store facade + keyring_backend/file_backend
+skillrack/cli/        context, *_cmds, parser(s), main, interactive*, ui, prompter, captcha_prompt
+skillrack/            htmlutil.py, partial.py, config.py (shared primitives/core)
 tests/                    split by concern (+ support.py, fixtures_*.py)
 scripts/solve_captcha.py  tesseract helper (mirrors solver/captcha.py)
 user_scripts/             library-driven personal automations (solve_easy_level2.py)

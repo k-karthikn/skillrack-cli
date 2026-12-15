@@ -7,7 +7,7 @@ from urllib.parse import parse_qs
 
 import httpx
 
-from skillrack_cli import cli, problems, solver
+from skillrack import cli, problems, solver
 from tests.fixtures_editor import FREE_EDITOR_HTML
 from tests.fixtures_pages import CATEGORIES_HTML, TRACKS_HTML
 from tests.fixtures_tutor import COURSE_HTML, LESSON_GATE_HTML, SUMMARY_HTML
@@ -99,7 +99,7 @@ class TutorEntryTests(unittest.TestCase):
 
 class HarvestTests(unittest.TestCase):
     def test_harvest_completed_units(self) -> None:
-        from skillrack_cli.problems.learn_harvest import harvest_completed
+        from skillrack.problems.learn_harvest import harvest_completed
 
         def handler(request: httpx.Request) -> httpx.Response:
             if request.method == "GET":

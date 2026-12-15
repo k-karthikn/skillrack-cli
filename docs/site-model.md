@@ -11,7 +11,7 @@ this file is the cross-cutting model. Do not re-derive; verify against it.
 - Every state change = form POST with rotating `jakarta.faces.ViewState`
   (always reuse the latest from DOM / last partial response).
 - Ajax = same POST + `jakarta.faces.partial.ajax=true`, `.source`, `.execute`,
-  `.render`; response is `<partial-response>` XML (`skillrack_cli/partial.py`).
+  `.render`; response is `<partial-response>` XML (`skillrack/partial.py`).
 - **PF execute/render lists are SPACE-joined** (comma = one bogus id, action
   silently no-ops) and **PF serializes the whole form** on every partial
   post (see `problems/payload notes` in `docs/02-problems.md`).

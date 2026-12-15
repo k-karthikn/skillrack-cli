@@ -595,7 +595,7 @@ wheels = [
 ]
 
 [[package]]
-name = "skillrack-cli"
+name = "skillrack"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

@@ -1,10 +1,10 @@
 [project]
-name = "skillrack-cli"
+name = "skillrack"
 version = "0.1.0"
 description = "Drive skillrack.com from the terminal (auth, browsing, solver)"
 readme = "README.md"
 authors = [
-    { name = "skillrack-cli contributors" }
+    { name = "skillrack contributors" }
 ]
 requires-python = ">=3.11"
 dependencies = [
@@ -20,7 +20,7 @@ watch = ["playwright>=1.66.0"]
 all = ["pillow>=13.0.0", "playwright>=1.66.0"]
 
 [project.scripts]
-skillrack-cli = "skillrack_cli:main"
+skillrack-cli = "skillrack:main"
 
 [tool.uv.build-backend]
 module-root = ""

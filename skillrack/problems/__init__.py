@@ -6,13 +6,13 @@ previous page's form with its latest ``jakarta.faces.ViewState`` plus the
 clicked button id. Verified live against ``docs/02-problems.md``.
 
 Stops at the detail page. Solver entry (captcha submit) and Save/Run
-live in ``skillrack_cli.solver`` and need explicit approval, because a
+live in ``skillrack.solver`` and need explicit approval, because a
 successful Run marks the problem solved.
 
 Layout: ``models`` (dataclasses/routes), ``parsers_lists`` +
 ``parsers_detail`` (pure HTML parsers), ``nav`` (JSF transport + chain),
 ``api`` (public functions). Shared DOM helpers live in
-``skillrack_cli.htmlutil``.
+``skillrack.htmlutil``.
 """
 
 from .api import (

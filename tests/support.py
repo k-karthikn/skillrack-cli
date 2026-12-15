@@ -7,7 +7,7 @@ import tempfile
 
 import httpx
 
-from skillrack_cli import session
+from skillrack import session
 
 _TMP: tempfile.TemporaryDirectory | None = None
 

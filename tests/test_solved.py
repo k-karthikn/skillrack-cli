@@ -7,7 +7,7 @@ from urllib.parse import parse_qs
 
 import httpx
 
-from skillrack_cli import cli, problems
+from skillrack import cli, problems
 from tests.fixtures_solved import SOLVED_PAGE_HTML, SOLVED_TRACKS_HTML
 from tests.support import make_client
 

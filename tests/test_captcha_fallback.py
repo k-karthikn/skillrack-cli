@@ -13,8 +13,8 @@ from pathlib import Path
 
 import httpx
 
-from skillrack_cli import cli, problems, solver
-from skillrack_cli.solver import captcha_entry, captcha_store
+from skillrack import cli, problems, solver
+from skillrack.solver import captcha_entry, captcha_store
 from tests.fixtures_detail import DETAIL_HTML, PNG_BYTES
 from tests.fixtures_editor import MULTIFIB_EDITOR_HTML
 from tests.support import make_client

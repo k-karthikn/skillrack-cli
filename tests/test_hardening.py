@@ -7,12 +7,12 @@ import unittest.mock
 
 import httpx
 
-from skillrack_cli import session
-from skillrack_cli.cli import interactive
-from skillrack_cli.cli.watch_mirror_cmds import mirror_after
-from skillrack_cli.problems import nav
-from skillrack_cli.watch import BrowserWatch
-from skillrack_cli.watch import watch_session
+from skillrack import session
+from skillrack.cli import interactive
+from skillrack.cli.watch_mirror_cmds import mirror_after
+from skillrack.problems import nav
+from skillrack.watch import BrowserWatch
+from skillrack.watch import watch_session
 from tests.support import make_client
 
 

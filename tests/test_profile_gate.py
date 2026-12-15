@@ -7,7 +7,7 @@ from urllib.parse import parse_qs
 
 import httpx
 
-from skillrack_cli import session
+from skillrack import session
 from tests.support import make_client
 
 GATE_HTML = """

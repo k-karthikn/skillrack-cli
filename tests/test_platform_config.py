@@ -8,7 +8,7 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-from skillrack_cli import config
+from skillrack import config
 
 
 class PlatformConfigDirTests(unittest.TestCase):

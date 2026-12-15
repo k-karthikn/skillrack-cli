@@ -17,7 +17,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from skillrack_cli.solver.captcha import solve_captcha_png
+from skillrack.solver.captcha import solve_captcha_png
 
 
 def load_labels(directory: Path, tsv: Path | None) -> dict[str, int]:

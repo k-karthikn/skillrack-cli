@@ -11,8 +11,8 @@ from urllib.parse import parse_qs
 
 import httpx
 
-from skillrack_cli import problems
-from skillrack_cli.problems.cache import CatalogueCache
+from skillrack import problems
+from skillrack.problems.cache import CatalogueCache
 from tests.fixtures_detail import LIST_HTML
 from tests.fixtures_pages import SETS_HTML
 from tests.support import make_client

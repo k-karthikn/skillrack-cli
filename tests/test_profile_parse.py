@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from skillrack_cli import session
+from skillrack import session
 from tests.fixtures_profile import PROFILE_HTML
 from tests.fixtures_resume import RESUME_HTML
 

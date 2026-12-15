@@ -9,7 +9,7 @@ from pathlib import Path
 
 import httpx
 
-from skillrack_cli import config, session
+from skillrack import config, session
 from tests.support import make_client
 
 

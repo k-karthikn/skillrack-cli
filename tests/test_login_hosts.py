@@ -7,8 +7,8 @@ import unittest.mock
 
 import httpx
 
-from skillrack_cli import session
-from skillrack_cli.session import flow as session_flow
+from skillrack import session
+from skillrack.session import flow as session_flow
 from tests.support import make_client
 
 

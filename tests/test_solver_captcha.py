@@ -12,7 +12,7 @@ try:
 except ImportError:  # optional extra (ocr); core install degrades to fallback
     Image = None
 
-from skillrack_cli.solver import captcha
+from skillrack.solver import captcha
 
 HAS_PIL = Image is not None
 

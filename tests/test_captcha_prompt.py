@@ -10,10 +10,10 @@ import unittest.mock
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from skillrack_cli import Skillrack, solver
-from skillrack_cli.cli.captcha_prompt import prompt_for_captcha
-from skillrack_cli.solver import captcha_entry, captcha_store
-from skillrack_cli import cli, problems, session
+from skillrack import Skillrack, solver
+from skillrack.cli.captcha_prompt import prompt_for_captcha
+from skillrack.solver import captcha_entry, captcha_store
+from skillrack import cli, problems, session
 from tests.fixtures_detail import DETAIL_HTML, PNG_BYTES
 from tests.support import make_client
 
@@ -61,16 +61,16 @@ class PromptTests(unittest.TestCase):
 
 class OptionalDependencyTests(unittest.TestCase):
     def test_missing_tesseract_degrades_to_none(self) -> None:
-        from skillrack_cli.solver import captcha
+        from skillrack.solver import captcha
 
         with unittest.mock.patch.object(captcha.shutil, "which", return_value=None):
             self.assertIsNone(captcha.solve_captcha_png(PNG_BYTES))
 
     def test_missing_pillow_degrades_to_none(self) -> None:
-        from skillrack_cli.solver import captcha
+        from skillrack.solver import captcha
 
         with unittest.mock.patch.dict(
-            sys.modules, {"skillrack_cli.solver.captcha_preprocess": None}
+            sys.modules, {"skillrack.solver.captcha_preprocess": None}
         ), unittest.mock.patch.object(
             captcha.shutil, "which", return_value="/usr/bin/tesseract"
         ):

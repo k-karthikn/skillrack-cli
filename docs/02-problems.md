@@ -58,7 +58,7 @@ echo "<BASE64>" | uv run python scripts/solve_captcha.py -   # prints answer, or
 uv run python scripts/benchmark_captcha.py CAPTCHA_DIR        # labelled corpus scorecard
 ```
 
-Single source of truth: `skillrack_cli/solver/captcha.py` (the script is a thin
+Single source of truth: `skillrack/solver/captcha.py` (the script is a thin
 wrapper). Pipeline: Pillow preprocessing (grayscale, 4x upscale, crop the id
 line, threshold/invert variants) -> tesseract passes (PSM 6/7, digit
 whitelist) -> strict `A op B =` parse with glyph normalisation (`l/I -> 1`,
@@ -211,7 +211,7 @@ including the `viewexpire.xhtml` stale-view guard and the Level 1 Learn-page
 exception (`lev1.xhtml` has no category datagrid). Playwright stays the
 mapping/evidence tool, and the fallback for anything JS-only.
 
-Implemented in the `skillrack_cli/problems/` package + `problems` subcommands.
+Implemented in the `skillrack/problems/` package + `problems` subcommands.
 List pagination (PrimeFaces datagrid, 10/page): page-change posts carry
 `<id>_pagination=true`, `<id>_skipChildren=true`, `<id>_first`, `<id>_rows`
 (source/execute/render = datagrid id, space-joined render);
@@ -241,7 +241,7 @@ skillrack-cli problems show      --level 2 --category 0 --track 1 --set 0 --prog
 captcha PNG for a human/OCR assist (`--captcha-dir` defaults to
 `$SKILLRACK_CAPTCHA_DIR` or `captcha-shots/`).
 
-### Solver entry + Save/Run (implemented, `skillrack_cli/solver/`)
+### Solver entry + Save/Run (implemented, `skillrack/solver/`)
 
 ```sh
 # multifib (fill-in-the-blanks) editor -- verified live end-to-end:

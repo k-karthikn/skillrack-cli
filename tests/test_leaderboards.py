@@ -7,7 +7,7 @@ from urllib.parse import parse_qs
 
 import httpx
 
-from skillrack_cli import cli, leaderboards
+from skillrack import cli, leaderboards
 from tests.fixtures_leaderboard import BOARD_PAGE2_FRAGMENT, BOARD_PAGE_HTML
 from tests.support import make_client
 

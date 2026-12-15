@@ -104,7 +104,7 @@ The login survives browser restarts only through the **persistent Chromium profi
 
 ## CLI auth layer (implemented)
 
-`skillrack_cli/` now has a working auth layer — no browser, pure `httpx`:
+`skillrack/` now has a working auth layer — no browser, pure `httpx`:
 
 | Command | Does |
 |---|---|

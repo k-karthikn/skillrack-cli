@@ -48,7 +48,7 @@ Do not assume still open. Protocol: `browser-protocol.md`. Idle timeout ≈82 mi
 
 ## Repo state
 
-Python ≥3.11, uv, `skillrack_cli:main`; core deps httpx/inquirerpy/keyring/rich;
+Python ≥3.11, uv, `skillrack:main`; core deps httpx/inquirerpy/keyring/rich;
 optional extras `ocr` (Pillow) + `watch` (Playwright). 137 offline tests pass
 (core-only: 132 pass + 5 Pillow-dependent skipped); every `.py` ≤150 lines.
 Cross-platform merged at `55bd046`. Package roots are now concern

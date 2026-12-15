@@ -12,8 +12,8 @@ from pathlib import Path
 
 import httpx
 
-from skillrack_cli import Skillrack, problems, session, solver
-from skillrack_cli.cli.captcha_prompt import prompt_for_captcha
+from skillrack import Skillrack, problems, session, solver
+from skillrack.cli.captcha_prompt import prompt_for_captcha
 
 try:  # run as a script (user_scripts/ on sys.path)
     from easy_catalogue import (

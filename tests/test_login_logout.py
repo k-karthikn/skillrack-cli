@@ -9,8 +9,8 @@ import unittest.mock
 from contextlib import redirect_stderr, redirect_stdout
 
 from tests.cred_support import CredentialStoreBase, _ns
-from skillrack_cli import cli, credentials, session
-from skillrack_cli.config import config_dir
+from skillrack import cli, credentials, session
+from skillrack.config import config_dir
 
 
 class LogoutIdentityTests(CredentialStoreBase):

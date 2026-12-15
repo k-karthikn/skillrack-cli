@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from skillrack_cli import solver
+from skillrack import solver
 from tests.fixtures_detail import DETAIL_HTML
 from tests.fixtures_editor import FREE_EDITOR_HTML, MULTIFIB_EDITOR_HTML
 

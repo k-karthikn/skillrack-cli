@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from skillrack_cli import cli
+from skillrack import cli
 
 
 class SolveParserTests(unittest.TestCase):
