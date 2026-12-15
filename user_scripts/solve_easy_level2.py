@@ -7,9 +7,12 @@ only unsolved problems, so candidates are all still owed.
 Safety: read-only until a confirmed Run. `--plan` lists candidates only; a
 passing Run marks the problem solved and cannot be undone. Payloads come from
 --solutions-dir as <pid>.blanks|.py|.c|.cpp|.java (see easy_catalogue.py);
-the submission language is resolved from the extension. Without a payload the
-statement is printed and a path prompted. The watch browser replays the
-drill-down after each run (details: user_scripts/README.md).
+the submission language is resolved from the extension, and the text posted is
+composed against whatever the editor already holds -- marker insertion, skeleton
+merge, or whole-program replacement, refusing an unsafe clobber
+(easy_formats.py). Without a payload the statement is printed and a path
+prompted. The watch browser replays the drill-down after each run (details:
+user_scripts/README.md).
 
     uv run python user_scripts/solve_easy_level2.py --plan
     uv run python user_scripts/solve_easy_level2.py --count 6
@@ -59,6 +62,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--watch-dir", default="watch-shots")
     parser.add_argument("--yes", "-y", action="store_true",
                         help="skip the confirmation prompt")
+    parser.add_argument("--allow-replace", action="store_true",
+                        help="overwrite a pre-filled editor even when the payload "
+                             "is a fragment (default: refuse)")
     args = parser.parse_args(argv)
     args.attempts = args.attempts or args.count * 2
 

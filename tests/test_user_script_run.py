@@ -14,10 +14,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "user_scripts"))
 import easy_run  # noqa: E402
 
 
-def editor(kind: str = "free", language: str | None = "7"):
+def editor(kind: str = "free", language: str | None = "7", initial: str = ""):
     languages = ([SimpleNamespace(value="7", label="Python3 (3.12)")]
                  if language else [])
-    return SimpleNamespace(kind=kind, languages=languages,
+    return SimpleNamespace(kind=kind, languages=languages, initial_code=initial,
                            selected_language=language, blank_fields=["a"])
 
 
@@ -27,7 +27,8 @@ class SolveOneTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self._tmp.name)
         (self.dir / "10.py").write_text("print(1)\n")
-        self.args = SimpleNamespace(level=2, solutions_dir=self.dir)
+        self.args = SimpleNamespace(level=2, solutions_dir=self.dir,
+                                    allow_replace=False)
         self.row = {"program_id": 10, "category": 0, "track": 1,
                     "set_index": 2, "title": "T", "solved_by": 5}
         self.calls: dict = {}
@@ -90,6 +91,27 @@ class SolveOneTests(unittest.TestCase):
         self.assertEqual(outcome, "skipped")
         self.assertTrue(self.calls["statement_asked"])
         opened.assert_not_called()
+
+    def test_fragment_payload_into_prefilled_editor_is_skipped(self) -> None:
+        template = "#include<stdio.h>\nint main()\n{\n}\n"   # pre-filled program
+        with patch.object(easy_run.solver, "open_editor",
+                          return_value=editor(initial=template)), \
+                patch.object(easy_run.solver, "run_solution") as ran:
+            outcome = easy_run.solve_one(self.fake_site(), "watch", self.row, self.args)
+        self.assertEqual(outcome, "skipped")   # payload has no entry point
+        ran.assert_not_called()
+        self.assertNotIn("mirror", self.calls)
+
+    def test_whole_program_replaces_the_prefilled_editor(self) -> None:
+        (self.dir / "10.py").write_text("def main():\n    print(1)\n\nmain()\n")
+        template = "#include<stdio.h>\nint main()\n{\n}\n"
+        with patch.object(easy_run.solver, "open_editor",
+                          return_value=editor(initial=template)), \
+                patch.object(easy_run.solver, "run_solution",
+                             side_effect=self.fake_run):
+            outcome = easy_run.solve_one(self.fake_site(), "watch", self.row, self.args)
+        self.assertEqual(outcome, "solved")
+        self.assertIn("def main():", self.calls["code"])   # payload, not the template
 
 
 if __name__ == "__main__":

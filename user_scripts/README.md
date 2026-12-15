@@ -45,6 +45,29 @@ Solutions are loaded by ProgramID from `--solutions-dir` (default
 The submission language is resolved from the extension against the editor's
 own `<select>` options (e.g. `.py` → "Python3 (3.12)"), so the site receives a
 value it knows. If no option matches, it warns and keeps the editor default.
+
+### The editor is not always empty
+
+The library posts `txtCode=<code>`, which **replaces** the textarea, so the
+same payload cannot be pasted blindly into every problem
+(`docs/02-problems.md`, contracts C1–C6). Before running, the script reads the
+opened editor's `initial_code` and picks a strategy (`easy_formats.py`):
+
+| What the editor already holds | What gets posted |
+|---|---|
+| empty | the payload |
+| `#Your code below` / `// Write your code here` marker | payload inserted **at** the marker, scaffolding kept |
+| function/class skeleton (`int f(...) { }`, `def f(): pass`) | payload as-is if it restates the signature, else the body is merged into the skeleton |
+| pre-filled program / `main()` boilerplate | payload, but only if it is a whole program (`main` / `if __name__`) |
+| anything else | **refused** unless `--allow-replace` |
+
+That refusal is the point: a bare body or a bare snippet dropped over a
+pre-filled program loses the code that made it compile. `--allow-replace`
+exists for the rare case where you know the payload really is complete.
+
+Checked offline against all 893 recorded statements: 431 replace a pre-filled
+program, 59 restate a signature, 15 insert at a marker, 1 merges into a
+skeleton body, 8 are multifib, 0 refused.
 If no payload exists, the statement is printed and the script prompts for a
 path; a blank answer skips that problem. Captcha OCR failure saves the PNG and
 asks for the answer in the terminal (`skillrack_cli.cli.captcha_prompt`).
