@@ -6,7 +6,16 @@ the client itself).
 
 ## Install
 
-Requires Python ≥3.11.
+Requires Python ≥3.11 — or install a standalone binary (no Python needed):
+
+```sh
+# Linux/macOS binary: grab install.sh from the latest GitHub Release
+# (see docs/12-binary-install-update.md), verify it if you like, then:
+curl -fsSL https://github.com/k-karthikn/skillrack-cli/releases/latest/download/install.sh | sh
+# Windows binary: download install.ps1 from the latest GitHub Release and run it in PowerShell.
+# Android/Termux: pkg install python, then `pip install skillrack` (no binary build).
+# Binary installs update themselves: skillrack-cli update [--check|--rollback]
+```
 
 ```sh
 uv sync                        # core: auth/browse/solve (manual captcha fallback)

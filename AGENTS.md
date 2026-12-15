@@ -70,11 +70,14 @@ skillrack/site.py     Skillrack library facade (automation API) + site_mirror.py
 skillrack/watch/      facade/worker/ops/mirror/browser discovery (best-effort)
 skillrack/stats/      aggregate (reports shim), code, mcq, score analysis
 skillrack/leaderboards/  board (fetch) + format (render)
+skillrack/updater/      layout/manifest/archive/fetch/apply (binary self-update)
+packaging/              PyInstaller entry + spec (onedir binaries)
 skillrack/credentials/  store facade + keyring_backend/file_backend
 skillrack/cli/        context, *_cmds, parser(s), main, interactive*, ui, prompter, captcha_prompt
 skillrack/            htmlutil.py, partial.py, config.py (shared primitives/core)
 tests/                    split by concern (+ support.py, fixtures_*.py)
 scripts/solve_captcha.py  tesseract helper (mirrors solver/captcha.py)
+scripts/                stamp_version/package_binary/make_release_manifest + install.sh/.ps1
 user_scripts/             library-driven personal automations (solve_easy_level2.py)
 ```
 Docs naming: `NN-kebab-case.md` in exploration order. Gitignored, never
@@ -95,3 +98,4 @@ commit: `.auth/`, `.playwright-cli/`, `traces/`, `dumps/`, `logs/`.
 | Programs/courses + View Solved | `docs/06-programs-courses.md` |
 | All routes/actions index | `docs/07-action-map.md` |
 | Platforms, credential/captcha fallback, device checklist | `docs/09-platforms.md` |
+| Binary releases, install layout, self-update | `docs/12-binary-install-update.md` |

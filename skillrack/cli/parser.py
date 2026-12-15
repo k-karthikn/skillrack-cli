@@ -4,18 +4,23 @@ from __future__ import annotations
 
 import argparse
 
+from ..version import __version__
 from .account_cmds import cmd_profile_show, cmd_status, cmd_whoami
 from .auth_cmds import cmd_login, cmd_logout
 from .context import PROG
 from .leaderboard_cmds import cmd_leaderboards
 from .problems_parser import add_problems_subparser
 from .stats_parser import add_stats_subparser
+from .update_cmds import cmd_update
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=PROG,
         description="Drive skillrack.com from the terminal (auth layer).",
+    )
+    parser.add_argument(
+        "--version", action="version", version=f"{PROG} {__version__}"
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -92,6 +97,21 @@ def build_parser() -> argparse.ArgumentParser:
         "--rows", type=int, default=100, help="rows per page (default: 100)"
     )
     boards.set_defaults(func=cmd_leaderboards)
+
+    update = sub.add_parser(
+        "update",
+        help="update a standalone-binary install (check/download/rollback)",
+    )
+    mode = update.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--check", action="store_true", help="only report whether an update exists"
+    )
+    mode.add_argument(
+        "--rollback",
+        action="store_true",
+        help="switch back to the previous installed version",
+    )
+    update.set_defaults(func=cmd_update)
 
     add_problems_subparser(sub)
     add_stats_subparser(sub)

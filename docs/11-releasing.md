@@ -1,10 +1,12 @@
 # Releasing: GitHub + PyPI (automated)
 
 Push a version tag and `.github/workflows/release.yml` does everything:
-offline tests → tag↔version check → `uv build` (sdist + wheel) → PyPI
-publish (Trusted Publishing) and a GitHub Release with the artifacts
-attached. `.github/workflows/ci.yml` runs the same suite on every push/PR
-(Python 3.11/3.12/3.13).
+offline tests → tag↔version check → `uv build` (sdist + wheel) →
+standalone binaries (Linux x86_64/arm64, Windows x64) + release
+metadata → PyPI publish (Trusted Publishing) and a GitHub Release with
+all artifacts attached. Binary layout/install/update design:
+`docs/12-binary-install-update.md`. `.github/workflows/ci.yml` runs the
+same suite on every push/PR (Python 3.11/3.12/3.13).
 
 ## Cutting a release
 
@@ -60,6 +62,8 @@ PyPI API token, store it as repo secret `PYPI_API_TOKEN`, and add
 - The `skillrack` name on PyPI was verified unclaimed (404) when the
   package was renamed; PyPI names are first-come, so publish `0.1.0`
   promptly to claim it.
-- Release assets are the wheel + sdist (the distributables users
-  `pip install`). A single-file standalone binary can be added later
-  (e.g. a PyInstaller job) if needed.
+- Release assets are the wheel + sdist (`pip install`) plus standalone
+  onedir binaries per platform with `version.txt`/`SHA256SUMS`/
+  `manifest.json` metadata for the installers + `skillrack-cli update`
+  (core deps only — no Playwright/Pillow; Android uses the pip wheel).
+  See `docs/12-binary-install-update.md`.
