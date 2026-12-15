@@ -8,6 +8,7 @@ import httpx
 from .. import problems, solver
 from ..problems.solved import fetch_solved
 from . import ui
+from .captcha_prompt import prompt_for_captcha
 from .context import fail
 
 def _pick(prompter, message: str, labels: list[str]) -> int:
@@ -43,7 +44,15 @@ def _solve(
     problem_index, program_id, preset_solution, preset_blanks,
 ) -> None:
     try:
-        editor = _fetch("Opening editor...", solver.open_editor, client, level, category, track, set_index, problem_index=problem_index, program_id=program_id)
+        # No spinner around open_editor: a failed OCR prompt needs a clean
+        # terminal for the human answer, and CaptchaRequired is non-fatal.
+        editor = solver.open_editor(
+            client, level, category, track, set_index,
+            problem_index=problem_index, program_id=program_id,
+            captcha_prompt=lambda challenge: prompt_for_captcha(
+                challenge, prompter=prompter
+            ),
+        )
     except (solver.SolverError, problems.ProblemsError) as exc:
         print(fail(str(exc)))
         return

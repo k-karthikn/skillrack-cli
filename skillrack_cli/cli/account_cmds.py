@@ -23,7 +23,7 @@ def cmd_whoami(_: argparse.Namespace) -> int:
     if account.login_id:
         print(f"login id: {account.login_id}")
     print("session:  authenticated")
-    print(f"keyring:  {credentials.backend_name()}")
+    print(f"credential store: {credentials.backend_name()}")
     stored = "yes" if credentials.get_password() else "no"
     print(f"stored password: {stored}")
     if stored == "no":
@@ -57,7 +57,8 @@ def cmd_profile_show(args: argparse.Namespace) -> int:
     if not password:
         return fail(
             "no password available to unlock the profile gate. "
-            f"run `{PROG} login` once (stores it in the OS keyring), or "
+            f"run `{PROG} login` once (stores it in the OS keyring, or a "
+            "private 0600 file when no keyring is available), or "
             f"run `{PROG} profile show --ask-password` to type it for this command only."
         )
     try:
@@ -85,7 +86,7 @@ def cmd_status(_: argparse.Namespace) -> int:
     )
     print(f"cookies:     {'present' if session.has_saved_cookies() else 'missing'}")
     print(f"username:    {username or 'unset (run login)'}")
-    print(f"keyring:     {credentials.backend_name()}")
+    print(f"cred store:  {credentials.backend_name()}")
     print(f"password:    {'stored' if has_password else 'not stored (run login)'}")
     if session.has_saved_cookies() and not has_password:
         print(

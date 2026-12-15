@@ -4,19 +4,19 @@ Level 1 uses the tutorial chain (course -> chapter -> lesson gate on
 tutorprogram.xhtml); completed chapters land on a summary page with
 nothing to solve. The tutor editor is the free-code shape (snippet
 submission; Save/Run discovered by label, snapshot poll included).
+
+Captcha fallback (raw image save + human prompt) lives in captcha_entry.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from pathlib import Path
 
 import httpx
 
 from .. import problems
 from ..problems.learn import TUTORPROGRAM_PATH, course_html, parse_chapters
-from ..session import find_form_with_field
-from .captcha import solve_captcha_png
-from .editor import parse_editor
+from .captcha_entry import CaptchaPrompt, submit_captcha
 from .models import Editor, SolverError
 
 
@@ -29,7 +29,10 @@ def open_editor(
     problem_index: int | None = None,
     program_id: int | None = None,
     captcha_answer: int | None = None,
-    captcha_prompt: Callable[[bytes], int | None] | None = None,
+    captcha_prompt: CaptchaPrompt = None,
+    *,
+    captcha_out: str | Path | None = None,
+    captcha_dir: str | Path | None = None,
 ) -> Editor:
     """List -> detail -> captcha submit -> editor. Marks nothing solved."""
     if (problem_index is None) == (program_id is None):
@@ -38,6 +41,7 @@ def open_editor(
         return _open_tutor_editor(
             client, category_index, track_index, set_index,
             problem_index, program_id, captcha_answer, captcha_prompt,
+            captcha_out=captcha_out, captcha_dir=captcha_dir,
         )
     try:
         problem, page_view_state = problems.find_problem(
@@ -58,45 +62,11 @@ def open_editor(
         f"problem {problem.program_id}",
     )
     detail = problems.parse_problem_detail(detail_html)
-    return _submit_captcha(
+    return submit_captcha(
         client, detail_html, detail, captcha_answer, captcha_prompt,
         fallback_path=problems.CODE_PROGRAM_PATH,
+        captcha_out=captcha_out, captcha_dir=captcha_dir,
     )
-
-
-def _submit_captcha(
-    client: httpx.Client,
-    page_html: str,
-    detail: problems.ProblemDetail,
-    captcha_answer: int | None,
-    captcha_prompt: Callable[[bytes], int | None] | None,
-    fallback_path: str,
-) -> Editor:
-    form = find_form_with_field(page_html, "capval")
-    if form is None:
-        raise SolverError("detail page has no captcha form")
-    answer = captcha_answer
-    if answer is None and detail.captcha_png:
-        answer = solve_captcha_png(detail.captcha_png)
-    if answer is None and captcha_prompt is not None and detail.captcha_png:
-        answer = captcha_prompt(detail.captcha_png)
-    if answer is None:
-        raise SolverError(
-            "captcha OCR failed -- pass --captcha <answer> or --captcha-out"
-        )
-    data = {
-        "capval": str(answer),
-        "proceedbtn": "",
-        "code_SUBMIT": "1",
-        "jakarta.faces.ViewState": dict(form.fields)["jakarta.faces.ViewState"],
-    }
-    editor_html = problems.check_response(
-        client.post(form.action or fallback_path, data=data),
-        "captcha submit",
-    )
-    if "Incorrect Captcha" in editor_html:
-        raise SolverError("incorrect captcha answer")
-    return parse_editor(editor_html)
 
 
 def _open_tutor_editor(
@@ -107,7 +77,10 @@ def _open_tutor_editor(
     problem_index: int | None,
     program_id: int | None,
     captcha_answer: int | None,
-    captcha_prompt: Callable[[bytes], int | None] | None,
+    captcha_prompt: CaptchaPrompt,
+    *,
+    captcha_out: str | Path | None = None,
+    captcha_dir: str | Path | None = None,
 ) -> Editor:
     """Level 1: course -> chapter -> lesson gate -> captcha -> editor."""
     if problem_index not in (None, 0):
@@ -123,11 +96,12 @@ def _open_tutor_editor(
     detail = problems.parse_problem_detail(gate_html)
     if program_id is not None and detail.program_id not in (None, program_id):
         raise SolverError(
-            f"ProgramID {program_id} is not this lesson ({detail.program_id})"
+            f"ProgramID {detail.program_id} is not this lesson ({program_id})"
         )
-    editor = _submit_captcha(
+    editor = submit_captcha(
         client, gate_html, detail, captcha_answer, captcha_prompt,
         fallback_path=TUTORPROGRAM_PATH,
+        captcha_out=captcha_out, captcha_dir=captcha_dir,
     )
     # Tutor editors must NOT snapshot first: their snappoll post returns
     # viewexpire and poisons the ViewState (browser Save/Run work without

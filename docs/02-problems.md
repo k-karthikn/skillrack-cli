@@ -76,6 +76,18 @@ solved 5/5, 0 wrong. `scripts/benchmark_captcha.py` scores a labelled corpus
 
 - Listing/detail scraping is straightforward (parse HTML).
 - Entering the solver requires solving the captcha. Full unattended bypass is not appropriate; prefer a human-in-the-loop (show image / prompt) or a local OCR assist with fallback to manual.
+- Fallback is non-fatal (2026-12-15): on OCR failure the raw PNG is saved first
+  (`--captcha-out PATH`, else `--captcha-dir DIR`/`$SKILLRACK_CAPTCHA_DIR`/
+  `captcha-shots/`, unique `captcha-<id>-<timestamp>.png`), the CLI/interactive
+  prompt shows path + folder and asks up to 3 times for the numeric answer
+  (blank/EOF/non-TTY skips), and if skipped raises `solver.CaptchaRequired`
+  (subclass of `SolverError`) carrying `image_path`/`directory`/`program_id`.
+  CLI prints the path with exit 1 (no traceback); interactive returns to the
+  menu; library callers catch it and retry with `captcha_answer=` or pass a
+  `captcha_prompt` callback (`CaptchaChallenge(png, image_path, directory,
+  program_id)`). Missing Pillow or tesseract simply degrades to this fallback.
+  `problems show` also accepts `--captcha-out`/`--captcha-dir` to save the
+  detail PNG directly.
 
 ## Solver / editor / Run
 
@@ -222,11 +234,12 @@ skillrack-cli problems categories --level 2
 skillrack-cli problems tracks    --level 2 --category 0
 skillrack-cli problems sets      --level 2 --category 0 --track 1
 skillrack-cli problems list      --level 2 --category 0 --track 1 --set 0
-skillrack-cli problems show      --level 2 --category 0 --track 1 --set 0 --program-id 9866 [--captcha-out captcha.png]
+skillrack-cli problems show      --level 2 --category 0 --track 1 --set 0 --program-id 9866 [--captcha-out captcha.png | --captcha-dir shots]
 ```
 
 `show` prints ProgramID/set/title/time-limit/statement and can save the
-captcha PNG for a human/OCR assist.
+captcha PNG for a human/OCR assist (`--captcha-dir` defaults to
+`$SKILLRACK_CAPTCHA_DIR` or `captcha-shots/`).
 
 ### Solver entry + Save/Run (implemented, `skillrack_cli/solver/`)
 
@@ -259,7 +272,9 @@ against ours):
    The parser discovers either from the DOM.
 6. Captcha OCR: Pillow preprocessing + multi-variant tesseract with
    weighted consensus (see "Decoding (hardened)" above); ImageMagick no
-   longer needed. `--captcha` / `--captcha-out` + prompt remain human fallback.
+   longer needed. `--captcha` / `--captcha-out` / `--captcha-dir` + prompt
+   remain the non-fatal human fallback (Pillow is an optional `ocr` extra;
+   without it OCR is skipped straight to the saved-PNG prompt).
 
 Free-editor Save/Run **live-verified 2026-12-14** (ProgramID 7866:
 custom test passed via CLI and in browser; approved real run passed

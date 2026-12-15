@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import io
 import tempfile
 import unittest
+import unittest.mock
+from contextlib import redirect_stderr
 from pathlib import Path
 
 import httpx
 
+from skillrack_cli import watch_browser
+from skillrack_cli.watch import WatchError, watch_session
 from skillrack_cli.watch_mirror import playwright_cookies
 from skillrack_cli.watch_worker import _SyncWatchSession
 
@@ -58,6 +63,30 @@ class MirrorSequenceTests(unittest.TestCase):
             shots = [c[1] for c in watcher._page.calls if c[0] == "shot"]
             self.assertGreaterEqual(len(shots), 5)
             self.assertTrue(any("problem" in s for s in shots))
+
+
+
+class WatchPlatformTests(unittest.TestCase):
+    def test_android_raises_clear_watch_error(self) -> None:
+        watch = _SyncWatchSession(httpx.Client(base_url="https://www.skillrack.com"))
+        with unittest.mock.patch.object(
+            watch_browser, "watch_unsupported_reason",
+            return_value="watch browser mirror is not supported on Android/Termux",
+        ):
+            with self.assertRaises(WatchError) as ctx:
+                watch.start()
+        self.assertIn("Termux", str(ctx.exception))
+
+    def test_unsupported_watch_is_warning_noop(self) -> None:
+        err = io.StringIO()
+        client = httpx.Client(base_url="https://www.skillrack.com")
+        with unittest.mock.patch.object(
+            watch_browser, "watch_unsupported_reason",
+            return_value="not supported on Android/Termux",
+        ), redirect_stderr(err):
+            with watch_session(client, enabled=True) as watcher:
+                self.assertIsNone(watcher)
+        self.assertIn("watch unavailable", err.getvalue())
 
 
 if __name__ == "__main__":

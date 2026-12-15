@@ -10,6 +10,7 @@ import httpx
 
 from .. import problems, session, solver
 from ..watch import watch_session
+from .captcha_prompt import prompt_for_captcha
 from .watch_mirror_cmds import mirror_after
 from .context import fail, require_client
 from .solver_cmds import _resolve_language
@@ -32,15 +33,6 @@ def _solution_inner(args: argparse.Namespace) -> int:
     if client is None:
         return fail("not logged in -- run 'login' first")
 
-    def captcha_prompt(png: bytes) -> int | None:
-        if args.captcha_out:
-            Path(args.captcha_out).write_bytes(png)
-            print(f"captcha image saved to {args.captcha_out}", file=sys.stderr)
-        if not sys.stdin.isatty():
-            return None
-        raw = input("captcha answer: ").strip()
-        return int(raw) if raw.lstrip("-").isdigit() else None
-
     try:
         editor = solver.open_editor(
             client,
@@ -51,7 +43,9 @@ def _solution_inner(args: argparse.Namespace) -> int:
             problem_index=args.problem,
             program_id=args.program_id,
             captcha_answer=args.captcha,
-            captcha_prompt=captcha_prompt,
+            captcha_prompt=prompt_for_captcha,
+            captcha_out=args.captcha_out,
+            captcha_dir=getattr(args, "captcha_dir", None),
         )
     except httpx.HTTPError as exc:
         return fail(f"network error: {exc}")

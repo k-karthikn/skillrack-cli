@@ -7,14 +7,22 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-from PIL import Image
+try:
+    from PIL import Image
+except ImportError:  # optional extra (ocr); core install degrades to fallback
+    Image = None
 
 from skillrack_cli.solver import captcha
 
+HAS_PIL = Image is not None
+
 # A valid PNG is required: preprocessing uses Pillow, not ImageMagick.
-_BUF = io.BytesIO()
-Image.new("L", (16, 16), 255).save(_BUF, format="PNG")
-VALID_PNG = _BUF.getvalue()
+if HAS_PIL:
+    _BUF = io.BytesIO()
+    Image.new("L", (16, 16), 255).save(_BUF, format="PNG")
+    VALID_PNG = _BUF.getvalue()
+else:  # pragma: no cover
+    VALID_PNG = b""
 
 
 def _run_by_variant(mapping: dict[str, str]):
@@ -103,6 +111,7 @@ class DecideTests(unittest.TestCase):
         )
 
 
+@unittest.skipUnless(HAS_PIL, "Pillow optional extra (ocr) not installed")
 class SolvePngTests(unittest.TestCase):
     def test_empty_bytes(self) -> None:
         self.assertIsNone(captcha.solve_captcha_png(b""))

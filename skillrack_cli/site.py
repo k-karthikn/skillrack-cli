@@ -112,22 +112,29 @@ class Skillrack:
 
         mirror_after(self, watcher, **kwargs)
 
-    def open_problem(self, level: int, category: int, track: int, set_index: int, *, problem_index=None, program_id=None, captcha_answer=None, captcha_prompt=None, watcher=None):
+    def open_problem(self, level: int, category: int, track: int, set_index: int, *, problem_index=None, program_id=None, captcha_answer=None, captcha_prompt=None, captcha_out=None, captcha_dir=None, watcher=None):
         editor = solver.open_editor(
             self.client, level, category, track, set_index,
             problem_index=problem_index, program_id=program_id,
-            captcha_answer=captcha_answer, captcha_prompt=captcha_prompt)
+            captcha_answer=captcha_answer, captcha_prompt=captcha_prompt,
+            captcha_out=captcha_out, captcha_dir=captcha_dir)
         self._mirror(watcher, level=level, category=category, track=track,
                      set_index=set_index, problem_index=problem_index,
                      program_id=program_id, editor=True)
         return editor
 
-    def solve_problem(self, level: int, category: int, track: int, set_index: int, *, problem_index=None, program_id=None, code=None, blanks=None, custom=None, captcha_answer=None, captcha_prompt=None, watcher=None):
-        """Open + run. A passing real run marks the problem solved."""
+    def solve_problem(self, level: int, category: int, track: int, set_index: int, *, problem_index=None, program_id=None, code=None, blanks=None, custom=None, captcha_answer=None, captcha_prompt=None, captcha_out=None, captcha_dir=None, watcher=None):
+        """Open + run. A passing real run marks the problem solved.
+
+        If captcha OCR fails, ``solver.CaptchaRequired`` carries
+        ``image_path``/``directory``; catch it, show the saved PNG, then
+        retry with ``captcha_answer=`` or pass a ``captcha_prompt`` callback.
+        """
         editor = solver.open_editor(
             self.client, level, category, track, set_index,
             problem_index=problem_index, program_id=program_id,
-            captcha_answer=captcha_answer, captcha_prompt=captcha_prompt)
+            captcha_answer=captcha_answer, captcha_prompt=captcha_prompt,
+            captcha_out=captcha_out, captcha_dir=captcha_dir)
         result = solver.run_solution(self.client, editor, code=code, blanks=blanks, custom=custom)
         self._mirror(watcher, level=level, category=category, track=track,
                      set_index=set_index, problem_index=problem_index,

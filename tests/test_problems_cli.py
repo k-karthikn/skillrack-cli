@@ -25,6 +25,23 @@ class CliParserTests(unittest.TestCase):
                  "--program-id", "9866"]
             )
 
+    def test_captcha_dir_flag_on_solver_commands(self) -> None:
+        base = ["--level", "2", "--category", "0", "--track", "0",
+                "--set", "0", "--program-id", "9862"]
+        for cmd in ("show", "solve", "solution", "editor"):
+            args = cli.build_parser().parse_args(
+                ["problems", cmd, *base, "--captcha-dir", "shots"]
+            )
+            self.assertEqual(args.captcha_dir, "shots")
+
+    def test_captcha_flags_default_none(self) -> None:
+        args = cli.build_parser().parse_args(
+            ["problems", "show", "--level", "2", "--category", "0",
+             "--track", "0", "--set", "0", "--program-id", "9866"]
+        )
+        self.assertIsNone(args.captcha_out)
+        self.assertIsNone(args.captcha_dir)
+
 
 if __name__ == "__main__":
     unittest.main()

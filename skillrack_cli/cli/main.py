@@ -9,6 +9,17 @@ from .context import require_client
 from .parser import build_parser
 
 
+def _configure_stdio() -> None:
+    """Keep non-ASCII CLI output safe on Windows legacy code pages."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            encoding = (getattr(stream, "encoding", "") or "").lower().replace("-", "")
+            if encoding and encoding != "utf8" and hasattr(stream, "reconfigure"):
+                stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, OSError, ValueError):
+            pass
+
+
 def _preset_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--solution", help="answer file preset for interactive solve")
@@ -27,6 +38,7 @@ def _bare_interactive_args(argv: list[str]) -> argparse.Namespace | None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    _configure_stdio()
     args = list(sys.argv[1:] if argv is None else argv)
     preset = _bare_interactive_args(args)
     if preset is not None:

@@ -17,6 +17,7 @@ Evidence captured with Playwright (`playwright-cli -s=skillrack --headed --persi
 | 7. Programs/courses (full crawl) | [06-programs-courses.md](06-programs-courses.md) | mapped; marker audit and three approved Java tutorial runs complete; two sequential `Proceed Next` cycles verified |
 | 8. Endpoint/action map | [07-action-map.md](07-action-map.md) | consolidated documented routes and actions; live gaps remain explicit |
 | 9. Answer/editor formats | [08-answer-formats.md](08-answer-formats.md) | surveyed 6 free-code contracts + multifib; read-only, nothing solved |
+| 9. Platform support | [09-platforms.md](09-platforms.md) | cross-platform matrix, credential-file fallback, non-fatal captcha fallback, watch platform rules, device checklist |
 | — | [browser-protocol.md](browser-protocol.md) · [site-model.md](site-model.md) · [ROADMAP.md](ROADMAP.md) | browser session rules · JSF/PF model + solver rules · done/next/blocked list |
 
 ## Raw traces (local, git-ignored)
@@ -28,12 +29,16 @@ Evidence captured with Playwright (`playwright-cli -s=skillrack --headed --persi
 ## CLI (auth + problems browsing/pagination/crawl/solver implemented)
 
 `skillrack-cli login | logout | whoami | status | profile show`
-`skillrack-cli problems levels|categories|tracks|sets|list|show|solve|crawl` (see [02-problems.md](02-problems.md#cli-read-only-browsing-implemented-httpx))
+`skillrack-cli problems levels|categories|tracks|sets|list|show|solve|solution|editor|crawl|solved|units`
 
-Credentials: password in the OS keyring (service `skillrack-cli`), session cookies in
-`~/.config/skillrack/cookies.json` (0600). No password ever goes through argv or shell history —
-`login` prompts hidden, or reads `--password-stdin`. `logout` deletes both.
-See [01-login.md](01-login.md#cli-auth-layer-implemented) for the gate payload and details.
+Credentials: OS keyring (service `skillrack-cli`) when usable, else private 0600
+`credentials.json` fallback in the platform config dir; session cookies in the same
+dir (`cookies.json`, 0600). Env: `SKILLRACK_CREDENTIAL_STORE=auto|keyring|file`,
+`SKILLRACK_PASSWORD` (read-only override), `SKILLRACK_CONFIG_DIR`,
+`SKILLRACK_CAPTCHA_DIR`. Captcha OCR failure saves the PNG and prompts (or raises
+`CaptchaRequired`); see [09-platforms.md](09-platforms.md). No password ever goes
+through argv or shell history — `login` prompts hidden, or reads `--password-stdin`.
+`logout` deletes both stores + cookies. See [01-login.md](01-login.md#cli-auth-layer-implemented).
 
 Tests: `uv run python -m unittest discover -s tests` (offline, mocked transport).
 

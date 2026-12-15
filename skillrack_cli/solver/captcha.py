@@ -1,24 +1,22 @@
-"""Arithmetic captcha OCR assist (Pillow preprocess + tesseract).
+"""Arithmetic captcha OCR assist (optional Pillow preprocess + tesseract).
 
-SkillRack renders the captcha inline as a base64 PNG containing a simple
-arithmetic expression such as ``70+10=`` plus the user's id as noise.
-We preprocess with Pillow (crop the noise band, grayscale, threshold,
-4x upscale), run several tesseract passes, then accept an answer only by
-consensus. On ambiguity or disagreement we return ``None`` so the caller
-can fall back to a human (``--captcha-out`` + prompt / ``--captcha``)
-instead of guessing wrong.
+SkillRack renders an inline base64 PNG with a simple arithmetic expression
+like ``70+10=`` plus user-id noise. We preprocess with Pillow (crop noise
+band, grayscale, threshold, 4x upscale) and run tesseract passes, accepting
+only weighted variant consensus. On ambiguity we return ``None`` so the
+caller can fall back to a human (saved PNG + prompt / ``--captcha``).
+Pillow and tesseract are optional; missing ones degrade to that fallback.
 """
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
 import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
-
-from .captcha_preprocess import preprocess_variants as _preprocess_variants
 
 
 # Keep the canonical answer shape strict: only real arithmetic forms.
@@ -63,8 +61,12 @@ def parse_expression(text: str) -> int | None:
 
 
 def _run(cmd: list[str]) -> str:
+    kwargs = {"capture_output": True, "text": True, "encoding": "utf-8",
+              "errors": "replace", "check": False, "timeout": 15}
+    if os.name == "nt":
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
-        out = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        out = subprocess.run(cmd, **kwargs)
     except (OSError, subprocess.SubprocessError):
         return ""
     return out.stdout or ""
@@ -79,10 +81,14 @@ def _ocr_file(path: Path, *, psm: int = 6, whitelist: bool = False) -> str:
 
 def _candidate_answers(png_bytes: bytes) -> list[tuple[int, str]]:
     """(answer, '<variant>:psm<N>:<wl|raw>') candidates from OCR passes."""
+    try:
+        from .captcha_preprocess import preprocess_variants  # noqa: PLC0415
+    except ImportError:
+        return []  # Pillow is an optional extra (ocr); manual fallback handles it.
     candidates: list[tuple[int, str]] = []
     with tempfile.TemporaryDirectory(prefix="skillrack-cap-") as tmp:
         workdir = Path(tmp)
-        for image in _preprocess_variants(png_bytes, workdir):
+        for image in preprocess_variants(png_bytes, workdir):
             variant = image.name
             # Native image gets a raw and a whitelisted pass; preprocessed
             # variants use the whitelist only (their noise is already cut).

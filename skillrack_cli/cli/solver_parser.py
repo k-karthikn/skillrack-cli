@@ -35,7 +35,12 @@ def add_solve_subparser(problems_sub) -> None:
     p_solve.add_argument("--lang", help="language label or value, e.g. C or 2")
     p_solve.add_argument("--captcha", type=int, help="captcha answer (else OCR)")
     p_solve.add_argument(
-        "--captcha-out", help="where to save the captcha PNG if OCR/prompt needs it"
+        "--captcha-out", help="save the captcha PNG to this exact path if OCR fails"
+    )
+    p_solve.add_argument(
+        "--captcha-dir",
+        help="save the captcha PNG into this folder if OCR fails "
+        "(default: $SKILLRACK_CAPTCHA_DIR or captcha-shots)",
     )
     p_solve.add_argument("--custom-input", help="custom test input text")
     p_solve.add_argument("--custom-input-file", help="custom test input file")
@@ -70,6 +75,11 @@ def add_solve_subparser(problems_sub) -> None:
     p_solution.add_argument("--lang", help="solution language: C/Java/Python3/CPP23")
     p_solution.add_argument("--captcha", type=int, help="captcha answer (else OCR)")
     p_solution.add_argument("--captcha-out", help="save captcha PNG if needed")
+    p_solution.add_argument(
+        "--captcha-dir",
+        help="folder for the saved captcha PNG if OCR fails "
+        "(default: $SKILLRACK_CAPTCHA_DIR or captcha-shots)",
+    )
     p_solution.add_argument("--watch", action="store_true",
                             help="mirror in a headed browser (best-effort)")
     p_solution.add_argument("--watch-dir", default="watch-shots")
@@ -89,6 +99,10 @@ def add_solve_subparser(problems_sub) -> None:
     ed_target.add_argument("--program-id", type=int)
     p_editor.add_argument("--captcha", type=int)
     p_editor.add_argument("--captcha-out")
+    p_editor.add_argument(
+        "--captcha-dir",
+        help="folder for the saved captcha PNG if OCR fails",
+    )
     p_editor.add_argument("--watch", action="store_true",
                           help="mirror in a headed browser (best-effort)")
     p_editor.add_argument("--watch-dir", default="watch-shots")
