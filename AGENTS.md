@@ -75,6 +75,7 @@ skillrack_cli/cli/        context, *_cmds, parser(s), main, interactive*, ui, pr
 skillrack_cli/            htmlutil.py, partial.py, config.py (shared primitives/core)
 tests/                    split by concern (+ support.py, fixtures_*.py)
 scripts/solve_captcha.py  tesseract helper (mirrors solver/captcha.py)
+user_scripts/             library-driven personal automations (solve_easy_level2.py)
 ```
 Docs naming: `NN-kebab-case.md` in exploration order. Gitignored, never
 commit: `.auth/`, `.playwright-cli/`, `traces/`, `dumps/`, `logs/`.

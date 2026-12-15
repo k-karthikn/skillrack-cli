@@ -44,6 +44,14 @@ through argv or shell history — `login` prompts hidden, or reads `--password-s
 
 Tests: `uv run python -m unittest discover -s tests` (offline, mocked transport).
 
+## User scripts (library, not CLI)
+
+`user_scripts/` holds small automations built on the `skillrack_cli` facade —
+currently `solve_easy_level2.py`: pick the most-solved-unsolved problems of a
+level, run each with a headed-browser replay, payloads from
+`--solutions-dir/<pid>.c|.blanks`. `--plan` is read-only; a real Run marks
+problems solved. See `user_scripts/README.md`.
+
 ## Conventions
 
 - Authenticated pages are JSF/PrimeFaces (`.xhtml`), server-rendered. State changes are POSTs carrying `jakarta.faces.ViewState` + component ids (and `jakarta.faces.partial.ajax=true` for Ajax updates).
