@@ -17,8 +17,7 @@ from pathlib import Path
 import httpx
 
 
-class WatchError(RuntimeError):
-    pass
+from .watch_ops import WatchError  # noqa: E402,F401
 
 
 class BrowserWatch:

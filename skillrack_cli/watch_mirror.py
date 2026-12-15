@@ -128,7 +128,7 @@ def ensure_logged_in(watcher) -> None:
     username = saved_username()
     password = get_password(username)
     if not username or not password:
-        raise WatchError("watch browser not logged in and no keyring credentials")
+        raise WatchError("watch browser not logged in and no stored credentials")
     watcher._page.evaluate(
         """([u, p]) => {
           const user = document.querySelector('input[name="j_username"]');
