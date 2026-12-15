@@ -46,6 +46,8 @@ jobs:
             echo "::error::tag v$tag does not match pyproject version $version"
             exit 1
           fi
+      - name: Stamp version (so wheels/sdists embed the right __version__)
+        run: uv run python scripts/stamp_version.py
       - name: Build sdist + wheel
         run: uv build
       - name: Smoke-check the wheel layout
