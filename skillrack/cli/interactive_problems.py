@@ -18,27 +18,35 @@ def _pick(prompter, message: str, labels: list[str]) -> int:
     return labels.index(choice)
 
 def set_labels(sets, solved_map: dict[str, int]) -> list[str]:
-    """Menu labels with status tags: [COMPLETED]/[LEARNING]/[PARTIAL n/m]."""
     labels = []
     for s in sets:
-        if s.status:
-            labels.append(f"[{s.status.upper()}] {s.title}")
-            continue
         count = solved_map.get(s.title)
-        if count and s.challenges_count:
-            tag = "[COMPLETED]" if count >= s.challenges_count else f"[PARTIAL {count}/{s.challenges_count}]"
-            labels.append(f"{tag} {s.title}")
+        if s.status:
+            tag = f"[{s.status.upper()}] "
+        elif count and s.challenges_count:
+            tag = "[COMPLETED] " if count >= s.challenges_count else f"[PARTIAL {count}/{s.challenges_count}] "
         else:
-            labels.append(s.title)
+            tag = ""
+        labels.append(f"{tag}{s.title}")
     return labels
 
 def _print_detail(detail) -> None:
     ui.print_statement(detail)
 
+def _print_solutions(prompter, solutions: dict) -> None:
+    """Show View Solution code; pick a language first when several exist."""
+    labels = list(solutions)
+    if len(labels) > 1:
+        choice = prompter.select("Solution language:",
+                                  choices=[*labels, "All languages"])
+        if choice in solutions:
+            labels = [choice]
+    for label in labels:
+        print(f"--- {label} ---")
+        print(solutions[label])
 def _fetch(message, fn, *args, **kwargs):
     with ui.spinner(message):
         return fn(*args, **kwargs)
-
 def _solve(
     client, prompter, *, level, category, track, set_index,
     problem_index, program_id, preset_solution, preset_blanks,
@@ -58,6 +66,11 @@ def _solve(
         return
     langs = ", ".join(l.label for l in editor.languages) or "no language choice"
     print(f"editor: {editor.kind} ({langs})")
+    rendered = getattr(editor, "solutions", {}) or {}
+    if rendered:
+        print(f"view solutions available: {', '.join(rendered)}")
+        if prompter.confirm("View solution first?"):
+            _print_solutions(prompter, rendered)
     path = preset_solution or prompter.text("Solution file path: ").strip()
     if not path:
         print("solve cancelled: no solution file")
@@ -111,7 +124,6 @@ def programming_flow(client, prompter, preset_solution=None, preset_blanks=None)
     if idx < 0:
         return
     set_index = sets[idx].index
-
     if level == 1 and sets[idx].status:
         if sets[idx].status == "completed":
             print("[COMPLETED] (summary view)")
@@ -123,7 +135,6 @@ def programming_flow(client, prompter, preset_solution=None, preset_blanks=None)
                    problem_index=0, program_id=None, preset_solution=preset_solution,
                    preset_blanks=preset_blanks)
         return
-
     items = _fetch('Loading problems...', problems.list_problems, client, level, category, track, set_index)
     labels = [f"[{p.program_id}] {p.title}" for p in items]
     idx = _pick(prompter, "Problem:", labels)

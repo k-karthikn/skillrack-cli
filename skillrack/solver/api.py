@@ -55,4 +55,41 @@ def save_solution(
     return result_text(partial_updates(xml_text))
 
 
-__all__ = ["open_editor", "run_solution", "save_solution", "toggle_custom"]
+def solutions_for(editor: Editor, lang: str | None = None) -> dict[str, str]:
+    """``editor.solutions`` filtered by a language hint (value/label/prefix)."""
+    if not lang:
+        return dict(editor.solutions)
+    value = lang
+    for option in editor.languages:
+        if (lang == option.value or lang.lower() == option.label.lower()
+                or option.label.lower().startswith(lang.lower())):
+            value = option.value
+            break
+    label = next((l.label for l in editor.languages if l.value == value), None)
+    wanted = (label or lang).split()[0].lower()  # labels: "C ( gcc 8.x)"; keys: "C"
+    return {k: v for k, v in editor.solutions.items() if k.lower() == wanted}
+
+
+def view_solution(
+    client: httpx.Client, level: int, category: int, track: int, set_index: int,
+    *, problem_index: int | None = None, program_id: int | None = None,
+    lang: str | None = None, captcha_answer: str | None = None,
+    captcha_prompt=None, captcha_out: str | None = None,
+    captcha_dir: str | None = None,
+) -> dict[str, str]:
+    """Open the editor (saves/runs nothing); return its View Solution code.
+
+    Empty dict when the page renders no solution for this problem/track.
+    Caution: viewing official solutions on unsolved problems may cost
+    points on the site -- use on solved problems or test accounts only.
+    """
+    editor = open_editor(
+        client, level, category, track, set_index,
+        problem_index=problem_index, program_id=program_id,
+        captcha_answer=captcha_answer, captcha_prompt=captcha_prompt,
+        captcha_out=captcha_out, captcha_dir=captcha_dir)
+    return solutions_for(editor, lang)
+
+
+__all__ = ["open_editor", "run_solution", "save_solution", "solutions_for",
+           "toggle_custom", "view_solution"]

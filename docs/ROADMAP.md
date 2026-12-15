@@ -24,7 +24,7 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
   Check Pending buttons never posted.
 - [ ] Further free-code real runs as desired (needs per-run approval).
 - [x] **Tutor solving** for Level 1 — live-verified real runs on 1626/1627/1628 (chapter advanced to 1629).
-- [x] **Editor View Solution extraction** (`problems solution [--lang]`) — per-language solutions from `#solndiv`, live-verified on 7870.
+- [x] **Editor View Solution extraction** (`problems solution [--lang]`, lib `site.solution()`/`solver.view_solution()`, interactive "view first" step) — per-language solutions from `#solndiv`, live-verified on 7870.
 - [x] **Solution-harvest helpers**: `problems units` (completed-chapter unit
   solutions) + `problems editor` (read-only editor info) — live-verified.
 - [x] **Profile output cleanup**: `profile show` prints parsed fields only

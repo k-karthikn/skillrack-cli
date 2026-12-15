@@ -328,10 +328,13 @@ final_button_id=...)`, `site.show_submitted`).
 `problems units --category C --track T --set CH` prints every unit's
 solution code for a *completed* Level 1 chapter (summary selector walk);
 `problems editor …` opens an editor read-only and prints
-kind/languages/initial_code/blanks (saves/runs nothing). ⚠️
+kind/languages/initial_code/blanks (saves/runs nothing). The same read is
+available in the library as `site.solution(...)` / `solver.view_solution(...)`
+(`dict[language, code]`, `{}` when none rendered), and interactive solve
+offers a "View solution first?" step after opening the editor. ⚠️
 `problems solution` must NEVER be used on unsolved problems (site
-solutions may cost points) — solved-inspected answers come only from
-completed summary pages via `problems units`.
+solutions may cost points; waived only on test accounts) — solved-inspected
+answers come only from completed summary pages via `problems units`.
 
 ## Evidence / traces
 

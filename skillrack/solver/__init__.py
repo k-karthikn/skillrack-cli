@@ -9,7 +9,14 @@ A successful real Run marks the problem solved -- callers must have
 explicit approval before invoking a non-custom run.
 """
 
-from .api import open_editor, run_solution, save_solution, toggle_custom
+from .api import (
+    open_editor,
+    run_solution,
+    save_solution,
+    solutions_for,
+    toggle_custom,
+    view_solution,
+)
 from .captcha import parse_expression, solve_captcha_png
 from .captcha_store import CaptchaChallenge, save_captcha_image
 from .editor import parse_editor
@@ -35,5 +42,7 @@ __all__ = [
     "save_captcha_image",
     "save_solution",
     "solve_captcha_png",
+    "solutions_for",
     "toggle_custom",
+    "view_solution",
 ]

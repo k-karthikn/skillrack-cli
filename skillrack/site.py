@@ -25,7 +25,6 @@ class Skillrack:
         self.watch_enabled = watch
         self.watch_dir = watch_dir
         self._account: session.Account | None = None
-
     def ensure(self) -> session.Account | None:
         if self._account is None:
             username = credentials.saved_username()
@@ -129,22 +128,23 @@ class Skillrack:
                      set_index=set_index, problem_index=problem_index,
                      program_id=program_id, editor=True)
         return editor
-
     def solve_problem(self, level: int, category: int, track: int, set_index: int, *, problem_index=None, program_id=None, code=None, blanks=None, custom=None, captcha_answer=None, captcha_prompt=None, captcha_out=None, captcha_dir=None, watcher=None):
         """Open + run (marks solved). ``CaptchaRequired`` carries the PNG path."""
         final = None
         if watcher is not None:
             try: final = self.problem_button(level, category, track, set_index, problem_index=problem_index, program_id=program_id)
             except Exception: pass  # mirror() re-resolves pre-run (and warns)
-        self.mirror(watcher, level, category, track, set_index,
-                    problem_index=problem_index, program_id=program_id,
-                    final_button_id=final)
+        self.mirror(watcher, level, category, track, set_index, problem_index=problem_index, program_id=program_id, final_button_id=final)
         editor = solver.open_editor(
             self.client, level, category, track, set_index,
             problem_index=problem_index, program_id=program_id,
-            captcha_answer=captcha_answer, captcha_prompt=captcha_prompt,
-            captcha_out=captcha_out, captcha_dir=captcha_dir)
+            captcha_answer=captcha_answer, captcha_prompt=captcha_prompt, captcha_out=captcha_out, captcha_dir=captcha_dir)
         result = solver.run_solution(self.client, editor, code=code, blanks=blanks, custom=custom)
         self.show_submitted(watcher, code=code, blanks=blanks)
         self.save()
         return result
+
+    def solution(self, level: int, category: int, track: int, set_index: int, *, problem_index=None, program_id=None, lang=None, captcha_answer=None, captcha_prompt=None, captcha_out=None, captcha_dir=None, watcher=None) -> dict[str, str]:
+        """View Solution code by language (opens editor; saves/runs nothing)."""
+        from .site_solution import fetch_solution  # noqa: PLC0415
+        return fetch_solution(self, watcher, level, category, track, set_index, problem_index=problem_index, program_id=program_id, lang=lang, captcha_answer=captcha_answer, captcha_prompt=captcha_prompt, captcha_out=captcha_out, captcha_dir=captcha_dir)
