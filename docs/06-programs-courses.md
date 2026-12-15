@@ -1,6 +1,6 @@
 # 6. Programs / courses (full crawl)
 
-**Status:** mapped (read-only probes). Verified 2026-12-13 (Linux, Playwright CLI v0.1.1, Chromium persistent profile `~/.cache/ms-playwright/daemon/*/ud-skillrack-chromium`, session `skillrack`, authenticated as **KARTHIKEYAN K (113224041083@vec)**).
+**Status:** mapped (read-only probes). Verified 2026-12-13 (Linux, Playwright CLI v0.1.1, Chromium persistent profile `~/.cache/ms-playwright/daemon/*/ud-skillrack-chromium`, session `skillrack`, authenticated as **TEST USER (123456789012@vec)**).
 
 Scope: home/profile stats links into programs area, level → category → track → set → problem list paging (codes/tracks path), solved lists (`viewsolved.xhtml`), tutorials/courses (`CODETUTOR`), LACS (`webinarcodetrack.xhtml`, `dailywebinar.xhtml`, `codeprogramsingle.xhtml?type=WEBINAR`), LAB (`labcodeprograms.xhtml?type=LAB`). **No contests live flows** (see `docs/04-contests-tests.md`). No solutions executed, no test started/scheduled, no “Check & Claim” certificate clicked, no “Check Pending Programs” clicked in this doc (note below).
 

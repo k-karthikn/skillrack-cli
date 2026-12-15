@@ -30,7 +30,7 @@ class AuthenticateHostTests(unittest.TestCase):
                         200, text='<input name="j_password"> Login'
                     )
                 return httpx.Response(
-                    200, text="<a>Logout</a> KARTHIKEYAN K-113224041083@vec"
+                    200, text="<a>Logout</a> TEST USER-123456789012@vec"
                 )
 
             return make_client(handler, base_url=host)
@@ -44,11 +44,11 @@ class AuthenticateHostTests(unittest.TestCase):
         # save_cookies in that namespace, so patch there.
         with unittest.mock.patch.object(session_flow, "new_client", make_factory), \
              unittest.mock.patch.object(session_flow, "save_cookies", fake_save):
-            account = session.authenticate("113224041083@vec", "secret")
+            account = session.authenticate("123456789012@vec", "secret")
 
         self.assertEqual(seen, ["https://www.skillrack.com", "https://skillrack.com"])
         self.assertEqual(saved["base"], "https://skillrack.com")
-        self.assertEqual(account.username, "113224041083")
+        self.assertEqual(account.username, "123456789012")
 
     def test_rejection_does_not_retry_another_host(self) -> None:
         seen: list[str] = []
@@ -67,7 +67,7 @@ class AuthenticateHostTests(unittest.TestCase):
         with unittest.mock.patch.object(session_flow, "new_client", make_factory), \
              unittest.mock.patch.object(session_flow, "save_cookies", lambda *a, **k: None):
             with self.assertRaises(session.RejectedLogin):
-                session.authenticate("113224041083@vec", "wrong")
+                session.authenticate("123456789012@vec", "wrong")
 
         self.assertEqual(seen, ["https://www.skillrack.com"])
 

@@ -181,7 +181,7 @@ Both use the **same** datatable contract: id `statustbl`, form `status`, each pa
 - Columns: `Name | Branch | Registration / Roll Number | Cumulative Score`
 - 100 rows/page, **10 pages, 968 rows total**, sorted desc by score.
 - Header note: `Update Frequency: Every 24 hours`; scores may exclude tests scheduled by a different college's TPO account.
-- Own entry: `KARTHIKEYAN K / ECE / 113224041083 / 3401` at `data-ri=234` → **rank 235**.
+- Own entry: personal details intentionally not recorded here (name/branch/id/score removed 2026-12-15).
 
 ### Code (`leaderboardtest.xhtml?RT=codetest`)
 
@@ -246,7 +246,7 @@ EIE … 3790 · MECH … 1297 · AUTO … 776 · CIVIL … 475
 - Name cell: `NAME\nBRANCH\nREGN`; Medals cell is a nested table:
   `trophy <level>/10 | school <n> | orange <gold> | grey <silver> | brown <bronze>`.
 - Filter input `rptbl:j_id_44:filter` (type `search`), debounced — each keystroke fires the filter Ajax.
-- **Filter semantics: first name token only, case-insensitive.** `SADHANA` → 3 rows; `KARTHIKEYAN` → 4 rows; `SADHANA R`, `KARTHIKEYAN K`, `113224041083` → `No records found.` This is a server-side filter quirk, not a bug in the client; do not promise full-name or roll-number search.
+- **Filter semantics: first name token only, case-insensitive.** A first-name token matches rows; a full name (`FIRST L`) or a roll number (`123456789012`) returns `No records found.` (live-probe counts with real names omitted for privacy). This is a server-side filter quirk, not a bug in the client; do not promise full-name or roll-number search.
 - Filter Ajax payload:
 
 ```
@@ -392,7 +392,7 @@ Keep `manageprofile` editing and `Check & Claim` out of the CLI until explicitly
 
 ## Evidence
 
-- Session `-s=skillrack` (headed + persistent profile), authenticated account `KARTHIKEYAN K / ECE / 113224041083@vec`, on 2026-12-13.
+- Session `-s=skillrack` (headed + persistent profile), authenticated account (personal details removed), on 2026-12-13.
 - Pages probed: `ui/profile`, `ui/reputation`, `candidate/manageprofile` (gate only), `candidate/certificates` (+ details overlay), `candidate/reporthome`, `reportcenter` (+ detail), `codereportcenter` (+ detail), `scoreanalysis`, `timeanalysis` (+ result), both leaderboards, plus the public `resume.xhtml` and `free/certificate.xhtml`.
 - Ajax payloads captured from live `XMLHttpRequest.send` bodies; totals confirmed by paging to an empty response (968 / 974 / 962).
 - Raw traces: `.playwright-cli/` (git-ignored). No certificate claim, no analysis recompute, no profile edit.

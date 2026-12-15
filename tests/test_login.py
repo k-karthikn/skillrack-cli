@@ -20,7 +20,7 @@ class LoginTests(unittest.TestCase):
                 return httpx.Response(200, text='<form action="j_security_check"></form>')
             if request.url.path == session.LOGIN_PATH:
                 body = request.read().decode()
-                assert "j_username=113224041083" in body
+                assert "j_username=123456789012" in body
                 assert "j_password=" in body
                 return httpx.Response(
                     302,
@@ -30,10 +30,10 @@ class LoginTests(unittest.TestCase):
                     },
                 )
             return httpx.Response(
-                200, text="<a>Logout</a> KARTHIKEYAN K-113224041083@vec"
+                200, text="<a>Logout</a> TEST USER-123456789012@vec"
             )
 
-        session.login(make_client(handler), "113224041083", "secret")
+        session.login(make_client(handler), "123456789012", "secret")
         self.assertEqual(seen[:2], [session.LOGIN_PAGE_PATH, session.LOGIN_PATH])
 
     def test_invalid_credentials_raise(self) -> None:
@@ -43,7 +43,7 @@ class LoginTests(unittest.TestCase):
             )
 
         with self.assertRaises(session.AuthError):
-            session.login(make_client(handler), "113224041083", "wrong")
+            session.login(make_client(handler), "123456789012", "wrong")
 
     def test_missing_fields_rejected(self) -> None:
         with self.assertRaises(session.AuthError):
@@ -61,13 +61,13 @@ class LoginTests(unittest.TestCase):
         self.assertFalse(session.is_authenticated(gated))
 
     def test_identify_parses_header(self) -> None:
-        text = "<div>KARTHIKEYAN K-113224041083@vec</div><a>Logout</a>"
+        text = "<div>TEST USER-123456789012@vec</div><a>Logout</a>"
         client = make_client(lambda r: httpx.Response(200, text=text))
         account = session.identify(client)
         assert account is not None
-        self.assertEqual(account.username, "113224041083")
-        self.assertEqual(account.name, "KARTHIKEYAN K")
-        self.assertEqual(account.login_id, "113224041083@vec")
+        self.assertEqual(account.username, "123456789012")
+        self.assertEqual(account.name, "TEST USER")
+        self.assertEqual(account.login_id, "123456789012@vec")
 
 
 if __name__ == "__main__":

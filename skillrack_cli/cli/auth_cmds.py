@@ -23,13 +23,13 @@ def cmd_login(args: argparse.Namespace) -> int:
         credentials.forget_username()
         username = None
     if not username:
-        username = input("SkillRack login id (e.g. 113224041083@vec): ").strip()
+        username = input("SkillRack login id (e.g. 123456789012@vec): ").strip()
     if not username:
         return fail("a login id is required", 2)
     if "@" not in username:
         print(
             "note: login ids usually include the college suffix, "
-            "e.g. 113224041083@vec",
+            "e.g. 123456789012@vec",
             file=sys.stderr,
         )
 
@@ -58,7 +58,7 @@ def cmd_login(args: argparse.Namespace) -> int:
     except session.RejectedLogin as exc:
         message = str(exc)
         if "@" not in username:
-            message += " (this id has no college suffix -- try 113224041083@vec)"
+            message += " (this id has no college suffix -- try 123456789012@vec)"
         fail(message)
         if args.debug:
             for line in debug:

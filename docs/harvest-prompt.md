@@ -1,11 +1,11 @@
 Read first:
-- /home/karthi/Projects/skillrack-solutions/docs/README.md,
+- ~/Projects/skillrack-solutions/docs/README.md,
   ANSWER-FORMATS.md, answer-format-examples.md, answer-formats.json
-- /home/karthi/Projects/skillrack-cli/AGENTS.md + docs/HANDOFF.md
+- ~/Projects/skillrack-cli/AGENTS.md + docs/HANDOFF.md
   (rules/map only; don't dump everything into AGENTS.md)
 
 TASK: Harvest + write solutions for ALL Level 2 (CODETRACK) programs into
-/home/karthi/Projects/skillrack-solutions — statements/ and solutions/.
+~/Projects/skillrack-solutions — statements/ and solutions/.
 Coordinates: `problems crawl --level 2` (cached 15 min) gives every
 category/track/set/problem; browse with
 `problems list --level 2 --category C --track T --set S` (all pages).

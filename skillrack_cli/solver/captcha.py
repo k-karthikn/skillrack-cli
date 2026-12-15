@@ -32,7 +32,7 @@ _CLEAN_VARIANTS = frozenset({"captcha.png", "big.png", "big_bw.png"})
 def _normalize_ocr_text(text: str) -> str:
     text = text.translate(_NORMALIZE).replace("×", "x")
     # Collapse spaced digits only on expression-like lines, never on the
-    # user-id noise line (else "113224041083\n55+1=" becomes 11322404108355+1).
+    # user-id noise line (else "123456789012\n55+1=" becomes 12345678901255+1).
     lines = []
     for line in text.splitlines():
         if "=" in line or re.search(r"\d\s*[+\-*xX/]\s*\d", line):

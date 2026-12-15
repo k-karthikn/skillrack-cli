@@ -109,7 +109,7 @@ def store_password(username: str, password: str) -> str:
 
 
 def _key_variants(user: str) -> list[str]:
-    """The same account may be stored as ``113224041083`` or ``113224041083@vec``."""
+    """The same account may be stored as ``123456789012`` or ``123456789012@vec``."""
     variants = [user]
     bare = user.split("@", 1)[0].strip()
     if bare and bare != user:

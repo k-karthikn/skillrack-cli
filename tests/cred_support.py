@@ -70,7 +70,7 @@ def _login_args():
     import argparse
 
     return argparse.Namespace(
-        user="113224041083@vec", password_stdin=True,
+        user="123456789012@vec", password_stdin=True,
         no_confirm=False, debug=False,
     )
 

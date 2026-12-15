@@ -7,13 +7,13 @@ abbreviated to first/last rows and counts.
 
 ```sh
 uv run skillrack-cli login   # prompts for password if no --user given
-uv run skillrack-cli login --user 113224041083@vec --debug
+uv run skillrack-cli login --user 123456789012@vec --debug
 ```
 
 Expected (`--debug`): prompts `SkillRack password:` + `Repeat password:`, then
 
 ```
-logged in as KARTHIKEYAN K (113224041083@vec)
+logged in as TEST USER (123456789012@vec)
 session cached in ~/.config/skillrack/cookies.json (host: https://www.skillrack.com)
 password stored in Keyring (SecretService)
 ```

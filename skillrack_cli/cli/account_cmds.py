@@ -40,7 +40,7 @@ def cmd_profile_show(args: argparse.Namespace) -> int:
         if not args.ask_password:
             return fail("not logged in -- run 'login' first")
         username = credentials.saved_username() or input(
-            "SkillRack login id (e.g. 113224041083@vec): "
+            "SkillRack login id (e.g. 123456789012@vec): "
         ).strip()
         if not username:
             return fail("a login id is required", 2)

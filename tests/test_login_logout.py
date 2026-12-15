@@ -17,15 +17,15 @@ class LogoutIdentityTests(CredentialStoreBase):
 
     def test_forget_username_removes_identity(self) -> None:
         self.keyring_unavailable()
-        credentials.store_password("113224041083@vec", "hunter2")
-        self.assertEqual(credentials.saved_username(), "113224041083@vec")
+        credentials.store_password("123456789012@vec", "hunter2")
+        self.assertEqual(credentials.saved_username(), "123456789012@vec")
         self.assertTrue(credentials.forget_username())
         self.assertIsNone(credentials.saved_username())
         self.assertFalse(credentials.forget_username())
 
     def test_logout_forgets_password_session_login_id_and_watch_profile(self) -> None:
         self.keyring_unavailable()
-        credentials.store_password("113224041083@vec", "hunter2")
+        credentials.store_password("123456789012@vec", "hunter2")
         profile = config_dir() / "watch-profile"
         (profile / "Default").mkdir(parents=True)
         (profile / "Default" / "Cookies").write_bytes(b"x")
@@ -69,9 +69,9 @@ class LogoutIdentityTests(CredentialStoreBase):
 
     def test_login_with_known_id_and_password_still_skips_id_prompt(self) -> None:
         self.keyring_unavailable()
-        credentials.store_password("113224041083@vec", "oldpw")
+        credentials.store_password("123456789012@vec", "oldpw")
         account = session.Account(
-            name="K", username="113224041083", login_id="113224041083@vec")
+            name="K", username="123456789012", login_id="123456789012@vec")
         args = argparse.Namespace(user=None, password_stdin=True,
                                   no_confirm=True, debug=False)
         out, err = io.StringIO(), io.StringIO()
@@ -86,7 +86,7 @@ class LogoutIdentityTests(CredentialStoreBase):
                 redirect_stdout(out), redirect_stderr(err):
             code = cli.cmd_login(args)
         self.assertEqual(code, 0, err.getvalue())
-        self.assertEqual(auth.call_args.args[0], "113224041083@vec")
+        self.assertEqual(auth.call_args.args[0], "123456789012@vec")
 
 
 if __name__ == "__main__":

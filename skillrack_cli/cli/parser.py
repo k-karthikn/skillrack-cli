@@ -23,7 +23,7 @@ def build_parser() -> argparse.ArgumentParser:
         "login", help="authenticate and store credentials in the OS keyring"
     )
     login.add_argument(
-        "--user", help="login id, e.g. 113224041083@vec (prompted if omitted)"
+        "--user", help="login id, e.g. 123456789012@vec (prompted if omitted)"
     )
     login.add_argument(
         "--password-stdin",

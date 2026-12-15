@@ -44,7 +44,7 @@ class ParseExpressionTests(unittest.TestCase):
         self.assertEqual(captcha.parse_expression("20/4="), 5)
 
     def test_last_match_wins_over_noise_line(self) -> None:
-        text = "113224041083@vec\n64+20="
+        text = "123456789012@vec\n64+20="
         self.assertEqual(captcha.parse_expression(text), 84)
 
     def test_normalizes_common_glyph_confusions(self) -> None:
@@ -54,8 +54,8 @@ class ParseExpressionTests(unittest.TestCase):
         self.assertEqual(captcha.parse_expression("1O+2="), 12)
 
     def test_strict_boundaries_avoid_false_match_in_id_line(self) -> None:
-        # Without digit boundaries this becomes 11322404108355+1 -> 8356.
-        self.assertIsNone(captcha.parse_expression("11322404108355+1="))
+        # Without digit boundaries this becomes 12345678901255+1 -> 8356.
+        self.assertIsNone(captcha.parse_expression("12345678901255+1="))
         # Missing operator must not be "repaired" by guesswork.
         self.assertIsNone(captcha.parse_expression("244 2="))
 

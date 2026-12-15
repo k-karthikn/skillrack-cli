@@ -132,8 +132,8 @@ Storage (cross-platform; details/checklist in [09-platforms.md](09-platforms.md)
 - `status` / `whoami` print the active backend (`cred store:` / `credential store:`).
 
 **Login id format.** The site header renders `NAME-<roll>@<college>` (here
-`KARTHIKEYAN K-113224041083@vec`), and that `roll@college` string is what the login form
-expects — `113224041083` alone is not the login id. `login` accepts it verbatim, warns when the
+`TEST USER-123456789012@vec`), and that `roll@college` string is what the login form
+expects — `123456789012` alone is not the login id. `login` accepts it verbatim, warns when the
 `@` is missing, and prints the canonical id from the page after authenticating. On success the
 secret is filed under **both** the typed id and the canonical `roll@college`, so later lookups
 work either way; `get_password` additionally falls back from `roll@college` to the bare roll.
@@ -171,12 +171,12 @@ values) so a failure can be reported without leaking a session.
 **Verified live 2026-12-13** (real account, `www` won, no fallback needed):
 
 ```
-logged in as KARTHIKEYAN K (113224041083@vec)
+logged in as TEST USER (123456789012@vec)
 session cached in ~/.config/skillrack/cookies.json (host: https://www.skillrack.com)
 password stored in Keyring (SecretService)
 ```
 
-followed by `status` → `config file: present`, `username: 113224041083@vec`, `password: stored`,
+followed by `status` → `config file: present`, `username: 123456789012@vec`, `password: stored`,
 `whoami` → authenticated, and `profile show` printing the unlocked editor. Note the earlier
 failure was **not** a bad password: the pre-bootstrap POST was accepted but the authenticated
 `JSESSIONID` never reached the next request.

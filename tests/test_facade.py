@@ -30,7 +30,7 @@ def _handler(request: httpx.Request) -> httpx.Response:
     path = request.url.path
     if request.method == "GET" and path == "/faces/ui/profile.xhtml":
         return httpx.Response(
-            200, text="<div>KARTHIKEYAN K-113224041083@vec</div><a>Logout</a>"
+            200, text="<div>TEST USER-123456789012@vec</div><a>Logout</a>"
         )
     if request.method == "GET" and "leaderboardtest" in path:
         return httpx.Response(200, text=BOARD_PAGE_HTML)
@@ -73,7 +73,7 @@ class FacadeTests(unittest.TestCase):
         site = Skillrack(make_client(_handler))
         account = site.ensure()
         assert account is not None
-        self.assertEqual(account.name, "KARTHIKEYAN K")
+        self.assertEqual(account.name, "TEST USER")
         self.assertIs(site.ensure(), account)
 
     def test_browse_solved_leaderboard(self) -> None:

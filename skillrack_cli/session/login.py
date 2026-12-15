@@ -123,7 +123,7 @@ def identify(client: httpx.Client) -> Account | None:
     """Read name + roll number from the authenticated page header.
 
     The header renders ``NAME-<roll>@<college>`` (e.g.
-    ``KARTHIKEYAN K-113224041083@vec``), which is also the login id the
+    ``TEST USER-123456789012@vec``), which is also the login id the
     form expects.
     """
     try:

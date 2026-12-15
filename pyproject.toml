@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Drive skillrack.com from the terminal (auth, browsing, solver)"
 readme = "README.md"
 authors = [
-    { name = "k-karthikn", email = "karthikeyan02116k@gmail.com" }
+    { name = "skillrack-cli contributors" }
 ]
 requires-python = ">=3.11"
 dependencies = [

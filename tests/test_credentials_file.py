@@ -20,19 +20,19 @@ class FileFallbackTests(CredentialStoreBase):
     def test_no_keyring_uses_private_file(self) -> None:
         self.keyring_unavailable()
         self.assertTrue(credentials.available())
-        backend = credentials.store_password("113224041083@vec", "hunter2")
+        backend = credentials.store_password("123456789012@vec", "hunter2")
         self.assertIn("file", backend)
         path = credentials.file_path()
         self.assertTrue(path.exists())
-        self.assertEqual(credentials.saved_username(), "113224041083@vec")
+        self.assertEqual(credentials.saved_username(), "123456789012@vec")
         self.assertEqual(credentials.get_password(), "hunter2")
         if os.name != "nt":
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
 
     def test_file_variants_and_forget(self) -> None:
         self.keyring_unavailable()
-        credentials.store_password("113224041083", "secret")
-        credentials.remember_username("113224041083@vec")
+        credentials.store_password("123456789012", "secret")
+        credentials.remember_username("123456789012@vec")
         self.assertEqual(credentials.get_password(), "secret")
         self.assertTrue(credentials.forget_password())
         self.assertIsNone(credentials.get_password())
@@ -61,8 +61,8 @@ class FileFallbackTests(CredentialStoreBase):
     def test_login_without_keyring_stores_file_and_status_reports_it(self) -> None:
         self.keyring_unavailable()
         account = session.Account(
-            name="KARTHIKEYAN K", username="113224041083",
-            login_id="113224041083@vec",
+            name="TEST USER", username="123456789012",
+            login_id="123456789012@vec",
         )
         out, err = io.StringIO(), io.StringIO()
         with unittest.mock.patch.object(
@@ -86,7 +86,7 @@ def _login_args():
     import argparse
 
     return argparse.Namespace(
-        user="113224041083@vec", password_stdin=True,
+        user="123456789012@vec", password_stdin=True,
         no_confirm=False, debug=False,
     )
 
