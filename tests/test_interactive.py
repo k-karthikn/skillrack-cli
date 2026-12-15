@@ -5,9 +5,11 @@ from __future__ import annotations
 import io
 import unittest
 import unittest.mock
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 
-from skillrack_cli import cli, problems
+from pathlib import Path
+
+from skillrack_cli import cli, problems, solver
 from skillrack_cli.cli import interactive_problems
 
 
@@ -122,6 +124,24 @@ class BareInvocationTests(unittest.TestCase):
                 code = cli.main([])
         self.assertEqual(code, 0)
         self.assertIn("usage:", out.getvalue())
+
+
+class InteractiveCaptchaFallbackTests(unittest.TestCase):
+    def test_captcha_required_returns_to_menu_not_crash(self) -> None:
+        err = io.StringIO()
+        exc = solver.CaptchaRequired(
+            "raw image saved to /tmp/cap.png",
+            image_path=Path("/tmp/cap.png"), directory=Path("/tmp"),
+        )
+        with unittest.mock.patch.object(
+            interactive_problems.solver, "open_editor", side_effect=exc
+        ), redirect_stderr(err), redirect_stdout(io.StringIO()):
+            interactive_problems._solve(
+                object(), FakePrompter([]), level=2, category=0, track=0,
+                set_index=0, problem_index=None, program_id=9862,
+                preset_solution=None, preset_blanks=None,
+            )
+        self.assertIn("/tmp/cap.png", err.getvalue())
 
 
 if __name__ == "__main__":

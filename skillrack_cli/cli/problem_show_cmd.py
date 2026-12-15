@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 
 import httpx
 
 from .. import problems, session
+from ..solver.captcha_store import save_captcha_image, save_captcha_out
 from ..watch import watch_session
 from .watch_mirror_cmds import mirror_after
 from .context import fail, require_client
@@ -44,11 +44,19 @@ def _show_inner(args: argparse.Namespace) -> int:
     except (problems.ProblemsError, session.AuthError) as exc:
         return fail(str(exc))
     session.save_cookies(client)
-    if args.captcha_out:
+    saved = None
+    captcha_dir = getattr(args, "captcha_dir", None)
+    if args.captcha_out or captcha_dir:
         if detail.captcha_png is None:
             return fail("no captcha image on the detail page")
         try:
-            Path(args.captcha_out).write_bytes(detail.captcha_png)
+            if args.captcha_out:
+                saved = save_captcha_out(detail.captcha_png, args.captcha_out)
+            else:
+                saved = save_captcha_image(
+                    detail.captcha_png, directory=captcha_dir,
+                    program_id=detail.program_id,
+                )
         except OSError as exc:
             return fail(f"cannot write captcha image: {exc}")
     print(f"ProgramID: {detail.program_id}")
@@ -60,10 +68,10 @@ def _show_inner(args: argparse.Namespace) -> int:
     if detail.statement:
         print()
         print(detail.statement)
-    if args.captcha_out:
-        print(f"\ncaptcha image saved to {args.captcha_out}")
+    if saved is not None:
+        print(f"\ncaptcha image saved to {saved}")
     elif detail.captcha_present:
-        print("\ncaptcha: present (use --captcha-out to save the image)")
+        print("\ncaptcha: present (use --captcha-out/--captcha-dir to save the image)")
     else:
         print("\ncaptcha: none")
     return 0

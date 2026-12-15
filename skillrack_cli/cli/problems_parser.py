@@ -31,7 +31,7 @@ def add_problems_subparser(sub) -> None:
     problems_cmd = sub.add_parser(
         "problems",
         help="read-only problem browsing: levels -> categories -> tracks -> "
-        "sets -> list -> detail (solver entry not implemented yet)",
+        "sets -> list -> detail, solver entry (captcha -> editor -> Save/Run)",
     )
     problems_sub = problems_cmd.add_subparsers(
         dest="problems_command", required=True
@@ -80,7 +80,11 @@ def add_problems_subparser(sub) -> None:
     show_target.add_argument("--program-id", type=int, help="ProgramID, e.g. 9866")
     p_show.add_argument(
         "--captcha-out",
-        help="save the captcha PNG to this path (solver entry not implemented)",
+        help="save the captcha PNG to this exact path",
+    )
+    p_show.add_argument(
+        "--captcha-dir",
+        help="save the captcha PNG into this folder (default: captcha-shots)",
     )
     p_show.add_argument("--watch", action="store_true",
                         help="mirror in a headed browser (best-effort)")

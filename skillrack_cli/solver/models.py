@@ -9,6 +9,28 @@ class SolverError(RuntimeError):
     """Solver navigation/execution failed."""
 
 
+class CaptchaRequired(SolverError):
+    """Captcha OCR failed; the raw image was saved for a human answer.
+
+    The caller can show ``image_path`` / ``directory``, then retry with
+    ``captcha_answer=<answer>`` (or pass a ``captcha_prompt`` callback) --
+    the surrounding loop/process does not need to exit.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        image_path,
+        directory,
+        program_id: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.image_path = image_path
+        self.directory = directory
+        self.program_id = program_id
+
+
 # Re-exported for back-compat; canonical definition in skillrack_cli.partial.
 from ..partial import TERMINAL_MARKERS  # noqa: E402,F401
 
