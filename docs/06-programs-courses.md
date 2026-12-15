@@ -93,6 +93,25 @@ Observed behavior (KICKSTART SET001, 40 challenges):
 
 **Do not rely on** requesting `pctbl_rows=100` to get all rows in one call from the current context — probes after entering the list via the full drill-down returned partial/redirect-like Ajax fragments in that test sequence (see session notes). Use normal pagination (`rows=10`, increment `first` by 10) as the reliable path.
 
+### Solved programs are removed from the list (verified 2026-12-15)
+
+A set can declare *N* challenges yet render fewer cards: the server removes
+problems the account already solved. The paginator's `rowCount` is therefore
+the **unsolved** count, while the track/set header shows the **total**.
+
+Evidence (same session, read-only):
+
+| Track / set | Header count | Listed (paginator) | `viewsolved` count |
+|---|---|---|---|
+| Cognizant CTS 35 PROGRAMS | 35 | **1** (`6696`) | **34** |
+| KICKSTART SET001 | 40 | 35 | 5 |
+| KICKSTART SET002 / SET003 | 25 / 35 | 25 / 35 | *(no row = 0)* |
+| KICKSTART PLUS RECURSION - 001 | 5 | 4 | 1 |
+
+Arithmetic holds everywhere: `listed + solved = header`. The CTS case is
+34 solved + 1 unsolved (`6696`) = 35 — **not** 34 hidden/locked programs.
+`viewsolved` row counts also sum to the resume figure “Code Track 123”.
+
 ### Per-problem solved/attempted markers (verified)
 
 Audited every card in **KICKSTART SET001** (`Id-7866` through `Id-7904`, 40 cards across four pages). Each card had the same `ui-card ui-widget ui-widget-content ui-corner-all` class, its title/ID, the aggregate **“Solved By <n> Users”** count, and a **Solve** button (`pctbl:<row>:j_id_5w`). No per-user solved/attempted label, icon, `title`/`aria-label`, or card-class variation appeared. Therefore this list does **not** expose an account-specific solved/attempted marker in the observed set; “Solved By” is an aggregate count only. This is limited to the rendered problem-list cards and does not imply the server lacks per-user status elsewhere.
@@ -117,6 +136,14 @@ solcnt:j_id_3o=
 solcnt_SUBMIT=1
 jakarta.faces.ViewState=<latest>
 ```
+
+**Column semantics (verified 2026-12-15):** the card title is “View Solved
+Programs Count” and “Programs Count” is the **number solved in that
+track/set**, not pending and not total. The rows sum to the resume figure
+“Code Track 123” (browser-confirmed: `123 Programs Solved`). A problem that is
+solved disappears from the track's problem list (see the table above), so a
+set's listed cards = total − solved. `Cognizant CTS 35 PROGRAMS` read 34 on
+2026-12-15 (33 on 2026-12-13) with only `6696` still listed.
 
 Observed (2026-12-13):
 

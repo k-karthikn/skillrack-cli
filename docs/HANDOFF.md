@@ -1,7 +1,7 @@
 # HANDOFF — resume here in a fresh chat
 
 Read `AGENTS.md` (rules/map) first. This file = current state only.
-Updated: 2026-12-15 (cross-platform hardening on `feat/cross-platform`; merge waits for approval).
+Updated: 2026-12-15 (cross-platform merged at `55bd046`; CTS “missing 34” diagnosed as already-solved).
 
 ## Where we are
 
@@ -14,22 +14,23 @@ Updated: 2026-12-15 (cross-platform hardening on `feat/cross-platform`; merge wa
 | 5 | Profile/stats/leaderboards | mapped read-only; claim/analyse unexecuted | `05-profile-stats.md` |
 | 6 | Programs/courses + View Solved | mapped; tutorial runs done in browser | `06-programs-courses.md` |
 | 7 | Endpoint/action map | consolidated | `07-action-map.md` |
-| 9 | Cross-platform hardening | implemented + offline-tested on Linux; device checklist pending; **unmerged branch** | `09-platforms.md` |
+| 9 | Cross-platform hardening | merged `master` @ `55bd046`; real-device checklist pending | `09-platforms.md` |
 
 ## Immediate next action
 
-Cross-platform branch (`feat/cross-platform` in worktree
-`../skillrack-cli-xplat`) is implemented, tested, and documented; **wait for
-explicit user approval before merging**. Next after merge: real-device
-manual checklist in `docs/09-platforms.md` (Windows/Android/macOS);
-Daily Challenge when account qualifies (600 solved). Full uncapped crawl
-verified 2026-12-14 (exit 0, 518 problems / 58 sets, 0 dupes). Details in
-`02-problems.md`.
+CTS “34 missing problems” is **not a bug**: the account already solved 34 of
+the 35 CTS programs, and solved problems are removed from the list — only
+`6696` remains unsolved (`viewsolved` 34 + list 1 = title 35; same arithmetic
+verified on KICKSTART SET001/002/003 and Recursion). Details + table in
+`06-programs-courses.md` (“Solved programs are removed from the list”).
+Pending user decision: document-only, recover the 34 solved statements, or
+verify/submit `6696` (a real Run is state-changing → needs approval).
 
 ## Browser state (last known)
 
-Session `-s=skillrack` (headed, persistent) last used 2026-12-13 capturing
-PF Run/poll on the 9862 editor (custom passed in-browser), authenticated.
+Session `-s=skillrack` (headed, persistent) opened and authenticated
+2026-12-15; left parked on the CTS problem list (`codeprogram.xhtml`, Id-6696
+card). Verified `viewsolved` in-browser (`123 Programs Solved`, CTS 34).
 Do not assume still open. Protocol: `browser-protocol.md`. Idle timeout ≈82 min.
 
 ## Hard constraints
