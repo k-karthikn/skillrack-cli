@@ -19,7 +19,7 @@ cd ~/Projects/skillrack-cli
 # 1. Preview (read-only; reuses the `problems crawl` cache for 15 min)
 uv run python user_scripts/solve_easy_level2.py --plan
 
-# 2. Solve up to 6, with the headed browser replaying each drill-down
+# 2. Solve up to 6, watching the headed browser navigate to each editor
 uv run python user_scripts/solve_easy_level2.py --count 6
 
 # Other knobs
@@ -72,7 +72,19 @@ If no payload exists, the statement is printed and the script prompts for a
 path; a blank answer skips that problem. Captcha OCR failure saves the PNG and
 asks for the answer in the terminal (`skillrack_cli.cli.captcha_prompt`).
 
-The watch is a **post-hoc replay**: the httpx session does the real work, then
-the headed browser replays the drill-down so you can see where it went
-(`watch/`, screenshots in `watch-shots/`). Clicking in that browser does not
-drive the solve — it is a viewer.
+The watch browser runs its **own login session** (so it cannot disturb the
+httpx editor's ViewState) and navigates **live, before each run**: it drills
+down to the problem's editor and solves its own captcha by OCR, so you see the
+actual problem page while httpx does the solve. After the run it displays the
+submitted code/blanks in that editor and screenshots it (`watch-shots/`).
+Clicking in that browser does not drive the solve — evaluation still happens
+in the httpx session, with results printed in the terminal.
+
+Two quirks worth knowing:
+
+- The button id is resolved **before** the run. A passing run removes the
+  problem from the list, so resolving afterwards finds nothing — that was a
+  real bug here (browser opened, logged in, and never navigated).
+- If the browser's captcha OCR fails, it stays on the gate page and prints a
+  warning; the solve still proceeds. Mirror failures warn on stderr, they
+  never block a solve and never fail silently.

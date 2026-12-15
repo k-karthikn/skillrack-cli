@@ -37,7 +37,7 @@ class _FakePage:
         self.calls.append(("goto", url))
 
     def evaluate(self, script, arg=None) -> None:
-        self.calls.append(("evaluate", str(script)[:60], arg))
+        self.calls.append(("evaluate", str(script), arg))
 
     def wait_for_timeout(self, ms) -> None:
         self.calls.append(("wait", ms))
@@ -87,6 +87,7 @@ class WatchPlatformTests(unittest.TestCase):
             with watch_session(client, enabled=True) as watcher:
                 self.assertIsNone(watcher)
         self.assertIn("watch unavailable", err.getvalue())
+
 
 
 if __name__ == "__main__":

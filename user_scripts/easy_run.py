@@ -1,4 +1,4 @@
-"""One real solve: open (captcha) -> match payload/language -> Run -> mirror.
+"""One real solve: mirror live -> open (captcha) -> match payload -> Run.
 
 Split out of solve_easy_*.py to keep every file small. This mutates site state
 by design (a passing Run marks the problem solved); call it only from a script
@@ -7,6 +7,7 @@ the user asked to run.
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import httpx
@@ -35,6 +36,28 @@ ERRORS = (solver.SolverError, problems.ProblemsError, session.AuthError,
           httpx.HTTPError)
 
 
+def _mirror_live(site: Skillrack, watcher, row: dict, args, pid: int) -> None:
+    """Navigate the browser to this editor BEFORE the httpx run (live watch).
+
+    The button must be resolved now: a passing run removes the problem from
+    the list, so the old post-run lookup always failed (silently). The
+    browser uses its own login session, so this cannot disturb the httpx
+    editor's ViewState. Failures warn on stderr; the solve proceeds anyway.
+    """
+    if watcher is None:
+        return
+    try:
+        final = site.problem_button(
+            args.level, row["category"], row["track"], row["set_index"],
+            program_id=pid)
+    except ERRORS as exc:
+        print(f"watch: cannot resolve problem {pid} button: {exc}",
+              file=sys.stderr)
+        return
+    site.mirror(watcher, args.level, row["category"], row["track"],
+                row["set_index"], program_id=pid, final_button_id=final)
+
+
 def solve_one(site: Skillrack, watcher, row: dict, args) -> str:
     """Run one problem; returns "solved" | "failed" | "skipped"."""
     pid = row["program_id"]
@@ -48,6 +71,7 @@ def solve_one(site: Skillrack, watcher, row: dict, args) -> str:
             return "skipped"
         path = Path(raw.strip()).expanduser()
     code, blanks = payload_of(path)
+    _mirror_live(site, watcher, row, args, pid)
     try:
         editor = solver.open_editor(
             site.client, args.level, row["category"], row["track"],
@@ -83,8 +107,7 @@ def solve_one(site: Skillrack, watcher, row: dict, args) -> str:
     except ERRORS as exc:
         print(f"failed {pid}: {exc}")
         return "failed"
-    site.mirror(watcher, args.level, row["category"], row["track"],
-                row["set_index"], program_id=pid)
+    site.show_submitted(watcher, code=code, blanks=blanks)
     site.save()
     print((result.text or "(no result text)").strip()[:600])
     return "solved" if result.success else "failed"

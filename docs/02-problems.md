@@ -315,6 +315,15 @@ compose → refuse) for the batch solver; the CLI's `problems solve --code`
 still posts verbatim, so pass a payload that matches the printed
 `initial_code` from `problems editor`.
 
+**Watch mirrors must resolve the problem button before a solving run.**
+`solved` problems leave the list immediately, so resolving the button id
+after a passing run raises `ProblemsError` — the old post-run mirror
+swallowed that and the browser never navigated past login. Mirrors now
+resolve up front, navigate in the browser's own session (before the run),
+warn on stderr instead of failing silently, and display the submitted
+code/blanks in the mirror editor afterwards (`site.mirror(...,
+final_button_id=...)`, `site.show_submitted`).
+
 **Harvest helpers (for solution-writing assignments):**
 `problems units --category C --track T --set CH` prints every unit's
 solution code for a *completed* Level 1 chapter (summary selector walk);

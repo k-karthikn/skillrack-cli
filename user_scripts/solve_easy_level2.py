@@ -11,8 +11,8 @@ the submission language is resolved from the extension, and the text posted is
 composed against whatever the editor already holds -- marker insertion, skeleton
 merge, or whole-program replacement, refusing an unsafe clobber
 (easy_formats.py). Without a payload the statement is printed and a path
-prompted. The watch browser replays the drill-down after each run (details:
-user_scripts/README.md).
+prompted. The watch browser (own session) navigates to the editor live before
+each run and shows the submission after it (details: user_scripts/README.md).
 
     uv run python user_scripts/solve_easy_level2.py --plan
     uv run python user_scripts/solve_easy_level2.py --count 6

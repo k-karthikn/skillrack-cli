@@ -12,7 +12,7 @@ import httpx
 from .. import problems, session, solver
 from ..watch import watch_session
 from .captcha_prompt import prompt_for_captcha
-from .watch_mirror_cmds import mirror_after
+from .watch_mirror_cmds import _final_button, mirror_after
 from .context import fail, require_client
 
 
@@ -39,13 +39,28 @@ def _resolve_language(editor: solver.Editor, lang: str | None) -> str | None:
 def cmd_problems_solve(args: argparse.Namespace) -> int:
     with watch_session(require_client(), enabled=args.watch,
                        shot_dir=args.watch_dir) as watcher:
-        code = _solve_inner(args)
-        mirror_after(
-            watcher, level=args.level, category=args.category, track=args.track,
-            set_index=args.set_index, problem_index=args.problem,
-            program_id=args.program_id, editor=True,
-        )
-        return code
+        if watcher is not None:
+            # Live-mirror BEFORE the run: afterwards a solved problem has
+            # left the list and its button can no longer be found.
+            final = None
+            try:
+                client = require_client()
+                if client is not None:
+                    final = _final_button(
+                        client, level=args.level, category=args.category,
+                        track=args.track, set_index=args.set_index,
+                        problem_index=args.problem,
+                        program_id=args.program_id)
+            except Exception as exc:
+                print(f"watch: cannot resolve problem button: {exc}",
+                      file=sys.stderr)
+            if final:
+                mirror_after(
+                    watcher, level=args.level, category=args.category,
+                    track=args.track, set_index=args.set_index,
+                    problem_index=args.problem, program_id=args.program_id,
+                    editor=True, final_button_id=final)
+        return _solve_inner(args)
 
 
 def _solve_inner(args: argparse.Namespace) -> int:

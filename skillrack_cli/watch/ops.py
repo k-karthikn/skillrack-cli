@@ -73,6 +73,38 @@ class WatchOps:
 
         _fill(self)
 
+    def show_code(self, code: str) -> None:
+        """Display submitted source in the mirrors editor (Ace + textarea)."""
+        if self._page is None:
+            return
+        self._page.evaluate(
+            """(c) => {
+              const t = document.querySelector('textarea[name=txtCode]');
+              if (t) t.value = c;
+              if (window.ace) for (const id of ['ctracktxtCode', 'ctutortxtCode']) {
+                try { ace.edit(id).setValue(c, -1); } catch (e) {}
+              }
+            }""",
+            code,
+        )
+        self._page.wait_for_timeout(int(self.pause_s * 1000))
+        self.screenshot("submitted")
+
+    def show_blanks(self, values) -> None:
+        """Display submitted multifib answers in the mirror's blank inputs."""
+        if self._page is None:
+            return
+        self._page.evaluate(
+            """(vals) => {
+              const inputs = document.querySelectorAll(
+                '#multifibpanel input[type=text]');
+              vals.forEach((v, i) => { if (inputs[i]) inputs[i].value = v; });
+            }""",
+            list(values),
+        )
+        self._page.wait_for_timeout(int(self.pause_s * 1000))
+        self.screenshot("submitted")
+
     def mirror_to_gate(self, **kwargs) -> None:
         from .mirror import mirror_to_gate as _m  # noqa: PLC0415
 

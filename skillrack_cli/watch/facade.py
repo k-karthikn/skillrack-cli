@@ -115,6 +115,12 @@ class BrowserWatch:
     def fill_captcha(self) -> None:
         self._call("fill_captcha")
 
+    def show_code(self, code: str) -> None:
+        self._call("show_code", code)
+
+    def show_blanks(self, values) -> None:
+        self._call("show_blanks", list(values))
+
     def mirror_to_gate(self, **kwargs) -> None:
         from .mirror import mirror_to_gate as _m  # noqa: PLC0415
 

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import io
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -42,12 +44,25 @@ class SolveOneTests(unittest.TestCase):
             return SimpleNamespace(statement="statement")
 
         def mirror(*_a, **kwargs):
+            self.calls.setdefault("order", []).append("mirror")
             self.calls["mirror"] = kwargs
 
+        def problem_button(*_a, **kwargs):
+            if getattr(self, "button_error", None) is not None:
+                raise self.button_error
+            return f"btn-{kwargs['program_id']}"
+
+        def show_submitted(*_a, **kwargs):
+            self.calls.setdefault("order", []).append("show")
+            self.calls["shown"] = kwargs
+
         return SimpleNamespace(client=object(), problem=problem, mirror=mirror,
+                               problem_button=problem_button,
+                               show_submitted=show_submitted,
                                save=lambda: self.calls.setdefault("saved", True))
 
     def fake_run(self, _client, _editor, **kwargs):
+        self.calls.setdefault("order", []).append("run")
         self.calls.update(kwargs)
         return SimpleNamespace(success=True, text="PASS")
 
@@ -60,6 +75,9 @@ class SolveOneTests(unittest.TestCase):
         self.assertEqual(self.calls["code"], "print(1)\n")
         self.assertIsNone(self.calls["blanks"])
         self.assertEqual(self.calls["mirror"]["program_id"], 10)
+        self.assertEqual(self.calls["mirror"]["final_button_id"], "btn-10")
+        self.assertEqual(self.calls["order"], ["mirror", "run", "show"])
+        self.assertEqual(self.calls["shown"], {"code": "print(1)\n", "blanks": None})
         self.assertTrue(self.calls["saved"])
 
     def test_multifib_without_blanks_is_skipped(self) -> None:
@@ -67,7 +85,7 @@ class SolveOneTests(unittest.TestCase):
                           return_value=editor("multifib")):
             outcome = easy_run.solve_one(self.fake_site(), "watch", self.row, self.args)
         self.assertEqual(outcome, "skipped")
-        self.assertNotIn("mirror", self.calls)
+        self.assertNotIn("show", self.calls.get("order", []))  # nothing submitted
 
     def test_failed_run_reports_failed(self) -> None:
         with patch.object(easy_run.solver, "open_editor", return_value=editor()), \
@@ -100,7 +118,7 @@ class SolveOneTests(unittest.TestCase):
             outcome = easy_run.solve_one(self.fake_site(), "watch", self.row, self.args)
         self.assertEqual(outcome, "skipped")   # payload has no entry point
         ran.assert_not_called()
-        self.assertNotIn("mirror", self.calls)
+        self.assertNotIn("show", self.calls.get("order", []))  # mirror-led, no submit
 
     def test_whole_program_replaces_the_prefilled_editor(self) -> None:
         (self.dir / "10.py").write_text("def main():\n    print(1)\n\nmain()\n")
@@ -112,6 +130,17 @@ class SolveOneTests(unittest.TestCase):
             outcome = easy_run.solve_one(self.fake_site(), "watch", self.row, self.args)
         self.assertEqual(outcome, "solved")
         self.assertIn("def main():", self.calls["code"])   # payload, not the template
+
+    def test_watch_button_failure_still_solves_and_warns(self) -> None:
+        self.button_error = easy_run.problems.ProblemsError("not in list")
+        err = io.StringIO()
+        with patch.object(easy_run.solver, "open_editor", return_value=editor()), \
+                patch.object(easy_run.solver, "run_solution", side_effect=self.fake_run), \
+                redirect_stderr(err):
+            outcome = easy_run.solve_one(self.fake_site(), "watch", self.row, self.args)
+        self.assertEqual(outcome, "solved")          # watch must never block a solve
+        self.assertIn("watch:", err.getvalue())     # ...but never silently either
+        self.assertNotIn("mirror", self.calls.get("order", []))
 
 
 if __name__ == "__main__":
