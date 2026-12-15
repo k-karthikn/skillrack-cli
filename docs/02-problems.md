@@ -301,6 +301,20 @@ the snapshot poll on tutor editors (it view-expires there; browser
 Save/Run work without it, unlike CODETRACK free editors).
 Offline tests: `tests/test_solver_*.py` (87-test suite total).
 
+**Submission is a textarea replacement, so match the editor's contract.**
+`run_solution` posts `txtCode=<code>`, which *replaces* what the editor
+already held. The same payload can therefore pass or fail depending on the
+contract (`answer-format` C1–C6, recorded per program in the solutions repo's
+`docs/ANSWER-FORMATS.md`): an empty editor takes a whole program; a
+`// Your code below` marker needs the payload inserted at the marker; a
+function skeleton with `{ }` takes the body (or the whole function, which
+restates the signature); a pre-filled/boilerplate program needs a whole
+program. A bare body dropped over a pre-filled program compiles to nothing.
+`user_scripts/easy_formats.py` implements that decision (classify →
+compose → refuse) for the batch solver; the CLI's `problems solve --code`
+still posts verbatim, so pass a payload that matches the printed
+`initial_code` from `problems editor`.
+
 **Harvest helpers (for solution-writing assignments):**
 `problems units --category C --track T --set CH` prints every unit's
 solution code for a *completed* Level 1 chapter (summary selector walk);
