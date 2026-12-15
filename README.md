@@ -6,18 +6,26 @@ the client itself).
 
 ## Install
 
+Requires Python ≥3.11.
+
 ```sh
-uv sync
+uv sync                        # core: auth/browse/solve (manual captcha fallback)
+uv sync --extra ocr            # + Pillow for local captcha OCR (needs tesseract)
+uv sync --extra watch          # + Playwright for --watch headed mirror
+# or: uv sync --extra all
 uv run skillrack-cli --help
 ```
+
+Platform support matrix + manual device checklist: [`docs/09-platforms.md`](docs/09-platforms.md).
 
 ## Usage
 
 ```sh
 skillrack-cli                       # interactive menu (TTY only; --solution sol.py preset)
-skillrack-cli login                 # password -> OS keyring, cookies cached 0600
-skillrack-cli whoami                # verify the cached session
+skillrack-cli login                 # password -> OS keyring (or private 0600 file), cookies cached 0600
+skillrack-cli whoami                # verify the cached session + report credential store
 skillrack-cli profile show          # unlock the profile gate, print profile
+skillrack-cli status                # paths, credential backend, password/cookie presence
 
 skillrack-cli problems levels
 skillrack-cli problems categories --level 2
@@ -31,11 +39,24 @@ skillrack-cli problems crawl     --level 2 --out catalogue.json [--max-problems 
 skillrack-cli problems solve --level 2 --category 0 --track 1 --set 0 \
   --program-id 9862 --blanks "void,int N,N>0,N-1,N" \
   --custom-input "5" --custom-expected "1 2 3 4 5"     # safe custom test
+
+# Captcha OCR failure never crashes: raw PNG is saved and you're asked for the
+# answer (or it raises CaptchaRequired for library callers):
+#   --captcha-out captcha.png | --captcha-dir shots | SKILLRACK_CAPTCHA_DIR=shots
+#   --captcha 48 (provide answer directly; retry without restarting)
 ```
 
-Credentials live in the OS keyring (service `skillrack-cli`); the session
-cache is `~/.config/skillrack/cookies.json` (0600). Passwords never go
-through argv. `login --debug` prints a cookie-names-only trace on failure.
+Credentials live in the OS keyring (service `skillrack-cli`); when no
+keyring is usable (headless servers, Android Termux/proot, Windows without
+Credential Locker access) they fall back automatically to a private 0600
+`credentials.json` in the platform config dir (Linux
+`~/.config/skillrack`, macOS `~/Library/Application Support/skillrack`,
+Windows `%APPDATA%\skillrack`). Force with
+`SKILLRACK_CREDENTIAL_STORE=auto|keyring|file`; override reads with
+`SKILLRACK_PASSWORD` (never written). Passwords never go through argv.
+`login --debug` prints a cookie-names-only trace on failure. Session
+cookies are cached 0600 in the same config dir. `logout` clears both
+keyring and file entries.
 
 ## Tests
 

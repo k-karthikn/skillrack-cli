@@ -1,7 +1,7 @@
 # HANDOFF — resume here in a fresh chat
 
 Read `AGENTS.md` (rules/map) first. This file = current state only.
-Updated: 2026-12-13 (manual testing complete; Level 100 removed; docs reorganized).
+Updated: 2026-12-15 (cross-platform hardening on `feat/cross-platform`; merge waits for approval).
 
 ## Where we are
 
@@ -14,15 +14,17 @@ Updated: 2026-12-13 (manual testing complete; Level 100 removed; docs reorganize
 | 5 | Profile/stats/leaderboards | mapped read-only; claim/analyse unexecuted | `05-profile-stats.md` |
 | 6 | Programs/courses + View Solved | mapped; tutorial runs done in browser | `06-programs-courses.md` |
 | 7 | Endpoint/action map | consolidated | `07-action-map.md` |
+| 9 | Cross-platform hardening | implemented + offline-tested on Linux; device checklist pending; **unmerged branch** | `09-platforms.md` |
 
 ## Immediate next action
 
-See `ROADMAP.md` for the full list. Top items: profile-output cleanup is
-done; remaining = optional `--watch`, Daily Challenge when account
-qualifies. (Leaderboards/stats/View Solved/tutor solving all done.)
-Pagination/crawler/Level-1 browsing done and live-verified; **full uncapped
-crawl verified 2026-12-14 (exit 0, 518 problems / 58 sets, 0 dupes)**;
-free-code custom verified (CLI + browser, 7866). Details in `02-problems.md`.
+Cross-platform branch (`feat/cross-platform` in worktree
+`../skillrack-cli-xplat`) is implemented, tested, and documented; **wait for
+explicit user approval before merging**. Next after merge: real-device
+manual checklist in `docs/09-platforms.md` (Windows/Android/macOS);
+Daily Challenge when account qualifies (600 solved). Full uncapped crawl
+verified 2026-12-14 (exit 0, 518 problems / 58 sets, 0 dupes). Details in
+`02-problems.md`.
 
 ## Browser state (last known)
 
@@ -41,7 +43,9 @@ Do not assume still open. Protocol: `browser-protocol.md`. Idle timeout ≈82 mi
 
 ## Repo state
 
-Python ≥3.13, uv, `skillrack_cli:main`; 84 offline tests passing; every
-`.py` ≤150 lines. Grouped commits in `git log` (latest: docs reorganization).
+Python ≥3.11, uv, `skillrack_cli:main`; core deps httpx/inquirerpy/keyring/rich;
+optional extras `ocr` (Pillow) + `watch` (Playwright). 137 offline tests pass
+(core-only: 132 pass + 5 Pillow-dependent skipped); every `.py` ≤150 lines.
+Cross-platform work is on `feat/cross-platform` awaiting merge approval.
 User manual-test record: `manual_test.md` (untracked, user's file).
 Site model: `site-model.md`.

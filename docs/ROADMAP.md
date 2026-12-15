@@ -52,6 +52,14 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
   login session; mirroring *during* httpx ops corrupts ViewState — live
   finding), screenshots per step. Hardened: GET retry/backoff, EOF-safe
   prompts, watch failures never fail commands. (Merged to master.)
+- [x] **Cross-platform hardening** (`feat/cross-platform`, unmerged pending
+  approval): Python ≥3.11 + optional extras (`ocr`, `watch`); platform
+  config dirs; keyring-with-file-fallback credential store
+  (`SKILLRACK_CREDENTIAL_STORE`, `SKILLRACK_PASSWORD`); non-fatal captcha
+  fallback (save PNG, `--captcha-dir`, prompt, `CaptchaChallenge`/
+  `CaptchaRequired`, missing Pillow/tesseract degrades cleanly); Windows
+  stdio UTF-8 + replace retries; Windows/macOS browser discovery and
+  Android/Termux watch graceful no-op. See `docs/09-platforms.md`.
 
 ## Blocked / later
 

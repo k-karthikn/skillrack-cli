@@ -1,9 +1,9 @@
 # AGENTS.md — skillrack-cli (compact map; detail lives in docs/)
 
-CLI for skillrack.com (`skillrack_cli:main`, Python ≥3.13, uv). **Map first,
+CLI for skillrack.com (`skillrack_cli:main`, Python ≥3.11, uv). **Map first,
 code second:** explore live in a browser, record evidence in `docs/`, then
-implement. Engine (decided): **httpx core** + local captcha OCR; Playwright
-only for mapping/fallback.
+implement. Engine (decided): **httpx core** + local captcha OCR (optional
+extra); Playwright optional for mapping/watch fallback.
 
 ## Read order (token-saving for agents)
 
@@ -65,11 +65,11 @@ Done = reproducible from the doc alone, ~90–99% reliable.
 ```
 skillrack_cli/session/    forms, client (cookies), login, flow, profile
 skillrack_cli/problems/   models, parsers_*, nav, paging(+fetch), crawl, cache, learn, api
-skillrack_cli/solver/     captcha(+preprocess), editor(+parts), ajax*, payload, entry, api, run
+skillrack_cli/solver/     captcha(+preprocess), captcha_store/entry, editor(+parts), ajax*, payload, entry, api, run
 skillrack_cli/site.py     Skillrack library facade (automation API) + site_mirror.py
-skillrack_cli/watch.py    headed-browser mirror (watch_session; best-effort)
-skillrack_cli/cli/        context, *_cmds, parser(s), main, interactive*, ui, prompter
-skillrack_cli/            htmlutil.py, partial.py, config.py, credentials.py
+skillrack_cli/watch*.py   watch facade/mirror/worker/ops/browser discovery (best-effort)
+skillrack_cli/cli/        context, *_cmds, parser(s), main, interactive*, ui, prompter, captcha_prompt
+skillrack_cli/            htmlutil.py, partial.py, config.py, credentials*.py (keyring+file)
 tests/                    split by concern (+ support.py, fixtures_*.py)
 scripts/solve_captcha.py  tesseract helper (mirrors solver/captcha.py)
 ```
@@ -90,3 +90,4 @@ commit: `.auth/`, `.playwright-cli/`, `traces/`, `dumps/`, `logs/`.
 | Profile/stats/leaderboards | `docs/05-profile-stats.md` |
 | Programs/courses + View Solved | `docs/06-programs-courses.md` |
 | All routes/actions index | `docs/07-action-map.md` |
+| Platforms, credential/captcha fallback, device checklist | `docs/09-platforms.md` |

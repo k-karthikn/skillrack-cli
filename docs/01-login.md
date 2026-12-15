@@ -108,16 +108,28 @@ The login survives browser restarts only through the **persistent Chromium profi
 
 | Command | Does |
 |---|---|
-| `skillrack-cli login [--user ROLL]` | hidden password prompt → `POST /j_security_check` → verifies a protected page → stores the password in the **OS keyring** and the cookies in `~/.config/skillrack/cookies.json` (0600) |
+| `skillrack-cli login [--user ROLL]` | hidden password prompt → `POST /j_security_check` → verifies a protected page → stores the password in the **OS keyring** (or automatic private-file fallback) and cookies in the platform config dir (0600) |
 | `skillrack-cli login --password-stdin` | same, password piped on stdin (scripts). There is deliberately **no** `--password` flag |
-| `skillrack-cli whoami` | reuses cached cookies, auto re-logins from the keyring if they expired |
+| `skillrack-cli whoami` | reuses cached cookies, auto re-logins from the credential store if they expired; prints active credential backend |
 | `skillrack-cli profile show [--ask-password]` | clears the profile re-auth gate, then prints the unlocked page |
-| `skillrack-cli logout` | deletes the keyring entry **and** the cookie file |
-| `skillrack-cli status` | paths, keyring backend, whether a password/cookie cache exists |
+| `skillrack-cli logout` | deletes password entries from **both** keyring and file fallback **and** the cookie file |
+| `skillrack-cli status` | paths, active credential backend, whether a password/cookie cache exists |
 
-Storage: keyring service `skillrack-cli`, account = roll number. Only the roll number is written
-to disk (`config.json`, 0600); the password exists solely in Secret Service/KWallet.
-`SKILLRACK_CONFIG_DIR` overrides the config location (used by the tests).
+Storage (cross-platform; details/checklist in [09-platforms.md](09-platforms.md)):
+- Password: OS keyring (service `skillrack-cli`, account = roll number) when usable;
+  otherwise automatic fallback to private `$CONFIG_DIR/credentials.json` (atomic, 0600
+  on POSIX) — needed on Android Termux/proot, headless servers, keyring-less hosts.
+- Only the username is written to `config.json` (0600); cookies go to `cookies.json`
+  (0600) in the same config dir.
+- Config dir: Linux `$XDG_CONFIG_HOME/skillrack` or `~/.config/skillrack`; macOS
+  `~/Library/Application Support/skillrack`; Windows `%APPDATA%\skillrack`.
+  `SKILLRACK_CONFIG_DIR` overrides everything (used by tests).
+- Env controls: `SKILLRACK_CREDENTIAL_STORE=auto|keyring|file` (default auto),
+  `SKILLRACK_PASSWORD` (read-only override, never written to disk).
+- `login` no longer aborts when no keyring exists: it stores in the file fallback
+  and reports `password stored in file (...)`. If storing fails after auth
+  succeeded, cookies remain usable and the command reports the failure clearly.
+- `status` / `whoami` print the active backend (`cred store:` / `credential store:`).
 
 **Login id format.** The site header renders `NAME-<roll>@<college>` (here
 `KARTHIKEYAN K-113224041083@vec`), and that `roll@college` string is what the login form
@@ -168,6 +180,13 @@ followed by `status` → `config file: present`, `username: 113224041083@vec`, `
 `whoami` → authenticated, and `profile show` printing the unlocked editor. Note the earlier
 failure was **not** a bad password: the pre-bootstrap POST was accepted but the authenticated
 `JSESSIONID` never reached the next request.
+
+Cross-platform follow-up (2026-12-15): keyring-less hosts (e.g. Android
+Termux/proot) use the private `credentials.json` fallback; `login` prints
+`password stored in file (<path>, mode 0600)` and `status` shows
+`cred store:  file (<path>)`. Offline tests cover keyring, file fallback,
+`SKILLRACK_CREDENTIAL_STORE`, `SKILLRACK_PASSWORD`, dual-id lookup, and
+logout clearing both stores. See [09-platforms.md](09-platforms.md).
 
 `profile` with no subcommand runs `show` (same defaults, `--ask-password` / `--raw` still work).
 
