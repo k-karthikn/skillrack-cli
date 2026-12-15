@@ -23,8 +23,12 @@ the 35 CTS programs, and solved problems are removed from the list — only
 `6696` remains unsolved (`viewsolved` 34 + list 1 = title 35; same arithmetic
 verified on KICKSTART SET001/002/003 and Recursion). Details + table in
 `06-programs-courses.md` (“Solved programs are removed from the list”).
-Pending user decision: document-only, recover the 34 solved statements, or
-verify/submit `6696` (a real Run is state-changing → needs approval).
+**Decided 2026-12-15 (user): leave them.** Solved problems are not reopenable
+in this site's list flow (no per-program route by id; `viewsolved` is counts
+only; title click is a no-op; fabricated row buttons are ignored), so the 34
+stay documented-only — not part of the harvest. Harvest scope therefore closes
+at 514 L2–L6 programs + 379 L1 units (893 total). `6696` stays unsolved and is
+the only listed CTS card; submitting it would be a separate, approved task.
 
 ## Browser state (last known)
 
