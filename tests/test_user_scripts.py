@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "user_scripts"))
 
@@ -67,33 +68,64 @@ class PayloadTests(unittest.TestCase):
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
-    def test_free_code_file(self) -> None:
-        (self.dir / "10.c").write_text("int main(void){return 0;}\n")
-        self.assertEqual(easy.payload_for(10, self.dir),
-                         ("int main(void){return 0;}\n", None))
+    def test_python_payload(self) -> None:
+        (self.dir / "10.py").write_text("print(1)\n")
+        path = easy.payload_path(10, self.dir)
+        self.assertEqual(path.name, "10.py")
+        self.assertEqual(easy.payload_of(path), ("print(1)\n", None))
 
-    def test_blanks_preferred_over_code(self) -> None:
-        (self.dir / "10.c").write_text("ignored")
+    def test_blanks_win_over_source(self) -> None:
+        (self.dir / "10.py").write_text("ignored")
         (self.dir / "10.blanks").write_text(json.dumps(["a", "b"]))
-        self.assertEqual(easy.payload_for(10, self.dir), (None, ["a", "b"]))
+        path = easy.payload_path(10, self.dir)
+        self.assertEqual(path.suffix, ".blanks")
+        self.assertEqual(easy.payload_of(path), (None, ["a", "b"]))
+
+    def test_suffix_order(self) -> None:
+        for suffix in (".java", ".cpp", ".c", ".py"):
+            (self.dir / f"10{suffix}").write_text("x")
+        self.assertEqual(easy.payload_path(10, self.dir).suffix, ".py")
 
     def test_missing_is_none(self) -> None:
-        self.assertIsNone(easy.payload_for(99, self.dir))
+        self.assertIsNone(easy.payload_path(99, self.dir))
 
-    def test_explicit_paths(self) -> None:
-        code = self.dir / "x.c"
-        code.write_text("code")
-        blanks = self.dir / "x.blanks"
-        blanks.write_text(json.dumps(["1"]))
-        self.assertEqual(easy.read_payload(code), ("code", None))
-        self.assertEqual(easy.read_payload(blanks), (None, ["1"]))
+
+class LanguageTests(unittest.TestCase):
+
+    editor = SimpleNamespace(
+        selected_language="c",
+        languages=[
+            SimpleNamespace(value="c", label="C ( gcc 8.x)"),
+            SimpleNamespace(value="cpp23", label="CPP23 (23)"),
+            SimpleNamespace(value="py3", label="Python3 (3.12)"),
+            SimpleNamespace(value="java", label="Java ( 21.0)"),
+        ],
+    )
+
+    def value(self, suffix: str):
+        return easy.resolve_language(self.editor, Path(f"10{suffix}"))
+
+    def test_python(self) -> None:
+        self.assertEqual(self.value(".py"), "py3")
+
+    def test_c_does_not_match_cpp(self) -> None:
+        self.assertEqual(self.value(".c"), "c")
+
+    def test_cpp(self) -> None:
+        self.assertEqual(self.value(".cpp"), "cpp23")
+
+    def test_java(self) -> None:
+        self.assertEqual(self.value(".java"), "java")
+
+    def test_blanks_has_no_language(self) -> None:
+        self.assertIsNone(self.value(".blanks"))
 
 
 class ShowTests(unittest.TestCase):
 
-    def test_ready_column(self) -> None:
+    def test_payload_column(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            (Path(tmp) / "10.c").write_text("x")
+            (Path(tmp) / "10.py").write_text("x")
             rows = sorted(easy.walk(CATALOGUE["levels"][0]),
                           key=lambda r: r["solved_by"], reverse=True)
             out = io.StringIO()
@@ -101,8 +133,8 @@ class ShowTests(unittest.TestCase):
                 easy.show(rows, Path(tmp))
             text = out.getvalue()
             self.assertIn("10", text)
-            self.assertEqual(text.count("yes"), 1)
-            self.assertEqual(text.count("no"), 2)
+            self.assertEqual(text.count(" py "), 1)
+            self.assertEqual(text.count(" none "), 2)
 
 
 if __name__ == "__main__":

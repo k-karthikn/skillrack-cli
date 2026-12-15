@@ -32,16 +32,22 @@ uv run python user_scripts/solve_easy_level2.py --count 6
 ```
 
 Solutions are loaded by ProgramID from `--solutions-dir` (default
-`~/Projects/skillrack-solutions/solutions`):
+`~/Projects/skillrack-solutions/solutions`), extension-first:
 
 | File | Editor | Content |
 |---|---|---|
-| `<pid>.c` | free | whole program/function source |
 | `<pid>.blanks` | multifib | JSON array of strings, one per blank |
+| `<pid>.py` | free | Python source (most Level-2 problems) |
+| `<pid>.c` | free | C source |
+| `<pid>.cpp` | free | C++ source |
+| `<pid>.java` | free | Java source |
 
-If neither exists, the statement is printed and the script prompts for a path;
-a blank answer skips that problem. Captcha OCR failure saves the PNG and asks
-for the answer in the terminal (`skillrack_cli.cli.captcha_prompt`).
+The submission language is resolved from the extension against the editor's
+own `<select>` options (e.g. `.py` → "Python3 (3.12)"), so the site receives a
+value it knows. If no option matches, it warns and keeps the editor default.
+If no payload exists, the statement is printed and the script prompts for a
+path; a blank answer skips that problem. Captcha OCR failure saves the PNG and
+asks for the answer in the terminal (`skillrack_cli.cli.captcha_prompt`).
 
 The watch is a **post-hoc replay**: the httpx session does the real work, then
 the headed browser replays the drill-down so you can see where it went

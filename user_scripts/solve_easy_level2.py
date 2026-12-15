@@ -6,9 +6,10 @@ only unsolved problems, so candidates are all still owed.
 
 Safety: read-only until a confirmed Run. `--plan` lists candidates only; a
 passing Run marks the problem solved and cannot be undone. Payloads come from
---solutions-dir as <pid>.c (free) or <pid>.blanks (multifib JSON); without
-one the statement is printed and a path prompted. The watch browser replays
-the drill-down after each run (details: user_scripts/README.md).
+--solutions-dir as <pid>.blanks|.py|.c|.cpp|.java (see easy_catalogue.py);
+the submission language is resolved from the extension. Without a payload the
+statement is printed and a path prompted. The watch browser replays the
+drill-down after each run (details: user_scripts/README.md).
 
     uv run python user_scripts/solve_easy_level2.py --plan
     uv run python user_scripts/solve_easy_level2.py --count 6
@@ -27,56 +28,15 @@ if str(ROOT) not in sys.path:
 
 import httpx  # noqa: E402
 
-from skillrack_cli import Skillrack, problems, session, solver  # noqa: E402
-from skillrack_cli.cli.captcha_prompt import prompt_for_captcha  # noqa: E402
+from skillrack_cli import Skillrack, session  # noqa: E402
 
 try:  # run as a script (user_scripts/ on sys.path)
-    from easy_catalogue import (  # noqa: E402
-        DEFAULT_SOLUTIONS,
-        load_level,
-        payload_for,
-        read_payload,
-        show,
-        walk,
-    )
-except ImportError:  # imported as a module (user_scripts.easy_catalogue)
+    from easy_catalogue import DEFAULT_SOLUTIONS, load_level, show, walk  # noqa: E402
+    from easy_run import solve_one  # noqa: E402
+except ImportError:  # imported as a module
     from user_scripts.easy_catalogue import (  # noqa: E402
-        DEFAULT_SOLUTIONS,
-        load_level,
-        payload_for,
-        read_payload,
-        show,
-        walk,
-    )
-
-
-def solve_one(site: Skillrack, watcher, row: dict, args) -> str:
-    """Open -> (prompt for payload) -> real Run -> mirror. Returns a tally key."""
-    pid = row["program_id"]
-    found = payload_for(pid, args.solutions_dir)
-    if found is None:
-        detail = site.problem(args.level, row["category"], row["track"],
-                              row["set_index"], program_id=pid)
-        print(f"\n--- {pid}  {row['title']}\n{detail.statement.strip()[:1500]}\n")
-        raw = input(f"path to {pid}.c / {pid}.blanks (blank = skip): ").strip()
-        if not raw:
-            return "skipped"
-        found = read_payload(Path(raw).expanduser())
-    code, blanks = found
-    try:
-        result = site.solve_problem(
-            args.level, row["category"], row["track"], row["set_index"],
-            program_id=pid, code=code, blanks=blanks,
-            captcha_prompt=prompt_for_captcha, watcher=watcher)
-    except solver.CaptchaRequired as exc:
-        print(f"captcha needed (saved {exc.image_path}) -- skipping {pid}")
-        return "skipped"
-    except (solver.SolverError, problems.ProblemsError,
-            session.AuthError, httpx.HTTPError) as exc:
-        print(f"failed {pid}: {exc}")
-        return "failed"
-    print((result.text or "(no result text)").strip()[:600])
-    return "solved" if result.success else "failed"
+        DEFAULT_SOLUTIONS, load_level, show, walk)
+    from user_scripts.easy_run import solve_one  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:

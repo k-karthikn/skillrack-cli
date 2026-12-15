@@ -2,10 +2,18 @@
 
 Catalogue reads reuse `problems crawl`'s 15-min cache; nothing here mutates
 site state. Selection is "most solved by other users first", which tracks the
-gentle problems well. Solutions are keyed by ProgramID:
+gentle problems well.
 
-    <pid>.c        free editor  -> whole source
-    <pid>.blanks   multifib     -> JSON array of strings, one per blank
+Payloads are keyed by ProgramID in the solutions dir, extension-first:
+
+    <pid>.blanks   multifib  -> JSON array of strings, one per blank
+    <pid>.py       free      -> Python source (Level 2 is mostly Python)
+    <pid>.c        free      -> C source
+    <pid>.cpp      free      -> C++ source
+    <pid>.java     free      -> Java source
+
+For free editors the submission language is resolved from the extension
+against the editor's own language list, so the site gets a matching value.
 """
 
 from __future__ import annotations
@@ -19,6 +27,13 @@ from skillrack_cli.config import config_dir
 from skillrack_cli.problems.cache import CatalogueCache
 
 DEFAULT_SOLUTIONS = Path.home() / "Projects" / "skillrack-solutions" / "solutions"
+SUFFIXES = (".blanks", ".py", ".c", ".cpp", ".java")
+LANG_TOKENS = {
+    ".py": ("python", "py"),
+    ".c": ("c",),
+    ".cpp": ("cpp", "c++", "cpp23"),
+    ".java": ("java",),
+}
 
 
 def load_level(site: Skillrack, level: int, refresh: bool) -> dict:
@@ -62,26 +77,46 @@ def walk(level_row: dict):
                     }
 
 
-def payload_for(pid: int, directory: Path):
-    """(code, blanks) from the solutions dir, or None when neither file exists."""
-    blanks = directory / f"{pid}.blanks"
-    if blanks.exists():
-        return None, json.loads(blanks.read_text(encoding="utf-8"))
-    code = directory / f"{pid}.c"
-    if code.exists():
-        return code.read_text(encoding="utf-8"), None
+def payload_path(pid: int, directory: Path) -> Path | None:
+    """First existing `<pid>.<ext>` in SUFFIXES order, or None."""
+    for suffix in SUFFIXES:
+        candidate = directory / f"{pid}{suffix}"
+        if candidate.exists():
+            return candidate
     return None
 
 
-def read_payload(path: Path):
-    """(code, blanks) from an explicit .c or .blanks path."""
+def payload_of(path: Path):
+    """(code, blanks) for a payload path; blanks only for `.blanks`."""
     text = path.read_text(encoding="utf-8")
     return (None, json.loads(text)) if path.suffix == ".blanks" else (text, None)
 
 
+def _label_matches(label: str, token: str) -> bool:
+    """Token match that tolerates version suffixes ("Python3", "cpp23")."""
+    label = label.strip().lower()
+    if not label.startswith(token):
+        return False
+    rest = label[len(token):]
+    return not rest or not rest[0].isalpha()
+
+
+def resolve_language(editor, path: Path) -> str | None:
+    """Editor language value matching the payload extension, or None."""
+    tokens = LANG_TOKENS.get(path.suffix)
+    if not tokens:
+        return None
+    for token in tokens:
+        for language in editor.languages:
+            if _label_matches(language.label, token):
+                return language.value
+    return None
+
+
 def show(rows: list[dict], directory: Path) -> None:
-    print(f"{'#':>2}  {'pid':>6}  {'solved':>7}  ready  title")
+    print(f"{'#':>2}  {'pid':>6}  {'solved':>7}  payload  title")
     for number, row in enumerate(rows, 1):
-        ready = "yes" if payload_for(row["program_id"], directory) else "no"
+        path = payload_path(row["program_id"], directory)
+        ready = path.suffix.lstrip(".") if path else "none"
         print(f"{number:>2}  {row['program_id']:>6}  {row['solved_by']:>7}"
-              f"  {ready:>5}  {row['title'][:58]}")
+              f"  {ready:>7}  {row['title'][:56]}")

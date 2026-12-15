@@ -112,6 +112,12 @@ class Skillrack:
 
         mirror_after(self, watcher, **kwargs)
 
+    def mirror(self, watcher, level: int, category: int, track: int, set_index: int, *, problem_index=None, program_id=None) -> None:
+        """Replay the drill-down in the watch browser (after open/run only)."""
+        self._mirror(watcher, level=level, category=category, track=track,
+                     set_index=set_index, problem_index=problem_index,
+                     program_id=program_id, editor=True)
+
     def open_problem(self, level: int, category: int, track: int, set_index: int, *, problem_index=None, program_id=None, captcha_answer=None, captcha_prompt=None, captcha_out=None, captcha_dir=None, watcher=None):
         editor = solver.open_editor(
             self.client, level, category, track, set_index,
