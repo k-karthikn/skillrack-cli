@@ -17,6 +17,7 @@ traces/
 
 # local artifacts
 dumps/
+log/
 logs/
 lab/
 
