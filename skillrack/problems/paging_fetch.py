@@ -6,10 +6,9 @@ import re
 
 import httpx
 
-from ..partial import PartialResponseError, partial_updates, viewstate_of_partial
+from ..datatable import page_payload, post_page
 from ..session import find_form_with_field, form_view_state
 from .models import CODE_PROGRAM_PATH, Problem, ProblemsError
-from .nav import check_response
 from .parsers_lists import parse_problems
 
 PAGINATOR_RE = re.compile(r"rows:(\d+),rowCount:(\d+)")
@@ -40,25 +39,16 @@ def fetch_problem_page(
     client: httpx.Client, view_state: str, grid_id: str, first: int, rows: int
 ) -> tuple[list[Problem], str]:
     """One datagrid page via the verified paginator Ajax payload."""
-    data = {
-        "jakarta.faces.partial.ajax": "true",
-        "jakarta.faces.source": grid_id,
-        "jakarta.faces.partial.execute": grid_id,
-        "jakarta.faces.partial.render": grid_id,
-        f"{grid_id}_pagination": "true",
-        f"{grid_id}_skipChildren": "true",
-        f"{grid_id}_first": str(first),
-        f"{grid_id}_rows": str(rows),
-        "pcform_SUBMIT": "1",
-        "jakarta.faces.ViewState": view_state,
-    }
-    xml_text = check_response(
-        client.post(CODE_PROGRAM_PATH, data=data), f"problem page first={first}"
+    data = page_payload(
+        grid_id,
+        view_state=view_state,
+        form_marker="pcform_SUBMIT",
+        first=first,
+        rows=rows,
     )
-    try:
-        updates = partial_updates(xml_text)
-        new_view_state = viewstate_of_partial(xml_text, view_state)
-    except PartialResponseError as exc:
-        raise ProblemsError(str(exc)) from exc
-    fragment = updates.get(grid_id, "")
+    fragment, new_view_state = post_page(
+        client, CODE_PROGRAM_PATH, data,
+        table_id=grid_id, error=ProblemsError,
+        what=f"problem page first={first}",
+    )
     return parse_problems(fragment), new_view_state

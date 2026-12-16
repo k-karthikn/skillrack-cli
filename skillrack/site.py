@@ -15,7 +15,7 @@ from pathlib import Path
 
 import httpx
 
-from . import credentials, leaderboards, problems, session, stats
+from . import credentials, leaderboards, medals, problems, session, stats
 from .problems.learn_harvest import harvest_completed
 from .problems.solved import fetch_solved
 from .site_actions import ActionMethods
@@ -93,6 +93,9 @@ class Skillrack(ActionMethods):
 
     def leaderboard(self, board: str = "code", *, page: int | None = 0):
         return leaderboards.fetch_board(self.client, board, page=page)
+
+    def medals(self, **kwargs):
+        return medals.fetch_medals(self.client, **kwargs)
 
     def mcq_reports(self):
         return stats.fetch_mcq_list(self.client)

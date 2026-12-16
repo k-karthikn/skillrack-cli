@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import httpx
 
+from ..datatable import page_payload, post_page
 from ..httputil import check_response
-from ..partial import PartialResponseError, partial_updates, viewstate_of_partial
 from ..session import find_form_with_field, form_view_state
 from .format import BoardResult, LeaderEntry, format_board
 from .parse import note_from_html, parse_rows
@@ -17,6 +17,10 @@ BOARDS = {
     "code": "/faces/candidate/leaderboardtest.xhtml?RT=codetest",
     "mcq": "/faces/candidate/leaderboardmcq.xhtml?RT=CUMULATIVESCORE",
 }
+
+# JSF component ids (live-verified; docs/05).
+TABLE_ID = "statustbl"
+FORM_MARKER = "status_SUBMIT"
 
 MAX_BOARD_PAGES = 200
 
@@ -46,29 +50,20 @@ def _fetch_page(
         # Initial GET already renders page 0 (100 rows); slice if the
         # caller asked for a smaller page size.
         return parse_rows(first_html, 0)[:rows_per_page], view_state
-    data = {
-        "jakarta.faces.partial.ajax": "true",
-        "jakarta.faces.source": "statustbl",
-        "jakarta.faces.partial.execute": "statustbl",
-        "jakarta.faces.partial.render": "statustbl",
-        "statustbl": "statustbl",
-        "statustbl_pagination": "true",
-        "statustbl_skipChildren": "true",
-        "statustbl_encodeFeature": "true",
-        "statustbl_first": str(first),
-        "statustbl_rows": str(rows_per_page),
-        "status_SUBMIT": "1",
-        "jakarta.faces.ViewState": view_state,
-    }
-    xml_text = check_response(
-        client.post(url, data=data), "leaderboard page", LeaderboardError
+    data = page_payload(
+        TABLE_ID,
+        view_state=view_state,
+        form_marker=FORM_MARKER,
+        first=first,
+        rows=rows_per_page,
+        table_value=True,
+        encode_feature=True,
     )
-    try:
-        updates = partial_updates(xml_text)
-        new_vs = viewstate_of_partial(xml_text, view_state)
-    except PartialResponseError as exc:
-        raise LeaderboardError(str(exc)) from exc
-    return parse_rows(updates.get("statustbl", ""), first), new_vs
+    fragment, new_vs = post_page(
+        client, url, data,
+        table_id=TABLE_ID, error=LeaderboardError, what="leaderboard page",
+    )
+    return parse_rows(fragment, first), new_vs
 
 
 def _fetch_all_pages(

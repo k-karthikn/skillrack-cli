@@ -9,7 +9,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 from skillrack import cli, problems, solver
-from skillrack.cli import interactive_problems
+from skillrack.cli import interactive, interactive_problems
 from tests.support import FakePrompter
 
 LEVEL = problems.Level(label="Level 2", lev=2, href="/x")
@@ -75,7 +75,6 @@ class SetLabelTests(unittest.TestCase):
 
 class HomeLoopTests(unittest.TestCase):
     def test_pause_after_action_before_next_prompt(self) -> None:
-        from skillrack.cli import interactive
 
         prompter = FakePrompter(["Profile", "", "Exit"])
         out = io.StringIO()
@@ -123,6 +122,19 @@ class InteractiveCaptchaFallbackTests(unittest.TestCase):
                 preset_solution=None, preset_blanks=None,
             )
         self.assertIn("/tmp/cap.png", err.getvalue())
+
+
+class TeamMedalsDispatchTests(unittest.TestCase):
+    def test_home_loop_dispatches_team_medals(self) -> None:
+        prompter = FakePrompter(["Team Medals", "", "Exit"])
+        with unittest.mock.patch.object(
+            interactive, "_medals_menu", return_value=True
+        ) as menu, unittest.mock.patch.object(
+            interactive.session, "save_cookies"
+        ):
+            code = interactive.run_interactive(object(), prompter)
+        self.assertEqual(code, 0)
+        menu.assert_called_once()
 
 
 if __name__ == "__main__":

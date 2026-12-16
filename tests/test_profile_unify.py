@@ -10,7 +10,7 @@ from contextlib import redirect_stdout
 from types import SimpleNamespace
 
 from skillrack import session
-from skillrack.cli import account_cmds, interactive, ui
+from skillrack.cli import account_cmds, interactive_lists, ui
 
 
 class LoadProfileTests(unittest.TestCase):
@@ -106,7 +106,7 @@ class InteractiveProfileTests(unittest.TestCase):
         client = object()
         out = io.StringIO()
         with unittest.mock.patch.object(
-                interactive.credentials, "get_password", return_value="pw"), \
+                interactive_lists.credentials, "get_password", return_value="pw"), \
                 unittest.mock.patch.object(
                     session, "load_profile",
                     return_value=(SimpleNamespace(), SimpleNamespace())) as load, \
@@ -115,7 +115,7 @@ class InteractiveProfileTests(unittest.TestCase):
                     return_value="Name: TEST USER"), \
                 unittest.mock.patch.object(session, "save_cookies"), \
                 redirect_stdout(out):
-            shown = interactive._profile_menu(client, prompter=None)
+            shown = interactive_lists._profile_menu(client, prompter=None)
         self.assertTrue(shown)
         self.assertIn("Name: TEST USER", out.getvalue())
         load.assert_called_once_with(client, "pw")

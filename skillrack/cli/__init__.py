@@ -12,6 +12,7 @@ from .crawl_cmds import cmd_problems_crawl
 from .editor_cmds import cmd_problems_editor
 from .leaderboard_cmds import cmd_leaderboards
 from .main import main
+from .medals_cmds import cmd_medals
 from .parser import build_parser
 from .problem_show_cmd import cmd_problems_show
 from .problems_cmds import (
@@ -33,6 +34,7 @@ __all__ = [
     "cmd_leaderboards",
     "cmd_login",
     "cmd_logout",
+    "cmd_medals",
     "cmd_problems_categories",
     "cmd_problems_crawl",
     "cmd_problems_editor",

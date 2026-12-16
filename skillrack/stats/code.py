@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import httpx
 
+from ..datatable import page_payload, post_page
 from ..httputil import check_response
-from ..partial import PartialResponseError, partial_updates, viewstate_of_partial
 from ..session import find_form_with_field, form_view_state
 from .code_parse import (
     CODE_FORM_MARKER,
@@ -32,30 +32,20 @@ def _page_form(client: httpx.Client) -> tuple[str, str]:
 
 
 def _fetch_page(client: httpx.Client, view_state: str, first: int):
-    data = {
-        "jakarta.faces.partial.ajax": "true",
-        "jakarta.faces.source": CODE_TABLE,
-        "jakarta.faces.partial.execute": CODE_TABLE,
-        "jakarta.faces.partial.render": f"reportpanel {CODE_TABLE}",
-        "jakarta.faces.behavior.event": "page",
-        "jakarta.faces.partial.event": "page",
-        f"{CODE_TABLE}_pagination": "true",
-        f"{CODE_TABLE}_first": str(first),
-        f"{CODE_TABLE}_rows": str(CODE_PAGE_SIZE),
-        f"{CODE_TABLE}_skipChildren": "true",
-        f"{CODE_TABLE}_encodeFeature": "true",
-        CODE_FORM_MARKER: "1",
-        "jakarta.faces.ViewState": view_state,
-    }
-    xml_text = check_response(
-        client.post(CODE_PATH, data=data), "code reports page", StatsError
+    data = page_payload(
+        CODE_TABLE,
+        view_state=view_state,
+        form_marker=CODE_FORM_MARKER,
+        first=first,
+        rows=CODE_PAGE_SIZE,
+        render=f"reportpanel {CODE_TABLE}",
+        events=True,
+        encode_feature=True,
     )
-    try:
-        updates = partial_updates(xml_text)
-        new_vs = viewstate_of_partial(xml_text, view_state)
-    except PartialResponseError as exc:
-        raise StatsError(str(exc)) from exc
-    return updates.get(CODE_TABLE, ""), new_vs
+    return post_page(
+        client, CODE_PATH, data,
+        table_id=CODE_TABLE, error=StatsError, what="code reports page",
+    )
 
 
 def fetch_code_reports(client: httpx.Client) -> list[CodeReportRow]:

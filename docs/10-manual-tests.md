@@ -115,3 +115,19 @@ uv run skillrack-cli problems list --level 5 --category 0 --track 9 --set 0 | ta
 uv run skillrack-cli problems show --level 5 --category 0 --track 0 --set 0 --program-id 3448
 # → 3448 "Step Number [ZH]", captcha: present
 ```
+
+## 7. Team Medals (reputation, read-only)
+
+```sh
+uv run skillrack-cli medals                 # own + branch + team rankings
+uv run skillrack-cli medals --students      # + student table (962 rows, 50/page)
+uv run skillrack-cli medals --students --page 1 --rows 50
+uv run skillrack-cli medals --filter ARUN   # first-name substring, single page
+```
+
+Expected: summary lines `Your Medals: GOLD x | SILVER x | BRONZE x`,
+`Branch Medal Ranking:` (10 branches), `Teams Medal Ranking:` (17 teams);
+`--students` adds `Student Medals:` rows like
+`   1. NAME (BRANCH, REGN) — GOLD x | SILVER x | BRONZE x · lvl 0/10 · school n`;
+`--filter ARUN` prints matching students only (first-name substring, e.g. 9 rows for ARUN);
+`--rows` must be 50 (the server only honors 50 for this table).

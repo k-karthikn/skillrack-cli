@@ -281,6 +281,26 @@ A 962-row scan via this payload is clean: 19 full pages of 50 + 12 on the last p
 
 **Student search form** — `ssform` contains a hidden results table `ssform:ssresulttbl` (columns `Name | Branch | University Regn Number`) rendered with `visibility:hidden` and `No records found.`. No input/trigger for it was found on the page; treat as an unused widget until a trigger is observed.
 
+### Live-verified structure (2026-12-16 probe) + implementation
+
+- Initial GET: forms `repute`/`ssform`; datatable `rptbl` (tbody `rptbl_data`),
+  50 rows/page, 962 total (paginator `rows:50,rowCount:962`).
+- Section cards: "Your Medals" (own gold/silver/bronze), "Branch Medal
+  Ranking" (10 branch cards), "Teams Medal Ranking" (17 team cards, staff
+  shown as slash-separated names).
+- Student row cells: td0 = `NAME <br> BRANCH <br> REGN`;
+  td1 = nested table `0/10 | school | gold | silver | bronze` (absolute
+  `data-ri` indices in Ajax fragments).
+- Filter input id is JSF-generated: `rptbl:j_id_44:filter`
+  (discover via `id="rptbl:...:filter"`; constant fallback in code).
+- `rptbl_rows=50` is the only page size the server honors (5/10/25/100 →
+  empty update). Filtered scans ignore first/rows (server quirk; single
+  page). Combined filter+pagination is not possible.
+- Implemented (read-only): package `skillrack/medals/`
+  (`models`/`parse`/`fetch`), CLI `skillrack-cli medals
+  [--students] [--page N | --all] [--rows 50] [--filter TEXT]`,
+  library `Skillrack.medals(**kwargs)`.
+
 ## Certificates (`/faces/candidate/certificates.xhtml`)
 
 One form `status`. Three blocks:
