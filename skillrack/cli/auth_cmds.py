@@ -30,7 +30,7 @@ def _report_auth_failure(
     return 1
 
 
-def cmd_login(args: argparse.Namespace) -> int:
+def _resolve_username(args: argparse.Namespace) -> str | None:
     username = args.user or credentials.saved_username()
     if username and not args.user and credentials.get_password(username) is None:
         # Remembered id with no stored password behind it (e.g. an older
@@ -41,23 +41,52 @@ def cmd_login(args: argparse.Namespace) -> int:
     if not username:
         username = input("SkillRack login id (e.g. 123456789012@vec): ").strip()
     if not username:
-        return fail("a login id is required", 2)
+        return None
     if "@" not in username:
         print(
             "note: login ids usually include the college suffix, "
             "e.g. 123456789012@vec",
             file=sys.stderr,
         )
+    return username
 
+
+def _read_password(args: argparse.Namespace) -> str | None:
     if args.password_stdin:
-        password = sys.stdin.readline().rstrip("\n")
-    else:
-        password = getpass.getpass("SkillRack password: ")
-        if not args.no_confirm:
-            again = getpass.getpass("Repeat password: ")
-            if password != again:
-                return fail("passwords do not match")
+        return sys.stdin.readline().rstrip("\n")
+    password = getpass.getpass("SkillRack password: ")
+    if not args.no_confirm:
+        again = getpass.getpass("Repeat password: ")
+        if password != again:
+            fail("passwords do not match")
+            return None
+    return password
 
+
+def _authenticate(
+    args: argparse.Namespace, username: str, password: str
+) -> tuple[session.Account | None, int | None]:
+    debug: list[str] = []
+    try:
+        return session.authenticate(username, password, debug=debug), None
+    except session.RejectedLogin as exc:
+        message = str(exc)
+        if "@" not in username:
+            message += " (this id has no college suffix -- try 123456789012@vec)"
+        return None, _report_auth_failure(args, debug, message)
+    except session.AuthError as exc:
+        return None, _report_auth_failure(args, debug, str(exc))
+    except httpx.HTTPError as exc:
+        return None, fail(f"network error: {exc}")
+
+
+def cmd_login(args: argparse.Namespace) -> int:
+    username = _resolve_username(args)
+    if not username:
+        return fail("a login id is required", 2)
+    password = _read_password(args)
+    if password is None:
+        return 1
     if not password:
         return fail("an empty password is not allowed", 2)
 
@@ -68,18 +97,9 @@ def cmd_login(args: argparse.Namespace) -> int:
             "either -- check permissions on the config directory"
         )
 
-    debug: list[str] = []
-    try:
-        account = session.authenticate(username, password, debug=debug)
-    except session.RejectedLogin as exc:
-        message = str(exc)
-        if "@" not in username:
-            message += " (this id has no college suffix -- try 123456789012@vec)"
-        return _report_auth_failure(args, debug, message)
-    except session.AuthError as exc:
-        return _report_auth_failure(args, debug, str(exc))
-    except httpx.HTTPError as exc:
-        return fail(f"network error: {exc}")
+    account, error = _authenticate(args, username, password)
+    if error is not None:
+        return error
 
     who = account.name if account else username
     login_id = account.login_id if account and account.login_id else username

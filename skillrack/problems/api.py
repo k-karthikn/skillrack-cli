@@ -4,6 +4,12 @@ from __future__ import annotations
 
 import httpx
 
+from .learn import (
+    course_html,
+    lesson_detail,
+    open_chapter,
+    parse_chapters,
+)
 from .models import (
     CODE_PROGRAM_PATH,
     TRACKS_HOME_PATH,
@@ -34,7 +40,6 @@ def list_tracks(
     return parse_tracks(track_page_html(client, level, category_index))
 
 def _level1_chapters(client, category_index: int, track_index: int) -> bool:
-    from .learn import course_html, parse_chapters
     return bool(parse_chapters(course_html(client, category_index, track_index)))
 
 def list_sets(
@@ -42,8 +47,6 @@ def list_sets(
 ) -> list[ProgramSet]:
     if level == 1:
         # Tutorials: course tracks list chapters; practice tracks list sets.
-        from .learn import course_html, parse_chapters
-
         html = course_html(client, category_index, track_index)
         chapters = parse_chapters(html)
         if chapters:
@@ -69,8 +72,6 @@ def list_problems(
     if level == 1 and _level1_chapters(client, category_index, track_index):
         if page not in (None, 0):
             raise ProblemsError(f"page {page} out of range for a lesson")
-        from .learn import lesson_detail, open_chapter
-
         _chapter, lesson_html = open_chapter(
             client, category_index, track_index, set_index
         )
@@ -114,8 +115,6 @@ def get_problem_detail(
             raise ProblemsError("give exactly one of problem_index / program_id")
         if problem_index not in (None, 0):
             raise ProblemsError("Level 1 lessons are single-unit; use --problem 0")
-        from .learn import lesson_detail, open_chapter
-
         chapter, lesson_html = open_chapter(
             client, category_index, track_index, set_index
         )

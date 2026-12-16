@@ -7,9 +7,10 @@ from dataclasses import dataclass
 
 import httpx
 
-from ..htmlutil import first, iter_nodes, parse_html, text_of
-from ..partial import partial_updates, viewstate_of_partial
-from ..session import find_form_with_field, html_to_text
+from ..htmltext import html_to_text, text_of
+from ..htmlutil import first, iter_nodes, parse_html
+from ..partial import PartialResponseError, partial_updates, viewstate_of_partial
+from ..session import find_form_with_field, form_view_state
 from ..solver.editor_parts import find_txtcode
 from .learn import (
     TUTORPROGRAMSUMMARY_PATH,
@@ -61,6 +62,41 @@ def _statement_after_label(full_text: str, label: str) -> str:
     return full_text[idx + len(label):].strip()
 
 
+def _lesson(label: str, source_html: str) -> UnitLesson:
+    return UnitLesson(
+        label=label,
+        code=find_txtcode(source_html) or "",
+        statement=_statement_after_label(html_to_text(source_html), label),
+    )
+
+
+def _switch_unit(
+    client: httpx.Client,
+    action: str,
+    unit_value: str,
+    initial_code: str,
+    view_state: str,
+) -> tuple[str, str]:
+    data = {
+        "jakarta.faces.partial.ajax": "true",
+        "jakarta.faces.source": UNIT_SELECT_SOURCE,
+        "jakarta.faces.behavior.event": "change",
+        "jakarta.faces.partial.execute": UNIT_SELECT_SOURCE,
+        "jakarta.faces.partial.render": "code",
+        UNIT_SELECT_ID: unit_value,
+        "txtCode": initial_code,
+        "code_SUBMIT": "1",
+        "jakarta.faces.ViewState": view_state,
+    }
+    xml_text = check_response(client.post(action, data=data), "unit switch")
+    try:
+        updates = partial_updates(xml_text)
+        next_view_state = viewstate_of_partial(xml_text, view_state)
+    except PartialResponseError as exc:
+        raise ProblemsError(str(exc)) from exc
+    return next_view_state, updates.get("code", "")
+
+
 def harvest_completed(
     client: httpx.Client, category_index: int, track_index: int, chapter_index: int
 ) -> tuple[Chapter, list[UnitLesson]]:
@@ -74,36 +110,17 @@ def harvest_completed(
     form = find_form_with_field(html, UNIT_SELECT_ID)
     if form is None:
         raise ProblemsError("summary form not found")
-    view_state = dict(form.fields)["jakarta.faces.ViewState"]
+    view_state = form_view_state(form, ProblemsError)
     selected = next((u for u in units if u.selected), units[0])
     lessons: dict[str, UnitLesson] = {
-        selected.value: UnitLesson(
-            label=selected.label,
-            code=find_txtcode(html) or "",
-            statement=_statement_after_label(html_to_text(html), selected.label),
-        )
+        selected.value: _lesson(selected.label, html)
     }
     action = form.action or TUTORPROGRAMSUMMARY_PATH
     for unit in units:
         if unit.value in lessons:
             continue
-        data = {
-            "jakarta.faces.partial.ajax": "true",
-            "jakarta.faces.source": UNIT_SELECT_SOURCE,
-            "jakarta.faces.behavior.event": "change",
-            "jakarta.faces.partial.execute": UNIT_SELECT_SOURCE,
-            "jakarta.faces.partial.render": "code",
-            UNIT_SELECT_ID: unit.value,
-            "txtCode": lessons[selected.value].code,
-            "code_SUBMIT": "1",
-            "jakarta.faces.ViewState": view_state,
-        }
-        xml_text = check_response(client.post(action, data=data), "unit switch")
-        view_state = viewstate_of_partial(xml_text, view_state)
-        fragment = partial_updates(xml_text).get("code", "")
-        lessons[unit.value] = UnitLesson(
-            label=unit.label,
-            code=find_txtcode(fragment) or "",
-            statement=_statement_after_label(html_to_text(fragment), unit.label),
+        view_state, fragment = _switch_unit(
+            client, action, unit.value, lessons[selected.value].code, view_state
         )
+        lessons[unit.value] = _lesson(unit.label, fragment)
     return chapter, [lessons[u.value] for u in units]

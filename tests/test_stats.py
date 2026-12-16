@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import unittest
+import unittest.mock
 from urllib.parse import parse_qs
 
 import httpx
 
 from skillrack import cli, stats
+from skillrack.cli import stats_cmds
+from skillrack.stats import code as stats_code
 from skillrack.stats import score as stats_score
 from tests.fixtures_stats import (
     CODE_PAGE_HTML,
@@ -16,18 +19,7 @@ from tests.fixtures_stats import (
     SCORE_HTML,
     TIME_HTML,
 )
-from tests.support import make_client
-
-VS_UPDATE = "j_id__v_0:jakarta.faces.ViewState:1"
-
-
-def _partial(fragment: str) -> str:
-    return (
-        '<?xml version="1.0"?><partial-response><changes>'
-        f'<update id="tbl"><![CDATA[{fragment}]]></update>'
-        f'<update id="{VS_UPDATE}"><![CDATA[VS2]]></update>'
-        "</changes></partial-response>"
-    )
+from tests.support import make_client, partial_fragment
 
 
 class McqTests(unittest.TestCase):
@@ -70,7 +62,63 @@ class CodeTests(unittest.TestCase):
             )
 
         summary = stats.fetch_code_summary(make_client(handler), 0)
-        self.assertIn("Solved: 5", summary)
+        self.assertEqual(
+            (summary.total, summary.solved, summary.points, summary.resume_count),
+            (5, 5, "50", 1),
+        )
+        self.assertIn("Solved: 5", stats_cmds.format_code_summary(summary))
+
+    def test_code_report_repeated_page_stops(self) -> None:
+        posts = 0
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal posts
+            if request.method == "GET":
+                return httpx.Response(200, text=CODE_PAGE_HTML)
+            posts += 1
+            return httpx.Response(
+                200, text=partial_fragment("tbl", CODE_PAGE_HTML)
+            )
+
+        rows = stats.fetch_code_reports(make_client(handler))
+        self.assertEqual([(r.schedule_id, r.test_id) for r in rows], [("123", "456")])
+        self.assertEqual(posts, 1)
+
+    def test_code_report_page_cap_stops(self) -> None:
+        posts = 0
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal posts
+            if request.method == "GET":
+                return httpx.Response(200, text=CODE_PAGE_HTML)
+            posts += 1
+            fragment = (
+                f"<div>ROW {posts} (ScheduleId- {posts})(Id- {posts})</div>"
+            )
+            return httpx.Response(200, text=partial_fragment("tbl", fragment))
+
+        with unittest.mock.patch.object(stats_code, "MAX_CODE_REPORT_PAGES", 2):
+            rows = stats.fetch_code_reports(make_client(handler))
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(posts, 2)
+
+    def test_code_report_malformed_partial_raises(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET":
+                return httpx.Response(200, text=CODE_PAGE_HTML)
+            return httpx.Response(200, text="<partial-response><broken")
+
+        with self.assertRaises(stats.StatsError) as ctx:
+            stats.fetch_code_reports(make_client(handler))
+        self.assertIn("malformed partial response", str(ctx.exception))
+
+
+    def test_code_page_missing_viewstate_raises_stats_error(self) -> None:
+        html = CODE_PAGE_HTML.replace("jakarta.faces.ViewState", "other")
+        client = make_client(lambda r: httpx.Response(200, text=html))
+        with self.assertRaises(stats.StatsError) as ctx:
+            stats.fetch_code_reports(client)
+        self.assertIn("ViewState", str(ctx.exception))
 
 
 class ScoreTimeTests(unittest.TestCase):

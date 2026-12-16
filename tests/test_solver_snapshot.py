@@ -10,20 +10,8 @@ import httpx
 from skillrack import solver
 from skillrack.partial import result_text
 from tests.fixtures_editor import FREE_EDITOR_HTML
-from tests.support import make_client
-
-VS_UPDATE = "j_id__v_0:jakarta.faces.ViewState:1"
-
-
-def _partial(updates: dict[str, str]) -> str:
-    body = "".join(
-        f'<update id="{uid}"><![CDATA[{content}]]></update>'
-        for uid, content in updates.items()
-    )
-    return (
-        '<?xml version="1.0" encoding="UTF-8"?>'
-        f'<partial-response><changes>{body}</changes></partial-response>'
-    )
+from tests.support import VS_UPDATE, make_client
+from tests.support import partial_xml as _partial
 
 
 class GrowlTests(unittest.TestCase):

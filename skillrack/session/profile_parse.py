@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .profile import html_to_text
+from ..htmltext import html_to_text
 from .resume_parse import ResumeInfo, resume_lines
 
 
@@ -25,12 +25,16 @@ class ProfileInfo:
     mentor: str | None = None
 
 
-def parse_profile(html: str) -> ProfileInfo:
-    """Extract labelled fields from the unlocked manageprofile HTML."""
-    info = ProfileInfo()
-    text = html_to_text(html)
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
+_PROFILE_PREFIXES = (
+    ("Id:", "user_id"),
+    ("ResumeId:", "resume_id"),
+    ("Regn:", "registration"),
+    ("LoginId:", "login_id"),
+    ("Valid Till:", "valid_till"),
+)
 
+
+def _apply_header(info: ProfileInfo, text: str) -> None:
     header = re.search(
         r"([A-Z][A-Z0-9 .&'-]{1,60}?)-(\d{6,})@([A-Za-z]{2,})", text
     )
@@ -38,23 +42,26 @@ def parse_profile(html: str) -> ProfileInfo:
         info.name = header.group(1).strip()
         info.login_id = f"{header.group(2)}@{header.group(3)}"
 
+
+def _apply_prefixed_line(info: ProfileInfo, line: str) -> bool:
+    for prefix, attr in _PROFILE_PREFIXES:
+        if line.startswith(prefix):
+            setattr(info, attr, line.split(":", 1)[1].strip())
+            return True
+    if line.startswith("http"):
+        info.profile_url = line
+        return True
+    return False
+
+
+def _apply_detail_lines(info: ProfileInfo, lines: list[str]) -> None:
     in_plans = False
     in_college = False
     college_lines: list[str] = []
     for line in lines:
-        if line.startswith("Id:"):
-            info.user_id = line.split(":", 1)[1].strip()
-        elif line.startswith("ResumeId:"):
-            info.resume_id = line.split(":", 1)[1].strip()
-        elif line.startswith("Regn:"):
-            info.registration = line.split(":", 1)[1].strip()
-        elif line.startswith("LoginId:"):
-            info.login_id = line.split(":", 1)[1].strip()
-        elif line.startswith("Valid Till:"):
-            info.valid_till = line.split(":", 1)[1].strip()
-        elif line.startswith("http"):
-            info.profile_url = line
-        elif line == "Your College Plan & Access":
+        if _apply_prefixed_line(info, line):
+            continue
+        if line == "Your College Plan & Access":
             in_plans = True
         elif in_plans:
             match = re.match(r"^(.+):\s*(Yes|No)$", line)
@@ -74,11 +81,24 @@ def parse_profile(html: str) -> ProfileInfo:
         info.college = college_lines[0]
         info.degree = " ".join(college_lines[1:]) or None
 
+
+def _parse_email(html: str) -> str | None:
     email_match = re.search(
         r'name="[^"]*:email"[^>]*value="([^"]*)"', html
     ) or re.search(r'value="([^"]*)"[^>]*placeholder="Password Recovery Email"', html)
     if email_match and email_match.group(1):
-        info.recovery_email = email_match.group(1)
+        return email_match.group(1)
+    return None
+
+
+def parse_profile(html: str) -> ProfileInfo:
+    """Extract labelled fields from the unlocked manageprofile HTML."""
+    info = ProfileInfo()
+    text = html_to_text(html)
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    _apply_header(info, text)
+    _apply_detail_lines(info, lines)
+    info.recovery_email = _parse_email(html)
     return info
 
 

@@ -1,44 +1,75 @@
-"""Container FORM login, session checks, and account identification."""
+"""Container FORM login over httpx."""
 
 from __future__ import annotations
 
-import re
-from dataclasses import dataclass
+from collections.abc import Callable
 
 import httpx
 
-from .client import (
-    BASE_URL,
-    GATE_PASSWORD_PLACEHOLDER,
-    HOME_PATH,
-    LOGIN_PAGE_PATH,
-    LOGIN_PATH,
-)
+from .account import AuthError, RejectedLogin
+from .client import BASE_URL, LOGIN_PAGE_PATH, LOGIN_PATH
 
 LOGIN_REJECTED_MARKERS = ("not valid", "invalid login", "login failed")
 
 
-class AuthError(RuntimeError):
-    """Login or re-authentication failed."""
-
-
-class RejectedLogin(AuthError):
-    """The site explicitly rejected the id/password combination ("Not Valid")."""
-
-
-@dataclass
-class Account:
-    username: str
-    name: str | None = None
-    display: str | None = None
-    login_id: str | None = None
-
-
 def _cookie_names(client: httpx.Client) -> list[str]:
+    return sorted({cookie.name for cookie in client.cookies.jar})
+
+
+def _login_get(client: httpx.Client, note: Callable[[str], None]) -> None:
+    # Bootstrap: the JSF app keeps its own session, and the ALB hands out
+    # stickiness cookies on the first hit. Posting to /j_security_check
+    # with an empty jar skips both and the container accepts the login
+    # without the application ever seeing an authenticated session.
     try:
-        return sorted({cookie.name for cookie in client.cookies.jar})
-    except Exception:  # pragma: no cover - defensive
-        return []
+        page = client.get(LOGIN_PAGE_PATH)
+    except httpx.HTTPError as exc:
+        raise AuthError(f"cannot reach the login page: {exc}") from exc
+    note(
+        f"GET  {LOGIN_PAGE_PATH} -> {page.status_code} "
+        f"cookies={_cookie_names(client)}"
+    )
+
+
+def _login_post(
+    client: httpx.Client,
+    username: str,
+    password: str,
+    note: Callable[[str], None],
+) -> httpx.Response:
+    # Do not follow the redirect automatically: we want the raw response
+    # to distinguish "rejected" from "accepted".
+    try:
+        response = client.post(
+            LOGIN_PATH,
+            data={"j_username": username, "j_password": password},
+            headers={"Referer": f"{BASE_URL}{LOGIN_PAGE_PATH}", "Origin": BASE_URL},
+            follow_redirects=False,
+        )
+    except httpx.HTTPError as exc:
+        raise AuthError(f"login request failed: {exc}") from exc
+    note(
+        f"POST {LOGIN_PATH} -> {response.status_code} "
+        f"location={response.headers.get('location', '')!r} "
+        f"cookies={_cookie_names(client)}"
+    )
+    return response
+
+
+def _follow_login_redirect(
+    client: httpx.Client, response: httpx.Response, note: Callable[[str], None]
+) -> None:
+    if not response.is_redirect:
+        return
+    location = response.headers.get("location", "")
+    try:
+        follow = client.get(location)
+    except httpx.HTTPError as exc:
+        raise AuthError(f"login redirect failed: {exc}") from exc
+    note(
+        f"GET  {location} -> {follow.status_code} "
+        f"cookies={_cookie_names(client)}"
+    )
 
 
 def login(
@@ -61,33 +92,8 @@ def login(
     if not username or not password:
         raise AuthError("username and password are required")
 
-    # 1. Bootstrap. The JSF app keeps its own session, and the ALB hands out
-    #    stickiness cookies on the first hit. Posting to /j_security_check
-    #    with an empty jar skips both and the container accepts the login
-    #    without the application ever seeing an authenticated session.
-    try:
-        page = client.get(LOGIN_PAGE_PATH)
-    except httpx.HTTPError as exc:
-        raise AuthError(f"cannot reach the login page: {exc}") from exc
-    note(
-        f"GET  {LOGIN_PAGE_PATH} -> {page.status_code} "
-        f"cookies={_cookie_names(client)}"
-    )
-
-    # 2. Container FORM auth. Do not follow the redirect automatically: we
-    #    want the raw response to distinguish "rejected" from "accepted".
-    response = client.post(
-        LOGIN_PATH,
-        data={"j_username": username, "j_password": password},
-        headers={"Referer": f"{BASE_URL}{LOGIN_PAGE_PATH}", "Origin": BASE_URL},
-        follow_redirects=False,
-    )
-    note(
-        f"POST {LOGIN_PATH} -> {response.status_code} "
-        f"location={response.headers.get('location', '')!r} "
-        f"cookies={_cookie_names(client)}"
-    )
-
+    _login_get(client, note)
+    response = _login_post(client, username, password, note)
     body = response.text or ""
     rejected = any(marker in body.lower() for marker in LOGIN_REJECTED_MARKERS)
     still_login_form = 'name="j_password"' in body
@@ -97,51 +103,4 @@ def login(
         )
     if response.status_code >= 500:
         raise AuthError(f"login endpoint returned HTTP {response.status_code}")
-
-    # 3. Walk the redirect so the authenticated session is the one stored.
-    if response.is_redirect:
-        location = response.headers.get("location", "")
-        follow = client.get(location)
-        note(
-            f"GET  {location} -> {follow.status_code} "
-            f"cookies={_cookie_names(client)}"
-        )
-
-
-def is_authenticated(client: httpx.Client) -> bool:
-    try:
-        response = client.get(HOME_PATH)
-    except httpx.HTTPError:
-        return False
-    if response.status_code != 200:
-        return False
-    text = response.text
-    return "Logout" in text and GATE_PASSWORD_PLACEHOLDER not in text
-
-
-def identify(client: httpx.Client) -> Account | None:
-    """Read name + roll number from the authenticated page header.
-
-    The header renders ``NAME-<roll>@<college>`` (e.g.
-    ``TEST USER-123456789012@vec``), which is also the login id the
-    form expects.
-    """
-    try:
-        response = client.get(HOME_PATH)
-    except httpx.HTTPError:
-        return None
-    if response.status_code != 200 or "Logout" not in response.text:
-        return None
-    text = re.sub(r"\s+", " ", response.text)
-    match = re.search(
-        r"([A-Z][A-Z0-9 .&'-]{1,60}?)-(\d{6,})@([A-Za-z]{2,})", text
-    )
-    if not match:
-        return None
-    name = match.group(1).strip()
-    roll = match.group(2)
-    college = match.group(3)
-    login_id = f"{roll}@{college}"
-    return Account(
-        username=roll, name=name, display=f"{name}-{roll}", login_id=login_id
-    )
+    _follow_login_redirect(client, response, note)

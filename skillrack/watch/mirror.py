@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import base64
-import binascii
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -11,15 +9,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from ..credentials import get_password, saved_username
-from ..solver.captcha import solve_captcha_png
-from .ops import PAGE_LOAD_TIMEOUT_MS, WatchError
+from .ops import WatchError
+from .scripts import PAGE_LOAD_TIMEOUT_MS
 
 if TYPE_CHECKING:
     from .facade import BrowserWatch
 
 TRACKSHOME_URL = "/faces/candidate/trackshome.xhtml"
 CODETUTOR_URL = "/faces/candidate/codeprogramgroup.xhtml?gt=CODETUTOR"
-CAPTCHA_SUBMIT_WAIT_MS = 3500
 LOGIN_WAIT_MS = 4000
 
 
@@ -46,48 +43,6 @@ def mirror_to_gate(watcher: BrowserWatch, **kwargs) -> None:
 def mirror_to_editor(watcher: BrowserWatch, **kwargs) -> None:
     drill_to_gate(watcher, **kwargs)
     watcher.fill_captcha()
-
-
-def playwright_cookies(jar) -> list[dict]:
-    """httpx cookie jar -> Playwright add_cookies() dicts (pure, tested)."""
-    cookies = []
-    for cookie in jar:
-        entry = {
-            "name": cookie.name,
-            "value": cookie.value,
-            "domain": cookie.domain or "",
-            "path": cookie.path or "/",
-            "secure": bool(cookie.secure),
-        }
-        if cookie.expires:
-            entry["expires"] = cookie.expires
-        cookies.append(entry)
-    return cookies
-
-
-def fill_captcha(watcher: BrowserWatch) -> None:
-    src = watcher._page.evaluate(
-        "() => { const i = document.querySelector('img[src^=\"data:image/png\"]');"
-        " return i ? i.src : null; }"
-    )
-    if not src:
-        raise WatchError("no captcha image in watch browser")
-    payload = "".join(src.split(",", 1)[1].split())
-    payload += "=" * (-len(payload) % 4)
-    try:
-        png = base64.b64decode(payload)
-    except (binascii.Error, ValueError) as exc:
-        raise WatchError("captcha image decode failed") from exc
-    answer = solve_captcha_png(png)
-    if answer is None:
-        raise WatchError("captcha decode failed in watch browser")
-    watcher._page.evaluate(
-        "(a) => { document.querySelector('input[name=\"capval\"]').value = a;"
-        " document.getElementById('proceedbtn').click(); }",
-        str(answer),
-    )
-    watcher._page.wait_for_timeout(CAPTCHA_SUBMIT_WAIT_MS)
-    watcher.screenshot("editor")
 
 
 @contextmanager

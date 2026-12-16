@@ -31,6 +31,13 @@ def print_time(rows) -> None:
               f"{row.question[:140]}")
 
 
+def format_code_summary(summary: stats.CodeSummary) -> str:
+    return (
+        f"Total Challenges: {summary.total}  Solved: {summary.solved}  "
+        f"Points: {summary.points}  Resume Count: {summary.resume_count}"
+    )
+
+
 def cmd_stats_mcq(args: argparse.Namespace) -> int:
     if args.view is not None:
         detail, code = guarded(
@@ -55,7 +62,7 @@ def cmd_stats_code(args: argparse.Namespace) -> int:
         )
         if code:
             return code
-        print(summary)
+        print(format_code_summary(summary))
         return 0
     rows, code = guarded(stats.fetch_code_reports, (stats.StatsError,))
     if code:

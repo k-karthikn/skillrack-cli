@@ -2,75 +2,33 @@
 
 from __future__ import annotations
 
-import re
-from dataclasses import dataclass
-
 import httpx
 
-from ..partial import partial_updates, viewstate_of_partial
-from ..problems.nav import check_response
-from ..session import find_form_with_field, html_to_text
+from ..httputil import check_response
+from ..partial import PartialResponseError, partial_updates, viewstate_of_partial
+from ..session import find_form_with_field, form_view_state
+from .code_parse import (
+    CODE_FORM_MARKER,
+    CODE_PAGE_SIZE,
+    CODE_TABLE,
+    CODE_VIEW_BUTTON,
+    CodeReportRow,
+    CodeSummary,
+    parse_code_rows,
+    parse_code_summary,
+)
 from .mcq import StatsError
 
 CODE_PATH = "/faces/candidate/codereportcenter.xhtml"
-# JSF component ids (live-verified; docs/05).
-CODE_FORM_MARKER = "j_id_3i_SUBMIT"
-CODE_TABLE = "tbl"
-CODE_VIEW_BUTTON = "tbl:0:j_id_3y"
-CODE_PAGE_SIZE = 1  # the list paginates one row per page
-
-SCHEDULE_RE = re.compile(r"\(ScheduleId-\s*(\d+)\)\(Id-\s*(\d+)\)")
-CODE_SUMMARY_RE = re.compile(
-    r"Total Challenges:\s*(\d+)\s+Solved:\s*(\d+)\s+Points:\s*([\d.]+)\s+"
-    r"Resume Count:\s*(\d+)"
-)
-WINDOW_RE = re.compile(
-    r"(\d{1,2}-[A-Za-z]{3}-\d{4} \d{1,2}:\d{2})\s*to\s*"
-    r"(\d{1,2}-[A-Za-z]{3}-\d{4} \d{1,2}:\d{2})"
-)
-
-
-@dataclass
-class CodeReportRow:
-    index: int
-    name: str
-    schedule_id: str
-    test_id: str
-    window: str
-
-
-def parse_code_rows(html: str, start_index: int = 0) -> list[CodeReportRow]:
-    """One code-report block per page fragment (or all on a full page)."""
-    text = html_to_text(html)
-    rows: list[CodeReportRow] = []
-    for match in SCHEDULE_RE.finditer(text):
-        before = text[: match.start()]
-        name_lines = [line.strip() for line in before.splitlines() if line.strip()]
-        name = name_lines[-1] if name_lines else ""
-        window_match = WINDOW_RE.search(text[match.end(): match.end() + 200])
-        window = (
-            f"{window_match.group(1)} to {window_match.group(2)}"
-            if window_match
-            else ""
-        )
-        rows.append(
-            CodeReportRow(
-                index=start_index + len(rows),
-                name=name,
-                schedule_id=match.group(1),
-                test_id=match.group(2),
-                window=window,
-            )
-        )
-    return rows
+MAX_CODE_REPORT_PAGES = 500
 
 
 def _page_form(client: httpx.Client) -> tuple[str, str]:
-    html = check_response(client.get(CODE_PATH), "code reports")
+    html = check_response(client.get(CODE_PATH), "code reports", StatsError)
     form = find_form_with_field(html, CODE_FORM_MARKER)
     if form is None:
         raise StatsError("code report form not found")
-    return html, dict(form.fields)["jakarta.faces.ViewState"]
+    return html, form_view_state(form, StatsError)
 
 
 def _fetch_page(client: httpx.Client, view_state: str, first: int):
@@ -89,30 +47,45 @@ def _fetch_page(client: httpx.Client, view_state: str, first: int):
         CODE_FORM_MARKER: "1",
         "jakarta.faces.ViewState": view_state,
     }
-    xml_text = check_response(client.post(CODE_PATH, data=data), "code reports page")
-    return (
-        partial_updates(xml_text).get(CODE_TABLE, ""),
-        viewstate_of_partial(xml_text, view_state),
+    xml_text = check_response(
+        client.post(CODE_PATH, data=data), "code reports page", StatsError
     )
+    try:
+        updates = partial_updates(xml_text)
+        new_vs = viewstate_of_partial(xml_text, view_state)
+    except PartialResponseError as exc:
+        raise StatsError(str(exc)) from exc
+    return updates.get(CODE_TABLE, ""), new_vs
 
 
 def fetch_code_reports(client: httpx.Client) -> list[CodeReportRow]:
     """All code-test reports (list paginates one row per page)."""
     html, view_state = _page_form(client)
     rows = parse_code_rows(html)
+    seen = {(r.name, r.schedule_id, r.test_id, r.window) for r in rows}
     index = len(rows)
-    while True:
+    page_count = 0
+    while page_count < MAX_CODE_REPORT_PAGES:
         fragment, view_state = _fetch_page(client, view_state, index)
+        page_count += 1
         page_rows = parse_code_rows(fragment, start_index=index)
         if not page_rows:
             break
-        rows.extend(page_rows)
+        new_rows = []
+        for row in page_rows:
+            key = (row.name, row.schedule_id, row.test_id, row.window)
+            if key not in seen:
+                seen.add(key)
+                new_rows.append(row)
+        if not new_rows:
+            break
+        rows.extend(new_rows)
         index += len(page_rows)
     return rows
 
 
-def fetch_code_summary(client: httpx.Client, row_index: int) -> str:
-    """Summary line for one code test (Total/Solved/Points/Resume Count)."""
+def fetch_code_summary(client: httpx.Client, row_index: int) -> CodeSummary:
+    """Structured summary for one code test."""
     _html, view_state = _page_form(client)
     if row_index > 0:
         # View buttons exist only on the rendered page: paginate there.
@@ -123,12 +96,9 @@ def fetch_code_summary(client: httpx.Client, row_index: int) -> str:
         "jakarta.faces.ViewState": view_state,
     }
     summary_html = check_response(
-        client.post(CODE_PATH, data=data), "code report summary"
+        client.post(CODE_PATH, data=data), "code report summary", StatsError
     )
-    match = CODE_SUMMARY_RE.search(html_to_text(summary_html))
-    if not match:
+    summary = parse_code_summary(summary_html)
+    if summary is None:
         raise StatsError("code report summary not found in response")
-    return (
-        f"Total Challenges: {match.group(1)}  Solved: {match.group(2)}  "
-        f"Points: {match.group(3)}  Resume Count: {match.group(4)}"
-    )
+    return summary

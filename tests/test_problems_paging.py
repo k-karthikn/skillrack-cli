@@ -9,7 +9,7 @@ import httpx
 
 from skillrack import problems
 from tests.fixtures_pages import CATEGORIES_HTML, SETS_HTML, TRACKS_HTML
-from tests.support import make_client
+from tests.support import make_client, partial_fragment
 
 
 def _card(pid: int, row: int) -> str:
@@ -39,12 +39,7 @@ def _fragment(ids: list[int]) -> str:
 
 
 def _partial(fragment: str, vs: str) -> str:
-    return (
-        '<?xml version="1.0"?><partial-response><changes>'
-        f'<update id="pctbl"><![CDATA[{fragment}]]></update>'
-        f'<update id="j_id__v_0:jakarta.faces.ViewState:1"><![CDATA[{vs}]]></update>'
-        "</changes></partial-response>"
-    )
+    return partial_fragment("pctbl", fragment, vs)
 
 
 def _handler_factory(seen: list[dict]):
@@ -92,6 +87,26 @@ class PagingTests(unittest.TestCase):
             make_client(_handler_factory(seen)), 2, 0, 0, 0, page=1
         )
         self.assertEqual([p.program_id for p in items], [103, 104])
+
+    def test_malformed_partial_raises_problems_error(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET":
+                return httpx.Response(200, text=CATEGORIES_HTML)
+            body = parse_qs(request.read().decode())
+            keys = set(body)
+            if "pkglistform:cttbl:0:j_id_41" in keys:
+                return httpx.Response(200, text=TRACKS_HTML)
+            if "pkglistform:j_id_49:0:j_id_4h" in keys:
+                return httpx.Response(200, text=SETS_HTML)
+            if "cttbl:0:j_id_4u" in keys:
+                return httpx.Response(200, text=_page([101, 102], "VS-P1"))
+            if "pctbl_first" in keys:
+                return httpx.Response(200, text="<partial-response><broken")
+            return httpx.Response(500, text="unexpected")
+
+        with self.assertRaises(problems.ProblemsError) as ctx:
+            problems.list_problems(make_client(handler), 2, 0, 0, 0)
+        self.assertIn("malformed partial response", str(ctx.exception))
 
     def test_find_problem_on_last_page(self) -> None:
         seen: list[dict] = []

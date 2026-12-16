@@ -11,8 +11,8 @@ successful Run marks the problem solved.
 
 Layout: ``models`` (dataclasses/routes), ``parsers_lists`` +
 ``parsers_detail`` (pure HTML parsers), ``nav`` (JSF transport + chain),
-``api`` (public functions). Shared DOM helpers live in
-``skillrack.htmlutil``.
+``api`` (public functions). Shared DOM/text helpers live in
+``skillrack.htmlutil`` and ``skillrack.htmltext``.
 """
 
 from .api import (

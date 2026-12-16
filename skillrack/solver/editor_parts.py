@@ -5,7 +5,8 @@ from __future__ import annotations
 import re
 from html.parser import HTMLParser
 
-from ..htmlutil import iter_nodes, text_of
+from ..htmltext import text_of
+from ..htmlutil import iter_nodes
 
 SOLUTION_PANEL_ID = "solndiv"
 MULTIFIB_PANEL_ID = "multifibpanel"

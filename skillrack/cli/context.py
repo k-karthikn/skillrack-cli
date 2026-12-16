@@ -42,10 +42,6 @@ def session_client() -> tuple[httpx.Client, session.Account | None]:
     username = credentials.saved_username()
     password = credentials.get_password(username)
     account = session.ensure_session(http_client, username, password)
-    if account is not None and not session.is_authenticated(http_client):
-        # authenticate() fell back to the other host and saved that cookie jar
-        http_client = client()
-        session.load_cookies(http_client)
     return http_client, account
 
 

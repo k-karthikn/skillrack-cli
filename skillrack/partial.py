@@ -9,21 +9,29 @@ from __future__ import annotations
 import re
 import xml.etree.ElementTree as ET
 
-from .htmlutil import first, parse_html, text_of
-from .session import html_to_text
+from .htmltext import html_to_text, text_of
+from .htmlutil import first, parse_html
 
 VIEWSTATE_UPDATE_RE = re.compile(r"jakarta\.faces\.ViewState")
+DEFAULT_POLL_ID = "j_id_9c"
 
 # Substrings that mean the async Run finished (docs/02-problems.md).
 TERMINAL_MARKERS = ("has passed", "did not pass", "SUCCESS")
+
+
+class PartialResponseError(RuntimeError):
+    """A PrimeFaces partial-response document could not be parsed."""
 
 
 def partial_updates(xml_text: str) -> dict[str, str]:
     """Map update id -> inner HTML/text for a partial-response document."""
     try:
         root = ET.fromstring(xml_text)
-    except ET.ParseError:
-        return {}
+    except ET.ParseError as exc:
+        snippet = xml_text[:200].replace("\n", " ")
+        raise PartialResponseError(
+            f"malformed partial response ({exc}); payload starts: {snippet!r}"
+        ) from exc
     updates: dict[str, str] = {}
     for node in root.iter("update"):
         updates[node.get("id") or ""] = "".join(node.itertext())
@@ -88,7 +96,7 @@ def find_poll_id(*texts: str) -> str | None:
         match = re.search(r'PrimeFaces\.ab\(\{s:"([^"]+)",f:"code",p:"\1"', text)
         if match:
             return match.group(1)
-        match = re.search(r'id="(j_id_9c)"', text)
+        match = re.search(rf'id="({DEFAULT_POLL_ID})"', text)
         if match:
             return match.group(1)
     return None

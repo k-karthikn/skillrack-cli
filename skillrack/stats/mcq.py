@@ -7,9 +7,10 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from ..htmlutil import cells_of, rows_where
-from ..problems.nav import check_response
-from ..session import find_form_with_field, html_to_text
+from ..htmltext import cells_of, html_to_text
+from ..htmlutil import rows_where
+from ..httputil import check_response
+from ..session import find_form_with_field, form_view_state
 
 MCQ_PATH = "/faces/candidate/reportcenter.xhtml"
 # JSF component ids (live-verified; docs/05).
@@ -120,12 +121,12 @@ def parse_mcq_detail(html: str) -> McqDetail:
 
 
 def fetch_mcq_list(client: httpx.Client) -> list[McqReportRow]:
-    html = check_response(client.get(MCQ_PATH), "mcq reports")
+    html = check_response(client.get(MCQ_PATH), "mcq reports", StatsError)
     return parse_mcq_list(html)
 
 
 def fetch_mcq_detail(client: httpx.Client, row_index: int) -> McqDetail:
-    html = check_response(client.get(MCQ_PATH), "mcq reports")
+    html = check_response(client.get(MCQ_PATH), "mcq reports", StatsError)
     form = find_form_with_field(html, EXAM_FORM_MARKER)
     if form is None:
         raise StatsError("mcq report form not found")
@@ -133,7 +134,7 @@ def fetch_mcq_detail(client: httpx.Client, row_index: int) -> McqDetail:
     data = {
         button: button,
         EXAM_FORM_MARKER: "1",
-        "jakarta.faces.ViewState": dict(form.fields)["jakarta.faces.ViewState"],
+        "jakarta.faces.ViewState": form_view_state(form, StatsError),
     }
-    detail_html = check_response(client.post(MCQ_PATH, data=data), "mcq detail")
+    detail_html = check_response(client.post(MCQ_PATH, data=data), "mcq detail", StatsError)
     return parse_mcq_detail(detail_html)

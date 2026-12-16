@@ -20,7 +20,7 @@ def _keyring():
 def backend_name() -> str:
     try:
         backend = _keyring().get_keyring()
-    except Exception:
+    except Exception:  # noqa: BLE001 - backend-specific discovery failures
         return "unavailable"
     module = backend.__class__.__module__.replace("keyring.backends.", "")
     return f"{backend.__class__.__name__} ({module})"
@@ -31,7 +31,7 @@ def available() -> bool:
     try:
         kr = _keyring()
         backend = kr.get_keyring()
-    except Exception:
+    except Exception:  # noqa: BLE001 - backend-specific discovery failures
         return False
     module = backend.__class__.__module__
     if module.startswith("keyring.backends.fail"):
@@ -42,7 +42,7 @@ def available() -> bool:
 def get_password(user: str) -> str | None:
     try:
         return _keyring().get_password(SERVICE, user)
-    except Exception:
+    except Exception:  # noqa: BLE001 - backend-specific read failures
         return None
 
 
@@ -52,7 +52,7 @@ def set_password(user: str, password: str) -> bool:
     try:
         _keyring().set_password(SERVICE, user, password)
         return True
-    except Exception:
+    except Exception:  # noqa: BLE001 - backend-specific write failures
         return False
 
 
@@ -60,5 +60,5 @@ def delete_password(user: str) -> bool:
     try:
         _keyring().delete_password(SERVICE, user)
         return True
-    except Exception:
+    except Exception:  # noqa: BLE001 - backend-specific delete failures
         return False

@@ -6,16 +6,8 @@ import re
 from html import unescape
 from urllib.parse import parse_qs, urlparse
 
-from ..htmlutil import (
-    card_of,
-    classes_of,
-    description_of,
-    first,
-    header_text,
-    iter_nodes,
-    parse_html,
-    text_of,
-)
+from ..htmltext import description_of, header_text, text_of
+from ..htmlutil import card_of, classes_of, first, iter_nodes, parse_html
 from .models import (
     CATEGORY_BUTTON_RE,
     PROBLEM_BUTTON_RE,

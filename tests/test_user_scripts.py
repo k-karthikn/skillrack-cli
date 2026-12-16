@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "user_scripts"))
 
-import easy_catalogue as easy  # noqa: E402
+import easy_catalogue as easy
 
 CATALOGUE = {
     "levels": [

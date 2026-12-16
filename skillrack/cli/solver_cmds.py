@@ -50,7 +50,8 @@ def cmd_problems_solve(args: argparse.Namespace) -> int:
                         track=args.track, set_index=args.set_index,
                         problem_index=args.problem,
                         program_id=args.program_id)
-            except Exception as exc:
+            except (httpx.HTTPError, problems.ProblemsError,
+                    session.AuthError, ValueError) as exc:
                 print(f"watch: cannot resolve problem button: {exc}",
                       file=sys.stderr)
             if final:
@@ -62,11 +63,7 @@ def cmd_problems_solve(args: argparse.Namespace) -> int:
         return _solve_inner(args)
 
 
-def _solve_inner(args: argparse.Namespace) -> int:
-    client, editor, code = open_editor_guarded(require_client, args)
-    if code:
-        return code
-
+def _print_editor(editor: solver.Editor) -> None:
     print(f"editor: {editor.kind} (languages: "
           f"{', '.join(f'{o.label}={o.value}' for o in editor.languages) or 'none'})")
     if editor.kind == "multifib":
@@ -76,7 +73,8 @@ def _solve_inner(args: argparse.Namespace) -> int:
         print("initial code:")
         print(editor.initial_code[:2000])
 
-    language = _resolve_language(editor, args.lang)
+
+def _read_inputs(args: argparse.Namespace):
     try:
         custom = None
         if args.custom_input is not None or args.custom_input_file \
@@ -95,8 +93,16 @@ def _solve_inner(args: argparse.Namespace) -> int:
         elif args.blanks is not None:
             blanks = args.blanks.split(",")
     except (OSError, ValueError) as exc:
-        return fail(str(exc), 2)
+        fail(str(exc), 2)
+        return None
+    return custom, code, blanks
 
+
+def _submit(
+    client, editor: solver.Editor, args: argparse.Namespace,
+    *, language: str | None, inputs,
+) -> int:
+    custom, code, blanks = inputs
     try:
         if args.save_only:
             text = solver.save_solution(client, editor, code or "", language)
@@ -116,3 +122,15 @@ def _solve_inner(args: argparse.Namespace) -> int:
     if result.success is None:
         return fail("run did not reach a terminal result (timeout?)")
     return 0 if result.success else 1
+
+
+def _solve_inner(args: argparse.Namespace) -> int:
+    client, editor, code = open_editor_guarded(require_client, args)
+    if code:
+        return code
+    _print_editor(editor)
+    language = _resolve_language(editor, args.lang)
+    inputs = _read_inputs(args)
+    if inputs is None:
+        return 2
+    return _submit(client, editor, args, language=language, inputs=inputs)

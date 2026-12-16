@@ -1,15 +1,22 @@
-"""Profile password gate, public-resume fetch, and HTML-to-text."""
+"""Profile password gate and public-resume fetch."""
 
 from __future__ import annotations
 
-import re
+import logging
 from urllib.parse import urlparse
 
 import httpx
 
+from . import profile_parse, resume_parse
+from .account import AuthError
 from .client import GATE_PASSWORD_PLACEHOLDER, PROFILE_PATH
-from .forms import find_form_with_field
-from .login import AuthError
+from .forms import find_form_with_field, form_view_state
+
+logger = logging.getLogger(__name__)
+
+PROFILE_PASSWORD_FIELD = "j_id_3i:j_id_3l"
+PROFILE_FORM_ID = "j_id_3i"
+PROFILE_FORM_MARKER = "j_id_3i_SUBMIT"
 
 
 def unlock_profile(client: httpx.Client, password: str) -> str:
@@ -18,22 +25,38 @@ def unlock_profile(client: httpx.Client, password: str) -> str:
     One attempt only: repeated bad passwords risk an account lockout, so
     a failure surfaces to the caller instead of being retried.
     """
-    page = client.get(PROFILE_PATH)
+    try:
+        page = client.get(PROFILE_PATH)
+    except httpx.HTTPError as exc:
+        raise AuthError(f"profile page request failed: {exc}") from exc
     if page.status_code != 200:
         raise AuthError(f"profile page returned HTTP {page.status_code}")
 
-    form = find_form_with_field(page.text, "j_id_3i:j_id_3l")
+    if 'name="j_password"' in page.text and "Logout" not in page.text:
+        raise AuthError("session expired -- run 'skillrack-cli login'")
+    form = find_form_with_field(page.text, PROFILE_PASSWORD_FIELD)
     if form is None:
         if GATE_PASSWORD_PLACEHOLDER not in page.text:
             return page.text  # already unlocked
         raise AuthError("could not find the profile password form")
 
-    data = form.as_data()
-    data["j_id_3i:j_id_3l"] = password
-
+    view_state = form_view_state(form, AuthError)
+    fields = dict(form.fields)
     # The browser sends only the password field, the form marker and the
     # ViewState (the <button> carries no value, so no button param is posted).
-    response = client.post(PROFILE_PATH, data=data)
+    data = {
+        PROFILE_PASSWORD_FIELD: password,
+        PROFILE_FORM_MARKER: fields.get(PROFILE_FORM_MARKER, "1"),
+        "jakarta.faces.ViewState": view_state,
+    }
+    try:
+        response = client.post(PROFILE_PATH, data=data)
+    except httpx.HTTPError as exc:
+        raise AuthError(f"profile gate request failed: {exc}") from exc
+    if 'name="j_password"' in response.text and "Logout" not in response.text:
+        raise AuthError("session expired -- run 'skillrack-cli login'")
+    if response.status_code != 200:
+        raise AuthError(f"profile gate returned HTTP {response.status_code}")
     if GATE_PASSWORD_PLACEHOLDER in response.text:
         raise AuthError("password rejected by the profile gate")
     return response.text
@@ -41,9 +64,7 @@ def unlock_profile(client: httpx.Client, password: str) -> str:
 
 def profile_info(client: httpx.Client, html: str):
     """Parse an unlocked profile page and fetch its public resume."""
-    from .profile_parse import parse_profile
-
-    info = parse_profile(html)
+    info = profile_parse.parse_profile(html)
     return info, fetch_resume(client, info.profile_url)
 
 
@@ -63,8 +84,6 @@ def fetch_resume(client: httpx.Client, profile_url: str | None):
     (the profile page's View button target). No auth required by the
     site, but the caller's session cookies are harmless to send.
     """
-    from .resume_parse import parse_resume
-
     if not profile_url:
         return None
     parts = [p for p in urlparse(profile_url).path.split("/") if p]
@@ -73,20 +92,15 @@ def fetch_resume(client: httpx.Client, profile_url: str | None):
     url = f"/faces/resume.xhtml?id={parts[1]}&key={parts[2]}"
     try:
         response = client.get(url)
-    except httpx.HTTPError:
+    except httpx.HTTPError as exc:
+        logger.warning("resume fetch failed for %s: %s", profile_url, exc)
         return None
     if response.status_code != 200:
+        logger.warning(
+            "resume fetch for %s returned HTTP %s", profile_url,
+            response.status_code,
+        )
         return None
-    return parse_resume(response.text)
+    return resume_parse.parse_resume(response.text)
 
 
-def html_to_text(html: str) -> str:
-    """Crude tag strip, good enough for printing a JSF page."""
-    from html import unescape
-
-    text = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", html)
-    text = re.sub(r"(?i)<br\s*/?>|</(p|div|tr|li|h[1-6])>", "\n", text)
-    text = re.sub(r"(?s)<[^>]+>", " ", text)
-    text = unescape(text)
-    lines = [re.sub(r"[ \t]+", " ", line).strip() for line in text.splitlines()]
-    return "\n".join(line for line in lines if line)

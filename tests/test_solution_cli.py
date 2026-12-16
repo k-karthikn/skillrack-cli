@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 from skillrack import cli, session, solver
 from skillrack.cli import interactive_problems, solution_cmds
-from tests.test_interactive import FakePrompter
+from tests.support import FakePrompter
 from tests.test_view_solution import fake_editor
 
 

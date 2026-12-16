@@ -15,8 +15,9 @@ from __future__ import annotations
 
 import re
 
-from ..htmlutil import iter_nodes, parse_html, text_of
-from ..session import find_form_with_field
+from ..htmltext import text_of
+from ..htmlutil import iter_nodes, parse_html
+from ..session import find_form_with_field, form_view_state
 from .editor_parts import find_txtcode, multifib_template, snapshot_config, solutions_of
 from .models import Editor, Language, SolverError
 
@@ -91,13 +92,14 @@ def parse_editor(html: str) -> Editor:
     if form is None or "capval" in form.field_names():
         raise SolverError("not an editor page (captcha not accepted?)")
     fields = dict(form.fields)
+    view_state = form_view_state(form, SolverError)
     snap = snapshot_config(html)
     root = parse_html(html)
     languages, selected = _languages(root)
     run_button, run_execute, run_render = _button_by_label(root, form.id, "Run")
     save_button, save_execute, _ = _button_by_label(root, form.id, "Save")
     common = {
-        "view_state": fields.get("jakarta.faces.ViewState", ""),
+        "view_state": view_state,
         "action": form.action or "",
         "languages": languages,
         "selected_language": selected,

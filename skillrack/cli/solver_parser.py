@@ -42,13 +42,7 @@ def _add_watch(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def add_solve_subparser(problems_sub) -> None:
-    p_solve = problems_sub.add_parser(
-        "solve",
-        help="open the solver editor and Save/Run a solution "
-        "(a successful real run marks the problem solved)",
-    )
-    _add_target(p_solve, "ProgramID, e.g. 9862")
+def _add_solve_options(p_solve) -> None:
     p_solve.add_argument("--file", help="solution source file (free editors)")
     p_solve.add_argument("--code", help="solution source text (free editors)")
     p_solve.add_argument(
@@ -71,6 +65,16 @@ def add_solve_subparser(problems_sub) -> None:
     )
     _add_watch(p_solve)
     p_solve.set_defaults(func=cmd_problems_solve)
+
+
+def add_solve_subparser(problems_sub) -> None:
+    p_solve = problems_sub.add_parser(
+        "solve",
+        help="open the solver editor and Save/Run a solution "
+        "(a successful real run marks the problem solved)",
+    )
+    _add_target(p_solve, "ProgramID, e.g. 9862")
+    _add_solve_options(p_solve)
 
     p_solution = problems_sub.add_parser(
         "solution",

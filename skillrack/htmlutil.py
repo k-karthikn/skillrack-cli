@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
-from html import unescape
 from html.parser import HTMLParser
 
 _VOID_TAGS = {
@@ -69,15 +67,6 @@ def iter_nodes(node: Node):
             yield from iter_nodes(child)
 
 
-def cells_of(row: Node) -> list[str]:
-    """Text of the direct ``td`` children of a table row."""
-    return [
-        text_of(child)
-        for child in row.children
-        if not isinstance(child, str) and child.tag == "td"
-    ]
-
-
 def rows_of(tbody: Node) -> list[Node]:
     """All ``tr`` descendants of a table body, in document order."""
     return [node for node in iter_nodes(tbody) if node.tag == "tr"]
@@ -91,45 +80,6 @@ def rows_where(html: str, pred) -> list[Node]:
 
 def classes_of(node: Node) -> set[str]:
     return set(node.attrs.get("class", "").split())
-
-
-def text_of(node: Node, *, skip_labels: bool = False) -> str:
-    parts: list[str] = []
-
-    def walk(current: Node, in_label: bool) -> None:
-        if current.tag in {"script", "style", "button", "select", "textarea"}:
-            return
-        now_label = in_label or (
-            skip_labels and current.tag == "span" and "label" in classes_of(current)
-        )
-        if now_label:
-            return
-        for child in current.children:
-            if isinstance(child, str):
-                parts.append(child)
-            else:
-                walk(child, now_label)
-
-    walk(node, False)
-    return re.sub(r"\s+", " ", unescape(" ".join(parts))).strip()
-
-
-def raw_text(node: Node) -> str:
-    """Descendant text, whitespace preserved; skips UI-chrome subtrees."""
-    parts: list[str] = []
-
-    def walk(current: Node) -> None:
-        if current.tag in {"script", "style", "select", "button", "textarea"}:
-            return
-        for child in current.children:
-            if isinstance(child, str):
-                parts.append(child)
-            else:
-                walk(child)
-
-    walk(node)
-    lines = [line.rstrip() for line in "".join(parts).splitlines()]
-    return "\n".join(lines).strip()
 
 
 def first(node: Node, pred) -> Node | None:
@@ -147,22 +97,3 @@ def card_of(node: Node) -> Node | None:
             return current
         current = current.parent
     return None
-
-
-def header_text(card: Node) -> tuple[str, str | None]:
-    """Title from the ``ui header`` div, keeping any label pill separate."""
-    header = first(card, lambda n: n.tag == "div" and "header" in classes_of(n))
-    if header is None:
-        return "", None
-    labels = [
-        text_of(n)
-        for n in iter_nodes(header)
-        if n.tag == "span" and "label" in classes_of(n)
-    ]
-    label = " ".join(x for x in labels if x) or None
-    return text_of(header, skip_labels=True), label
-
-
-def description_of(card: Node) -> str:
-    paragraph = first(card, lambda n: n.tag == "p")
-    return text_of(paragraph) if paragraph is not None else ""

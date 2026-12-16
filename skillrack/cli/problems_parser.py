@@ -27,16 +27,7 @@ def _path_args(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def add_problems_subparser(sub) -> None:
-    problems_cmd = sub.add_parser(
-        "problems",
-        help="read-only problem browsing: levels -> categories -> tracks -> "
-        "sets -> list -> detail, solver entry (captcha -> editor -> Save/Run)",
-    )
-    problems_sub = problems_cmd.add_subparsers(
-        dest="problems_command", required=True
-    )
-
+def _add_browse_parsers(problems_sub) -> None:
     p_levels = problems_sub.add_parser("levels", help="list programming levels")
     p_levels.set_defaults(func=cmd_problems_levels)
 
@@ -61,6 +52,8 @@ def add_problems_subparser(sub) -> None:
     p_sets.add_argument("--track", type=int, required=True)
     p_sets.set_defaults(func=cmd_problems_sets)
 
+
+def _add_list_parser(problems_sub) -> None:
     p_list = problems_sub.add_parser("list", help="list problems in a set")
     _path_args(p_list)
     p_list.add_argument(
@@ -69,6 +62,8 @@ def add_problems_subparser(sub) -> None:
     )
     p_list.set_defaults(func=cmd_problems_list)
 
+
+def _add_show_parser(problems_sub) -> None:
     p_show = problems_sub.add_parser(
         "show", help="show a problem detail page (statement + captcha)"
     )
@@ -91,6 +86,8 @@ def add_problems_subparser(sub) -> None:
     p_show.add_argument("--watch-dir", default="watch-shots")
     p_show.set_defaults(func=cmd_problems_show)
 
+
+def _add_crawl_parser(problems_sub) -> None:
     p_crawl = problems_sub.add_parser(
         "crawl",
         help="crawl the catalogue (levels->...->problems, all pages) to JSON",
@@ -107,6 +104,8 @@ def add_problems_subparser(sub) -> None:
     )
     p_crawl.set_defaults(func=cmd_problems_crawl)
 
+
+def _add_solved_units_parsers(problems_sub) -> None:
     p_solved = problems_sub.add_parser(
         "solved",
         help="View Solved counts (read-only; never enables pending programs)",
@@ -131,4 +130,19 @@ def add_problems_subparser(sub) -> None:
                          help="also print each unit's statement excerpt")
     p_units.set_defaults(func=cmd_problems_units)
 
+
+def add_problems_subparser(sub) -> None:
+    problems_cmd = sub.add_parser(
+        "problems",
+        help="read-only problem browsing: levels -> categories -> tracks -> "
+        "sets -> list -> detail, solver entry (captcha -> editor -> Save/Run)",
+    )
+    problems_sub = problems_cmd.add_subparsers(
+        dest="problems_command", required=True
+    )
+    _add_browse_parsers(problems_sub)
+    _add_list_parser(problems_sub)
+    _add_show_parser(problems_sub)
+    _add_crawl_parser(problems_sub)
+    _add_solved_units_parsers(problems_sub)
     add_solve_subparser(problems_sub)

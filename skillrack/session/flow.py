@@ -4,8 +4,16 @@ from __future__ import annotations
 
 import httpx
 
-from .client import BASE_URLS, HOME_PATH, new_client, save_cookies
-from .login import Account, AuthError, RejectedLogin, identify, is_authenticated, login
+from .account import Account, AuthError, RejectedLogin, identify, is_authenticated
+from .client import (
+    BASE_URLS,
+    HOME_PATH,
+    load_cookies,
+    new_client,
+    save_cookies,
+    saved_base_url,
+)
+from .login import login
 
 
 def _not_authenticated_reason(client: httpx.Client) -> str:
@@ -73,17 +81,24 @@ def authenticate(
     raise AuthError(" | ".join(problems) or "login failed")
 
 
+def adopt_saved_session(client: httpx.Client) -> int:
+    """Point ``client`` at the cached host and load its saved cookie jar."""
+    client.base_url = httpx.URL(saved_base_url())
+    client.cookies.clear()
+    return load_cookies(client)
+
+
 def ensure_session(
     client: httpx.Client,
     username: str | None = None,
     password: str | None = None,
 ) -> Account | None:
     """Reuse persisted cookies; fall back to a fresh login when they expired."""
-    from .client import load_cookies
-
     load_cookies(client)
     if is_authenticated(client):
         return identify(client)
     if username and password:
-        return authenticate(username, password)
+        account = authenticate(username, password)
+        adopt_saved_session(client)
+        return account
     return None

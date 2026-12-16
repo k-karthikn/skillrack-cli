@@ -14,16 +14,7 @@ from .stats_parser import add_stats_subparser
 from .update_cmds import cmd_update
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog=PROG,
-        description="Drive skillrack.com from the terminal (auth layer).",
-    )
-    parser.add_argument(
-        "--version", action="version", version=f"{PROG} {__version__}"
-    )
-    sub = parser.add_subparsers(dest="command", required=True)
-
+def _add_login_parser(sub) -> None:
     login = sub.add_parser(
         "login", help="authenticate and store credentials in the OS keyring"
     )
@@ -46,6 +37,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     login.set_defaults(func=cmd_login)
 
+
+def _add_account_parsers(sub) -> None:
     logout = sub.add_parser(
         "logout", help="delete the stored password and cached session"
     )
@@ -61,6 +54,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     status.set_defaults(func=cmd_status)
 
+
+def _add_profile_parser(sub) -> None:
     profile = sub.add_parser("profile", help="profile commands (default: show)")
     profile_sub = profile.add_subparsers(dest="profile_command")
     show = profile_sub.add_parser(
@@ -80,6 +75,8 @@ def build_parser() -> argparse.ArgumentParser:
         raw=False,
     )
 
+
+def _add_leaderboards_parser(sub) -> None:
     boards = sub.add_parser(
         "leaderboards",
         help="leaderboard lists (code/MCQ boards, read-only; "
@@ -98,6 +95,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     boards.set_defaults(func=cmd_leaderboards)
 
+
+def _add_update_parser(sub) -> None:
     update = sub.add_parser(
         "update",
         help="update a standalone-binary install (check/download/rollback)",
@@ -113,6 +112,21 @@ def build_parser() -> argparse.ArgumentParser:
     )
     update.set_defaults(func=cmd_update)
 
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog=PROG,
+        description="Drive skillrack.com from the terminal (auth layer).",
+    )
+    parser.add_argument(
+        "--version", action="version", version=f"{PROG} {__version__}"
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+    _add_login_parser(sub)
+    _add_account_parsers(sub)
+    _add_profile_parser(sub)
+    _add_leaderboards_parser(sub)
+    _add_update_parser(sub)
     add_problems_subparser(sub)
     add_stats_subparser(sub)
     return parser

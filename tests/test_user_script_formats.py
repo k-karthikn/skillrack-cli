@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "user_scripts"))
 
-import easy_formats as fmt  # noqa: E402
+import easy_formats as fmt
 
 C_SKELETON = "int findSequence(int SIZE, int *arr)\n{\n}\n"
 PY_SKELETON = "def solve(n):\n    pass\n"

@@ -49,9 +49,7 @@ def _build_templates() -> dict[tuple[int, int, tuple[bytes, ...]], str]:
 TEMPLATES = _build_templates()
 
 
-def _segment_glyphs(
-    png_bytes: bytes,
-) -> list[tuple[int, int, tuple[bytes, ...]]] | None:
+def _load_band(png_bytes: bytes) -> tuple[bytes, int, int] | None:
     try:
         from PIL import Image  # optional: degrades gracefully if absent
     except ImportError:
@@ -63,15 +61,17 @@ def _segment_glyphs(
             gray = image.convert("L")
             width, height = gray.size
             band = gray.crop((0, int(height * 0.45), width, height)).point(_LUT)
-    except Exception:  # invalid/truncated PNG -> not a native captcha
+    except (OSError, ValueError):  # invalid/truncated PNG
         return None
     bbox = band.getbbox()
     if bbox is None:
         return None
     crop = band.crop(bbox)
     width, height = crop.size
-    data = crop.tobytes()
-    has_ink = [any(data[x::width]) for x in range(width)]
+    return crop.tobytes(), width, height
+
+
+def _column_runs(has_ink: list[bool]) -> list[tuple[int, int]]:
     runs = []
     in_run = False
     start = 0
@@ -83,20 +83,37 @@ def _segment_glyphs(
             runs.append((start, x - 1))
             in_run = False
     if in_run:
-        runs.append((start, width - 1))
-    glyphs = []
-    for x0, x1 in runs:
-        ys = [
-            y
-            for y in range(height)
-            if any(data[y * width + x0 : y * width + x1 + 1])
-        ]
-        gy0, gy1 = min(ys), max(ys)
-        rows = tuple(
-            data[y * width + x0 : y * width + x1 + 1] for y in range(gy0, gy1 + 1)
-        )
-        glyphs.append(_key(rows))
-    return glyphs
+        runs.append((start, len(has_ink) - 1))
+    return runs
+
+
+def _glyph_key(
+    data: bytes, width: int, height: int, x0: int, x1: int
+) -> tuple[int, int, tuple[bytes, ...]]:
+    ys = [
+        y
+        for y in range(height)
+        if any(data[y * width + x0 : y * width + x1 + 1])
+    ]
+    gy0, gy1 = min(ys), max(ys)
+    rows = tuple(
+        data[y * width + x0 : y * width + x1 + 1] for y in range(gy0, gy1 + 1)
+    )
+    return _key(rows)
+
+
+def _segment_glyphs(
+    png_bytes: bytes,
+) -> list[tuple[int, int, tuple[bytes, ...]]] | None:
+    band = _load_band(png_bytes)
+    if band is None:
+        return None
+    data, width, height = band
+    has_ink = [any(data[x::width]) for x in range(width)]
+    return [
+        _glyph_key(data, width, height, x0, x1)
+        for x0, x1 in _column_runs(has_ink)
+    ]
 
 
 def decode_expression(png_bytes: bytes) -> str | None:

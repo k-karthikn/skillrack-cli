@@ -5,9 +5,16 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-logger = logging.getLogger(__name__)
+from .scripts import (
+    CLICK_ID_JS,
+    CLICK_LEVEL_JS,
+    CLICK_NTH_JS,
+    PAGE_LOAD_TIMEOUT_MS,
+    SHOW_BLANKS_JS,
+    SHOW_CODE_JS,
+)
 
-PAGE_LOAD_TIMEOUT_MS = 60_000
+logger = logging.getLogger(__name__)
 
 
 class WatchError(RuntimeError):
@@ -40,46 +47,44 @@ class WatchOps:
             raise WatchError("watch browser not started")
         if url.startswith("/"):
             url = str(self._client.base_url).rstrip("/") + url
-        self._page.goto(url, wait_until="domcontentloaded",
-                        timeout=PAGE_LOAD_TIMEOUT_MS)
+        try:
+            response = self._page.goto(
+                url, wait_until="domcontentloaded", timeout=PAGE_LOAD_TIMEOUT_MS
+            )
+        except Exception as exc:
+            raise WatchError(f"watch navigation failed: {url}: {exc}") from exc
+        if response is not None and not response.ok:
+            raise WatchError(
+                f"watch navigation returned HTTP {response.status} for {url}"
+            )
+        self._pause()
+        self.screenshot(label)
+
+    def _after_click(self, clicked, message: str, label: str) -> None:
+        if not clicked:
+            raise WatchError(message)
         self._pause()
         self.screenshot(label)
 
     def click_id(self, element_id: str, label: str = "click") -> None:
-        self._page.evaluate(
-            "(id) => document.getElementById(id)?.click()", element_id
-        )
-        self._pause()
-        self.screenshot(label)
+        clicked = self._page.evaluate(CLICK_ID_JS, element_id)
+        self._after_click(clicked, f"watch click target not found: #{element_id}", label)
 
     def click_nth(self, prefix: str, suffix: str, index: int, label: str) -> None:
-        self._page.evaluate(
-            """([p, s, n]) => {
-              const all = [...document.querySelectorAll('[id^="' + p + '"]')]
-                .filter(e => e.id.endsWith(s));
-              if (all[n]) all[n].click();
-            }""",
-            [prefix, suffix, index],
+        clicked = self._page.evaluate(CLICK_NTH_JS, [prefix, suffix, index])
+        self._after_click(
+            clicked,
+            f"watch click target not found: {prefix}*{suffix}[{index}]",
+            label,
         )
-        self._pause()
-        self.screenshot(label)
 
     def click_level(self, level: int, label: str = "level") -> None:
-        self._page.evaluate(
-            """(n) => {
-              const re = new RegExp('[?&]lev=' + n + '(&|$)');
-              const a = [...document.querySelectorAll('a[href]')]
-                .find(a => re.test(a.href));
-              if (a) a.click();
-            }""",
-            level,
-        )
-        self._pause()
-        self.screenshot(label)
+        clicked = self._page.evaluate(CLICK_LEVEL_JS, level)
+        self._after_click(clicked, f"watch level link not found: {level}", label)
 
     def fill_captcha(self) -> None:
         # Local import: mirror imports ops at module level.
-        from .mirror import fill_captcha as _fill
+        from .captcha import fill_captcha as _fill
 
         _fill(self)
 
@@ -87,16 +92,7 @@ class WatchOps:
         """Display submitted source in the mirrors editor (Ace + textarea)."""
         if self._page is None:
             return
-        self._page.evaluate(
-            """(c) => {
-              const t = document.querySelector('textarea[name=txtCode]');
-              if (t) t.value = c;
-              if (window.ace) for (const id of ['ctracktxtCode', 'ctutortxtCode']) {
-                try { ace.edit(id).setValue(c, -1); } catch (e) {}
-              }
-            }""",
-            code,
-        )
+        self._page.evaluate(SHOW_CODE_JS, code)
         self._pause()
         self.screenshot("submitted")
 
@@ -104,14 +100,7 @@ class WatchOps:
         """Display submitted multifib answers in the mirror's blank inputs."""
         if self._page is None:
             return
-        self._page.evaluate(
-            """(vals) => {
-              const inputs = document.querySelectorAll(
-                '#multifibpanel input[type=text]');
-              vals.forEach((v, i) => { if (inputs[i]) inputs[i].value = v; });
-            }""",
-            list(values),
-        )
+        self._page.evaluate(SHOW_BLANKS_JS, list(values))
         self._pause()
         self.screenshot("submitted")
 

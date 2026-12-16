@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from ..htmlutil import first, iter_nodes, parse_html, raw_text, text_of
+from ..htmltext import raw_text, text_of
+from ..htmlutil import first, iter_nodes, parse_html
 
 _THEME_TOKENS = {
     "ambiance", "chaos", "cobalt", "idle_fingers", "krtheme", "kr_theme",

@@ -13,7 +13,7 @@ from pathlib import Path
 import httpx
 
 from .. import problems
-from ..session import find_form_with_field
+from ..session import find_form_with_field, form_view_state
 from .captcha import solve_captcha_png
 from .captcha_store import (
     CaptchaChallenge,
@@ -45,20 +45,14 @@ def _save_challenge(
     )
 
 
-def submit_captcha(
-    client: httpx.Client,
-    page_html: str,
+def _resolve_answer(
     detail: problems.ProblemDetail,
     captcha_answer: int | None,
     captcha_prompt: CaptchaPrompt,
-    fallback_path: str,
     *,
-    captcha_out: str | Path | None = None,
-    captcha_dir: str | Path | None = None,
-) -> Editor:
-    form = find_form_with_field(page_html, "capval")
-    if form is None:
-        raise SolverError("detail page has no captcha form")
+    captcha_out: str | Path | None,
+    captcha_dir: str | Path | None,
+) -> int:
     answer = captcha_answer
     if answer is None and detail.captcha_png:
         answer = solve_captcha_png(detail.captcha_png)
@@ -79,11 +73,32 @@ def submit_captcha(
             )
     if answer is None:
         raise SolverError("captcha decode failed -- pass --captcha <answer>")
+    return answer
+
+
+def submit_captcha(
+    client: httpx.Client,
+    page_html: str,
+    detail: problems.ProblemDetail,
+    captcha_answer: int | None,
+    captcha_prompt: CaptchaPrompt,
+    fallback_path: str,
+    *,
+    captcha_out: str | Path | None = None,
+    captcha_dir: str | Path | None = None,
+) -> Editor:
+    form = find_form_with_field(page_html, "capval")
+    if form is None:
+        raise SolverError("detail page has no captcha form")
+    answer = _resolve_answer(
+        detail, captcha_answer, captcha_prompt,
+        captcha_out=captcha_out, captcha_dir=captcha_dir,
+    )
     data = {
         "capval": str(answer),
         "proceedbtn": "",
         "code_SUBMIT": "1",
-        "jakarta.faces.ViewState": dict(form.fields)["jakarta.faces.ViewState"],
+        "jakarta.faces.ViewState": form_view_state(form, SolverError),
     }
     editor_html = problems.check_response(
         client.post(form.action or fallback_path, data=data),

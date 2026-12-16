@@ -12,8 +12,8 @@ import re
 
 import httpx
 
-from ..htmlutil import first, iter_nodes, parse_html, text_of
-from ..session import html_to_text
+from ..htmltext import html_to_text, text_of
+from ..htmlutil import first, iter_nodes, parse_html
 from .learn_text import panel_segments, pre_blocks
 from .models import Chapter, ProblemDetail
 from .nav import pick, post_button, set_page_html

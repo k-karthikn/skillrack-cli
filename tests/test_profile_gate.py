@@ -8,6 +8,7 @@ from urllib.parse import parse_qs
 import httpx
 
 from skillrack import session
+from tests.fixtures_resume import RESUME_HTML
 from tests.support import make_client
 
 GATE_HTML = """
@@ -55,6 +56,83 @@ class ProfileGateTests(unittest.TestCase):
 
         with self.assertRaises(session.AuthError):
             session.unlock_profile(make_client(handler), "wrong")
+
+    def test_expired_session_on_get_raises_auth_error(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, text='<form><input name="j_password"></form>')
+
+        with self.assertRaises(session.AuthError) as ctx:
+            session.unlock_profile(make_client(handler), "secret")
+        self.assertIn("session expired", str(ctx.exception))
+
+    def test_expired_session_on_post_raises_auth_error(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET":
+                return httpx.Response(200, text=GATE_HTML)
+            return httpx.Response(200, text='<input name="j_password">')
+
+        with self.assertRaises(session.AuthError) as ctx:
+            session.unlock_profile(make_client(handler), "secret")
+        self.assertIn("session expired", str(ctx.exception))
+
+    def test_missing_viewstate_raises_auth_error(self) -> None:
+        html = GATE_HTML.replace(
+            '<input type="hidden" name="jakarta.faces.ViewState" value="VS-GATE">',
+            "",
+        )
+        with self.assertRaises(session.AuthError):
+            session.unlock_profile(
+                make_client(lambda r: httpx.Response(200, text=html)), "secret"
+            )
+
+    def test_profile_get_transport_error_raises_auth_error(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            raise httpx.ConnectError("offline", request=request)
+
+        with self.assertRaises(session.AuthError) as ctx:
+            session.unlock_profile(make_client(handler), "secret")
+        self.assertIn("profile page request failed", str(ctx.exception))
+
+
+class FetchResumeTests(unittest.TestCase):
+    URL = "https://www.skillrack.com/profile/123/KEY"
+
+    def test_skips_missing_or_foreign_urls(self) -> None:
+        client = make_client(lambda r: httpx.Response(200, text=RESUME_HTML))
+        self.assertIsNone(session.fetch_resume(client, None))
+        self.assertIsNone(
+            session.fetch_resume(client, "https://www.skillrack.com/faces/ui/x.xhtml")
+        )
+
+    def test_success_parses_resume(self) -> None:
+        seen: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(request.url.raw_path.decode())
+            return httpx.Response(200, text=RESUME_HTML)
+
+        resume = session.fetch_resume(make_client(handler), self.URL)
+        assert resume is not None
+        self.assertEqual(resume.gender, "Male")
+        self.assertEqual(resume.stats["PROGRAMS SOLVED"], "45")
+        self.assertEqual(len(resume.certificates), 1)
+        self.assertIn("/faces/resume.xhtml?id=123&key=KEY", seen[0])
+
+    def test_transport_error_warns_and_returns_none(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            raise httpx.ConnectError("offline", request=request)
+
+        with self.assertLogs("skillrack.session.profile", level="WARNING") as logs:
+            result = session.fetch_resume(make_client(handler), self.URL)
+        self.assertIsNone(result)
+        self.assertIn("resume fetch failed", "\n".join(logs.output))
+
+    def test_non_200_warns_and_returns_none(self) -> None:
+        client = make_client(lambda r: httpx.Response(500, text="err"))
+        with self.assertLogs("skillrack.session.profile", level="WARNING") as logs:
+            result = session.fetch_resume(client, self.URL)
+        self.assertIsNone(result)
+        self.assertIn("HTTP 500", "\n".join(logs.output))
 
 
 if __name__ == "__main__":

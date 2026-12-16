@@ -5,8 +5,8 @@ from __future__ import annotations
 import httpx
 
 from .. import problems
-from ..partial import viewstate_of_partial
-from .models import Editor
+from ..partial import PartialResponseError, viewstate_of_partial
+from .models import Editor, SolverError
 
 
 def pf_list(value: str) -> str:
@@ -67,4 +67,7 @@ def post_snapshot(
         }
     )
     xml_text = post_partial(client, editor, data, "snapshot")
-    editor.view_state = viewstate_of_partial(xml_text, editor.view_state)
+    try:
+        editor.view_state = viewstate_of_partial(xml_text, editor.view_state)
+    except PartialResponseError as exc:
+        raise SolverError(str(exc)) from exc

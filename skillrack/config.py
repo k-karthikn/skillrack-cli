@@ -15,11 +15,14 @@ from __future__ import annotations
 
 import contextlib
 import json
+import logging
 import os
 import sys
 import tempfile
 import time
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 APP_DIR_NAME = "skillrack"
 
@@ -72,9 +75,13 @@ def read_json(path: Path) -> dict:
             data = json.load(fh)
     except FileNotFoundError:
         return {}
-    except (OSError, json.JSONDecodeError):
+    except (OSError, json.JSONDecodeError) as exc:
+        logger.warning("could not read %s: %s", path, exc)
         return {}
-    return data if isinstance(data, dict) else {}
+    if not isinstance(data, dict):
+        logger.warning("ignoring non-object JSON in %s", path)
+        return {}
+    return data
 
 
 def _replace(tmp: str, path: Path) -> None:

@@ -49,6 +49,18 @@ class FetchSolvedTests(unittest.TestCase):
                 "bogus",
             )
 
+    def test_missing_selector_form_raises_problems_error(self) -> None:
+        client = make_client(lambda r: httpx.Response(200, text="<div>no form</div>"))
+        with self.assertRaises(problems.ProblemsError):
+            problems.fetch_solved(client, "tracks")
+
+    def test_missing_viewstate_raises_problems_error(self) -> None:
+        html = SOLVED_PAGE_HTML.replace("jakarta.faces.ViewState", "other")
+        client = make_client(lambda r: httpx.Response(200, text=html))
+        with self.assertRaises(problems.ProblemsError) as ctx:
+            problems.fetch_solved(client, "tracks")
+        self.assertIn("ViewState", str(ctx.exception))
+
 
 class SolvedCliTests(unittest.TestCase):
     def test_parser(self) -> None:

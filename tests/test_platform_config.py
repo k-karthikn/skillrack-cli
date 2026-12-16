@@ -59,6 +59,19 @@ class PlatformConfigDirTests(unittest.TestCase):
             config.write_json_private(path, {"username": "roll"})
             self.assertEqual(config.read_json(path), {"username": "roll"})
 
+    def test_read_json_warns_on_bad_json_and_non_object(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "bad.json"
+            bad.write_text("{not json", encoding="utf-8")
+            with self.assertLogs(config.logger, level="WARNING") as logs:
+                self.assertEqual(config.read_json(bad), {})
+            self.assertIn("could not read", "\n".join(logs.output))
+            arr = Path(tmp) / "array.json"
+            arr.write_text("[1, 2]", encoding="utf-8")
+            with self.assertLogs(config.logger, level="WARNING") as logs:
+                self.assertEqual(config.read_json(arr), {})
+            self.assertIn("non-object", "\n".join(logs.output))
+
 
 if __name__ == "__main__":
     unittest.main()

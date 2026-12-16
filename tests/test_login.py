@@ -49,6 +49,48 @@ class LoginTests(unittest.TestCase):
         with self.assertRaises(session.AuthError):
             session.login(make_client(lambda r: httpx.Response(200)), "", "")
 
+    def test_login_get_transport_error_wrapped(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            raise httpx.ConnectError("offline", request=request)
+
+        with self.assertRaises(session.AuthError) as ctx:
+            session.login(make_client(handler), "123456789012", "secret")
+        self.assertIn("cannot reach the login page", str(ctx.exception))
+
+    def test_login_post_transport_error_wrapped(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.path == session.LOGIN_PAGE_PATH:
+                return httpx.Response(200, text="<form></form>")
+            raise httpx.ReadTimeout("slow", request=request)
+
+        with self.assertRaises(session.AuthError) as ctx:
+            session.login(make_client(handler), "123456789012", "secret")
+        self.assertIn("login request failed", str(ctx.exception))
+
+    def test_login_redirect_transport_error_wrapped(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.path == session.LOGIN_PAGE_PATH:
+                return httpx.Response(200, text="<form></form>")
+            if request.url.path == session.LOGIN_PATH:
+                return httpx.Response(
+                    302, headers={"Location": "/faces/ui/profile.xhtml"}
+                )
+            raise httpx.ConnectError("offline", request=request)
+
+        with self.assertRaises(session.AuthError) as ctx:
+            session.login(make_client(handler), "123456789012", "secret")
+        self.assertIn("login redirect failed", str(ctx.exception))
+
+    def test_login_500_raises_auth_error(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.path == session.LOGIN_PAGE_PATH:
+                return httpx.Response(200, text="<form></form>")
+            return httpx.Response(500, text="server error")
+
+        with self.assertRaises(session.AuthError) as ctx:
+            session.login(make_client(handler), "123456789012", "secret")
+        self.assertIn("HTTP 500", str(ctx.exception))
+
     def test_is_authenticated(self) -> None:
         ok = make_client(lambda r: httpx.Response(200, text="<nav>Logout</nav>"))
         self.assertTrue(session.is_authenticated(ok))

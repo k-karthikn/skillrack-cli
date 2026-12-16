@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "user_scripts"))
 
-import easy_run  # noqa: E402
+import easy_run
 
 
 def editor(kind: str = "free", language: str | None = "7", initial: str = ""):

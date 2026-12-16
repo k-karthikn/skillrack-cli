@@ -10,26 +10,7 @@ from pathlib import Path
 
 from skillrack import cli, problems, solver
 from skillrack.cli import interactive_problems
-
-
-class FakePrompter:
-    def __init__(self, answers: list) -> None:
-        self.answers = list(answers)
-
-    def select(self, message: str, choices: list[str]) -> str:
-        answer = self.answers.pop(0)
-        assert answer in choices, f"{answer!r} not in {choices}"
-        return answer
-
-    def fuzzy(self, message: str, choices: list[str]) -> str:
-        return self.select(message, choices)
-
-    def confirm(self, message: str) -> bool:
-        return bool(self.answers.pop(0))
-
-    def text(self, message: str) -> str:
-        return str(self.answers.pop(0))
-
+from tests.support import FakePrompter
 
 LEVEL = problems.Level(label="Level 2", lev=2, href="/x")
 CATEGORY = problems.Category(

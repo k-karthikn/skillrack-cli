@@ -41,6 +41,32 @@ class GetRetryTests(unittest.TestCase):
             nav.get_html(make_client(handler), "/x", "probe")
         self.assertEqual(calls["n"], 1)
 
+    def test_retryable_status_then_success(self) -> None:
+        calls = {"n": 0}
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            calls["n"] += 1
+            if calls["n"] < 3:
+                return httpx.Response(503, text="busy")
+            return httpx.Response(200, text="<a>Logout</a> ok")
+
+        with unittest.mock.patch.object(nav.time, "sleep", lambda _s: None):
+            text = nav.get_html(make_client(handler), "/x", "probe")
+        self.assertIn("ok", text)
+        self.assertEqual(calls["n"], 3)
+
+    def test_persistent_retryable_status_raises_after_3(self) -> None:
+        calls = {"n": 0}
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            calls["n"] += 1
+            return httpx.Response(503, text="busy")
+
+        with unittest.mock.patch.object(nav.time, "sleep", lambda _s: None), \
+                self.assertRaises(nav.ProblemsError):
+            nav.get_html(make_client(handler), "/x", "probe")
+        self.assertEqual(calls["n"], 3)
+
     def test_persistent_timeout_raises_after_3(self) -> None:
         calls = {"n": 0}
 

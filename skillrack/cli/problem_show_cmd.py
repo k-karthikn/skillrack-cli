@@ -25,6 +25,41 @@ def cmd_problems_show(args: argparse.Namespace) -> int:
         return code
 
 
+def _save_captcha(detail, args: argparse.Namespace) -> tuple[object | None, int]:
+    captcha_dir = getattr(args, "captcha_dir", None)
+    if not (args.captcha_out or captcha_dir):
+        return None, 0
+    if detail.captcha_png is None:
+        return None, fail("no captcha image on the detail page")
+    try:
+        if args.captcha_out:
+            return save_captcha_out(detail.captcha_png, args.captcha_out), 0
+        return save_captcha_image(
+            detail.captcha_png, directory=captcha_dir,
+            program_id=detail.program_id,
+        ), 0
+    except OSError as exc:
+        return None, fail(f"cannot write captcha image: {exc}")
+
+
+def _print_detail(detail, saved) -> None:
+    print(f"ProgramID: {detail.program_id}")
+    if detail.set_title:
+        print(f"Set:       {detail.set_title}")
+    print(f"Title:     {detail.title}")
+    if detail.time_limit_ms is not None:
+        print(f"Time limit: {detail.time_limit_ms} millisecs")
+    if detail.statement:
+        print()
+        print(detail.statement)
+    if saved is not None:
+        print(f"\ncaptcha image saved to {saved}")
+    elif detail.captcha_present:
+        print("\ncaptcha: present (use --captcha-out/--captcha-dir to save the image)")
+    else:
+        print("\ncaptcha: none")
+
+
 def _show_inner(args: argparse.Namespace) -> int:
     client = require_client()
     if client is None:
@@ -44,34 +79,8 @@ def _show_inner(args: argparse.Namespace) -> int:
     except (problems.ProblemsError, session.AuthError) as exc:
         return fail(str(exc))
     session.save_cookies(client)
-    saved = None
-    captcha_dir = getattr(args, "captcha_dir", None)
-    if args.captcha_out or captcha_dir:
-        if detail.captcha_png is None:
-            return fail("no captcha image on the detail page")
-        try:
-            if args.captcha_out:
-                saved = save_captcha_out(detail.captcha_png, args.captcha_out)
-            else:
-                saved = save_captcha_image(
-                    detail.captcha_png, directory=captcha_dir,
-                    program_id=detail.program_id,
-                )
-        except OSError as exc:
-            return fail(f"cannot write captcha image: {exc}")
-    print(f"ProgramID: {detail.program_id}")
-    if detail.set_title:
-        print(f"Set:       {detail.set_title}")
-    print(f"Title:     {detail.title}")
-    if detail.time_limit_ms is not None:
-        print(f"Time limit: {detail.time_limit_ms} millisecs")
-    if detail.statement:
-        print()
-        print(detail.statement)
-    if saved is not None:
-        print(f"\ncaptcha image saved to {saved}")
-    elif detail.captcha_present:
-        print("\ncaptcha: present (use --captcha-out/--captcha-dir to save the image)")
-    else:
-        print("\ncaptcha: none")
+    saved, code = _save_captcha(detail, args)
+    if code:
+        return code
+    _print_detail(detail, saved)
     return 0

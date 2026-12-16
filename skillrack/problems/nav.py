@@ -6,7 +6,8 @@ import time
 
 import httpx
 
-from ..session import AuthError, find_form_with_field
+from .. import httputil
+from ..session import find_form_with_field
 from .models import (
     CODE_PROGRAM_PATH,
     GROUP_PATH,
@@ -27,16 +28,7 @@ def level_url(level: int) -> str:
 
 
 def check_response(response: httpx.Response, what: str) -> str:
-    if "/viewexpire.xhtml" in str(response.url):
-        raise ProblemsError(
-            f"{what}: the site expired the view (stale ViewState) -- retry"
-        )
-    if response.status_code != 200:
-        raise ProblemsError(f"{what}: HTTP {response.status_code}")
-    text = response.text
-    if 'name="j_password"' in text and "Logout" not in text:
-        raise AuthError("session expired -- run 'skillrack-cli login'")
-    return text
+    return httputil.check_response(response, what, ProblemsError)
 
 
 def get_html(client: httpx.Client, path: str, what: str) -> str:
@@ -48,11 +40,20 @@ def get_html(client: httpx.Client, path: str, what: str) -> str:
     last: Exception | None = None
     for attempt in range(3):
         try:
-            return check_response(client.get(path), what)
-        except (httpx.TimeoutException, httpx.ConnectError) as exc:
+            response = client.get(path)
+        except httpx.TransportError as exc:
             last = exc
             if attempt < 2:
                 time.sleep(0.5 * (2**attempt))
+            continue
+        if (response.status_code in httputil.RETRYABLE_STATUSES
+                and attempt < 2):
+            last = httputil.ResponseError(
+                f"{what}: HTTP {response.status_code}"
+            )
+            time.sleep(0.5 * (2**attempt))
+            continue
+        return check_response(response, what)
     assert last is not None  # only a retryable failure can leave the loop
     raise last
 

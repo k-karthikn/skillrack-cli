@@ -8,7 +8,7 @@ site.py (Skillrack facade) ──► problems/ solver/ stats/ leaderboards/
         └─► session/ ──► config / credentials/   │
 cli/ (thin: parse args → facade/functions → print) ┘
 watch/ (optional headed mirror, worker thread)
-partial.py / htmlutil.py (shared parsing primitives)
+partial.py / htmlutil.py / htmltext.py / httputil.py (shared primitives)
 ```
 
 Package layout (one concern per subpackage, flat modules only for shared
@@ -17,9 +17,10 @@ primitives and the `site`/`partial`/`config` core):
 | Package | Modules |
 |---|---|
 | `credentials/` | `store.py` (facade) + `keyring_backend.py` + `file_backend.py` |
-| `stats/` | `aggregate.py` (reports shim) + `code.py` + `mcq.py` + `score.py` |
-| `leaderboards/` | `board.py` (fetch) + `format.py` (rendering) |
-| `watch/` | `facade.py` + `worker.py` + `ops.py` + `mirror.py` + `browser.py` |
+| `stats/` | `aggregate.py` (reports shim) + `code.py` + `code_parse.py` + `mcq.py` + `score.py` + `score_parse.py` |
+| `leaderboards/` | `board.py` (fetch) + `parse.py` + `format.py` (rendering) |
+| `watch/` | `facade.py` + `worker.py` + `ops.py` + `scripts.py` + `captcha.py` + `mirror.py` + `browser.py` |
+| `updater/` | `layout.py` + `manifest.py` + `archive.py` + `fetch.py` + `stage.py` + `apply.py` |
 
 Each package `__init__.py` re-exports its public names, so callers keep
 using `from .. import stats` / `stats.score.fetch_score_analysis(...)`.

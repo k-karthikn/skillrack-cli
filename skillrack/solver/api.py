@@ -10,11 +10,17 @@ from __future__ import annotations
 
 import httpx
 
-from ..partial import partial_updates, result_text, viewstate_of_partial
+from ..partial import (
+    PartialResponseError,
+    partial_updates,
+    result_text,
+    viewstate_of_partial,
+)
 from .entry import open_editor
 from .models import Editor, SolverError
 from .payload import form_values, pf_list, post_partial, post_snapshot
-from .run import run_solution, toggle_custom
+from .run import run_solution
+from .run_payload import toggle_custom
 
 
 def save_solution(
@@ -43,8 +49,12 @@ def save_solution(
         }
     )
     xml_text = post_partial(client, editor, data, "save")
-    editor.view_state = viewstate_of_partial(xml_text, editor.view_state)
-    return result_text(partial_updates(xml_text))
+    try:
+        editor.view_state = viewstate_of_partial(xml_text, editor.view_state)
+        updates = partial_updates(xml_text)
+    except PartialResponseError as exc:
+        raise SolverError(str(exc)) from exc
+    return result_text(updates)
 
 
 def solutions_for(editor: Editor, lang: str | None = None) -> dict[str, str]:

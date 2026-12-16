@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from ..htmlutil import first, iter_nodes, parse_html, text_of
-from .profile import html_to_text
+from ..htmltext import html_to_text, text_of
+from ..htmlutil import first, iter_nodes, parse_html
 
 
 @dataclass

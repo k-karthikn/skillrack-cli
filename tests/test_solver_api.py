@@ -11,21 +11,8 @@ from skillrack import solver
 from tests.fixtures_detail import DETAIL_HTML, LIST_HTML
 from tests.fixtures_editor import FREE_EDITOR_HTML, MULTIFIB_EDITOR_HTML
 from tests.fixtures_pages import CATEGORIES_HTML, SETS_HTML, TRACKS_HTML
-from tests.support import make_client
-
-
-def _partial(updates: dict[str, str]) -> str:
-    body = "".join(
-        f'<update id="{uid}"><![CDATA[{content}]]></update>'
-        for uid, content in updates.items()
-    )
-    return (
-        '<?xml version="1.0" encoding="UTF-8"?>'
-        f'<partial-response><changes>{body}</changes></partial-response>'
-    )
-
-
-VS_UPDATE = "j_id__v_0:jakarta.faces.ViewState:1"
+from tests.support import VS_UPDATE, make_client
+from tests.support import partial_xml as _partial
 
 
 class OpenEditorTests(unittest.TestCase):
@@ -55,6 +42,33 @@ class OpenEditorTests(unittest.TestCase):
         )
         self.assertEqual(editor.kind, "multifib")
         self.assertEqual(len(editor.blank_fields), 5)
+
+
+class MalformedPartialTests(unittest.TestCase):
+    def test_run_malformed_partial_raises_solver_error(self) -> None:
+        editor = solver.parse_editor(MULTIFIB_EDITOR_HTML)
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, text="<partial-response><broken")
+
+        with self.assertRaises(solver.SolverError) as ctx:
+            solver.run_solution(
+                make_client(handler),
+                editor,
+                blanks=["void", "int N", "N>0", "N-1", "N"],
+                sleep=lambda _s: None,
+            )
+        self.assertIn("malformed partial response", str(ctx.exception))
+
+    def test_save_malformed_partial_raises_solver_error(self) -> None:
+        editor = solver.parse_editor(FREE_EDITOR_HTML)
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, text="<partial-response><broken")
+
+        with self.assertRaises(solver.SolverError) as ctx:
+            solver.save_solution(make_client(handler), editor, "int main(){}", "C")
+        self.assertIn("malformed partial response", str(ctx.exception))
 
 
 class RunFlowTests(unittest.TestCase):

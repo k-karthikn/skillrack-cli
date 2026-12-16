@@ -15,8 +15,10 @@ from dataclasses import dataclass
 
 import httpx
 
-from ..htmlutil import cells_of, first, iter_nodes, parse_html, text_of
-from ..session import find_form_with_field
+from ..htmltext import cells_of, text_of
+from ..htmlutil import first, iter_nodes, parse_html
+from ..session import find_form_with_field, form_view_state
+from .models import ProblemsError
 from .nav import check_response
 
 VIEW_SOLVED_PATH = "/faces/candidate/viewsolved.xhtml"
@@ -72,12 +74,12 @@ def fetch_solved(client: httpx.Client, kind: str) -> SolvedList:
     page = check_response(client.get(VIEW_SOLVED_PATH), "view-solved page")
     form = find_form_with_field(page, SELECTOR_FIELD)
     if form is None:
-        raise RuntimeError("view-solved selector form not found")
+        raise ProblemsError("view-solved selector form not found")
     data = {
         SELECTOR_FIELD: code,
         SHOW_BUTTON: "",
         "solcnt_SUBMIT": "1",
-        "jakarta.faces.ViewState": dict(form.fields)["jakarta.faces.ViewState"],
+        "jakarta.faces.ViewState": form_view_state(form, ProblemsError),
     }
     html = check_response(
         client.post(VIEW_SOLVED_PATH, data=data), f"view-solved {kind}"

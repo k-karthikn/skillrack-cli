@@ -5,7 +5,8 @@ from __future__ import annotations
 import base64
 import binascii
 
-from ..htmlutil import classes_of, first, iter_nodes, parse_html, raw_text, text_of
+from ..htmltext import raw_text, text_of
+from ..htmlutil import classes_of, first, iter_nodes, parse_html
 from .models import PROGRAM_ID_RE, TIME_LIMIT_RE, ProblemDetail
 
 
@@ -13,7 +14,7 @@ def _decode_captcha_png(src: str) -> bytes | None:
     payload = "".join(src.split(",", 1)[1].split())
     payload += "=" * (-len(payload) % 4)  # server omits padding sometimes
     try:
-        return base64.b64decode(payload)
+        return base64.b64decode(payload, validate=True)
     except (binascii.Error, ValueError):
         return None
 

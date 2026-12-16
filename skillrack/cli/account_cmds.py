@@ -9,6 +9,7 @@ import httpx
 
 from .. import credentials, session
 from ..config import config_dir
+from ..htmltext import html_to_text
 from . import ui
 from .context import PROG, client, fail, session_client, stored_secret
 
@@ -74,7 +75,7 @@ def cmd_profile_show(args: argparse.Namespace) -> int:
     # Same renderer as interactive Profile: styled on a TTY, exact plain
     # text when piped (--raw above stays the explicit full-HTML escape hatch).
     ui.print_profile_text(
-        session.format_profile(info, resume) or session.html_to_text(html))
+        session.format_profile(info, resume) or html_to_text(html))
     return 0
 
 

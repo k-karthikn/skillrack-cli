@@ -56,6 +56,15 @@ class ParserTests(unittest.TestCase):
         self.assertTrue(detail.captcha_present)
         self.assertEqual(detail.captcha_png, PNG_BYTES)
 
+    def test_detail_rejects_invalid_captcha_base64(self) -> None:
+        html = (
+            '<img id="j_id_75" '
+            'src="data:image/png;base64,!!!!">'
+        )
+        detail = problems.parse_problem_detail(html)
+        self.assertTrue(detail.captcha_present)
+        self.assertIsNone(detail.captcha_png)
+
 
 if __name__ == "__main__":
     unittest.main()

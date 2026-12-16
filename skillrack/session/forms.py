@@ -6,6 +6,10 @@ from dataclasses import dataclass, field
 from html.parser import HTMLParser
 
 
+class FormError(RuntimeError):
+    """A scraped form cannot be used for the expected post."""
+
+
 @dataclass
 class Form:
     id: str
@@ -21,6 +25,14 @@ class Form:
         for name, value in self.fields:
             data[name] = value
         return data
+
+    def view_state(self) -> str:
+        value = dict(self.fields).get("jakarta.faces.ViewState")
+        if not value:
+            raise FormError(
+                f"form {self.id or '(unnamed)'!r} has no jakarta.faces.ViewState"
+            )
+        return value
 
 
 class _FormParser(HTMLParser):
@@ -64,3 +76,13 @@ def find_form_with_field(html: str, field_name: str) -> Form | None:
         if field_name in form.field_names():
             return form
     return None
+
+
+def form_view_state(
+    form: Form, error_type: type[Exception] = FormError
+) -> str:
+    """Return the form's ViewState, translating ``FormError`` to a domain error."""
+    try:
+        return form.view_state()
+    except FormError as exc:
+        raise error_type(str(exc)) from exc

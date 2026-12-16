@@ -20,6 +20,36 @@ from .captcha_entry import CaptchaPrompt, submit_captcha
 from .models import Editor, SolverError
 
 
+def _problem_detail(
+    client: httpx.Client,
+    level: int,
+    category_index: int,
+    track_index: int,
+    set_index: int,
+    problem_index: int | None,
+    program_id: int | None,
+) -> tuple[str, problems.ProblemDetail]:
+    try:
+        problem, page_view_state = problems.find_problem(
+            client, level, category_index, track_index, set_index,
+            problem_index=problem_index, program_id=program_id,
+        )
+    except problems.ProblemsError as exc:
+        raise SolverError(str(exc)) from exc
+    detail_html = problems.check_response(
+        client.post(
+            problems.CODE_PROGRAM_PATH,
+            data={
+                "pcform_SUBMIT": "1",
+                "jakarta.faces.ViewState": page_view_state,
+                problem.button_id: problem.button_id,
+            },
+        ),
+        f"problem {problem.program_id}",
+    )
+    return detail_html, problems.parse_problem_detail(detail_html)
+
+
 def open_editor(
     client: httpx.Client,
     level: int,
@@ -43,25 +73,10 @@ def open_editor(
             problem_index, program_id, captcha_answer, captcha_prompt,
             captcha_out=captcha_out, captcha_dir=captcha_dir,
         )
-    try:
-        problem, page_view_state = problems.find_problem(
-            client, level, category_index, track_index, set_index,
-            problem_index=problem_index, program_id=program_id,
-        )
-    except problems.ProblemsError as exc:
-        raise SolverError(str(exc)) from exc
-    detail_html = problems.check_response(
-        client.post(
-            problems.CODE_PROGRAM_PATH,
-            data={
-                "pcform_SUBMIT": "1",
-                "jakarta.faces.ViewState": page_view_state,
-                problem.button_id: problem.button_id,
-            },
-        ),
-        f"problem {problem.program_id}",
+    detail_html, detail = _problem_detail(
+        client, level, category_index, track_index, set_index,
+        problem_index, program_id,
     )
-    detail = problems.parse_problem_detail(detail_html)
     return submit_captcha(
         client, detail_html, detail, captcha_answer, captcha_prompt,
         fallback_path=problems.CODE_PROGRAM_PATH,

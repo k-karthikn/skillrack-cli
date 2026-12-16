@@ -11,10 +11,11 @@ The password itself is never handled here -- callers pass it in from the
 keyring. Nothing in this module prints or logs a secret.
 
 Layout: ``forms`` (HTML scraping), ``client`` (constants + cookies),
-``login`` (FORM auth + identity), ``flow`` (host fallback / reuse),
-``profile`` (re-auth gate + text rendering).
+``account`` (auth models + identity), ``login`` (FORM auth), ``flow``
+(host fallback / reuse), ``profile`` (re-auth gate + text rendering).
 """
 
+from .account import Account, AuthError, RejectedLogin, identify, is_authenticated
 from .client import (
     BASE_URL,
     BASE_URLS,
@@ -32,11 +33,16 @@ from .client import (
     saved_base_url,
 )
 from .flow import authenticate, ensure_session, login_and_identify
-from .forms import Form, find_form_with_field, parse_forms
-from .login import Account, AuthError, RejectedLogin, identify, is_authenticated, login
+from .forms import (
+    Form,
+    FormError,
+    find_form_with_field,
+    form_view_state,
+    parse_forms,
+)
+from .login import login
 from .profile import (
     fetch_resume,
-    html_to_text,
     load_profile,
     profile_info,
     unlock_profile,
@@ -57,6 +63,7 @@ __all__ = [
     "AuthError",
     "Certificate",
     "Form",
+    "FormError",
     "ProfileInfo",
     "RejectedLogin",
     "ResumeInfo",
@@ -65,9 +72,9 @@ __all__ = [
     "ensure_session",
     "fetch_resume",
     "find_form_with_field",
+    "form_view_state",
     "format_profile",
     "has_saved_cookies",
-    "html_to_text",
     "identify",
     "is_authenticated",
     "load_cookies",

@@ -1,13 +1,8 @@
 """Read-only report surfaces: MCQ/code lists plus score and time analysis."""
 
 from . import score
-from .code import (
-    CODE_PATH,
-    CodeReportRow,
-    fetch_code_reports,
-    fetch_code_summary,
-    parse_code_rows,
-)
+from .code import CODE_PATH, fetch_code_reports, fetch_code_summary
+from .code_parse import CodeReportRow, CodeSummary, parse_code_rows
 from .mcq import (
     MCQ_PATH,
     McqDetail,
@@ -24,6 +19,7 @@ __all__ = [
     "CODE_PATH",
     "MCQ_PATH",
     "CodeReportRow",
+    "CodeSummary",
     "McqDetail",
     "McqQuestion",
     "McqReportRow",

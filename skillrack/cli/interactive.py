@@ -17,7 +17,12 @@ from . import ui
 from .context import fail, own_roll
 from .interactive_problems import programming_flow
 from .prompter import InquirerPrompter
-from .stats_cmds import print_mcq_detail, print_score, print_time
+from .stats_cmds import (
+    format_code_summary,
+    print_mcq_detail,
+    print_score,
+    print_time,
+)
 
 
 def _solved_menu(client, prompter) -> bool:
@@ -71,7 +76,7 @@ def _stats_menu(client, prompter) -> bool:
             return False
         idx = next(i for i, r in enumerate(rows) if pick.startswith(r.name))
         with ui.spinner('Loading summary...'):
-            print(stats.fetch_code_summary(client, idx))
+            print(format_code_summary(stats.fetch_code_summary(client, idx)))
         return True
     if section == "score":
         with ui.spinner('Loading score analysis...'):
