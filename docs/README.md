@@ -38,7 +38,7 @@ Credentials: OS keyring (service `skillrack-cli`) when usable, else private 0600
 `credentials.json` fallback in the platform config dir; session cookies in the same
 dir (`cookies.json`, 0600). Env: `SKILLRACK_CREDENTIAL_STORE=auto|keyring|file`,
 `SKILLRACK_PASSWORD` (read-only override), `SKILLRACK_CONFIG_DIR`,
-`SKILLRACK_CAPTCHA_DIR`. Captcha OCR failure saves the PNG and prompts (or raises
+`SKILLRACK_CAPTCHA_DIR`. Captcha decode failure saves the PNG and prompts (or raises
 `CaptchaRequired`); see [09-platforms.md](09-platforms.md). No password ever goes
 through argv or shell history — `login` prompts hidden, or reads `--password-stdin`.
 `logout` deletes both stores + cookies. See [01-login.md](01-login.md#cli-auth-layer-implemented).

@@ -1,7 +1,7 @@
 """Captcha fallback storage: save the raw PNG and expose a challenge.
 
-When OCR cannot read a captcha (missing Pillow/tesseract, blurry image, or
-conflicting votes), the raw image is written to a folder so a human can
+When automatic decoding cannot read a captcha (missing Pillow, unsupported
+image, or unknown glyph), the raw image is written to a folder so a human can
 solve it without restarting the program:
 
 - default folder: ``$SKILLRACK_CAPTCHA_DIR`` or ``captcha-shots/`` (cwd);

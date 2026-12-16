@@ -69,12 +69,12 @@ Checked offline against all 893 recorded statements: 431 replace a pre-filled
 program, 59 restate a signature, 15 insert at a marker, 1 merges into a
 skeleton body, 8 are multifib, 0 refused.
 If no payload exists, the statement is printed and the script prompts for a
-path; a blank answer skips that problem. Captcha OCR failure saves the PNG and
-asks for the answer in the terminal (`skillrack.cli.captcha_prompt`).
+path; a blank answer skips that problem. Captcha decoding failure saves the PNG
+and asks for the answer in the terminal (`skillrack.cli.captcha_prompt`).
 
 The watch browser runs its **own login session** (so it cannot disturb the
 httpx editor's ViewState) and navigates **live, before each run**: it drills
-down to the problem's editor and solves its own captcha by OCR, so you see the
+down to the problem's editor and decodes its own captcha, so you see the
 actual problem page while httpx does the solve. After the run it displays the
 submitted code/blanks in that editor and screenshots it (`watch-shots/`).
 Clicking in that browser does not drive the solve — evaluation still happens
@@ -85,6 +85,6 @@ Two quirks worth knowing:
 - The button id is resolved **before** the run. A passing run removes the
   problem from the list, so resolving afterwards finds nothing — that was a
   real bug here (browser opened, logged in, and never navigated).
-- If the browser's captcha OCR fails, it stays on the gate page and prints a
+- If the browser's captcha decode fails, it stays on the gate page and prints a
   warning; the solve still proceeds. Mirror failures warn on stderr, they
   never block a solve and never fail silently.

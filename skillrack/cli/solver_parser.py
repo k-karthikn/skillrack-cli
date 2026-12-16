@@ -33,13 +33,16 @@ def add_solve_subparser(problems_sub) -> None:
         "--blanks-file", help="JSON list of blank answers (multifib editors)"
     )
     p_solve.add_argument("--lang", help="language label or value, e.g. C or 2")
-    p_solve.add_argument("--captcha", type=int, help="captcha answer (else OCR)")
     p_solve.add_argument(
-        "--captcha-out", help="save the captcha PNG to this exact path if OCR fails"
+        "--captcha", type=int, help="captcha answer (else auto-decode)"
+    )
+    p_solve.add_argument(
+        "--captcha-out",
+        help="save the captcha PNG to this exact path if decoding fails",
     )
     p_solve.add_argument(
         "--captcha-dir",
-        help="save the captcha PNG into this folder if OCR fails "
+        help="save the captcha PNG into this folder if decoding fails "
         "(default: $SKILLRACK_CAPTCHA_DIR or captcha-shots)",
     )
     p_solve.add_argument("--custom-input", help="custom test input text")
@@ -73,11 +76,13 @@ def add_solve_subparser(problems_sub) -> None:
     sol_target.add_argument("--problem", type=int, help="problem index within the set")
     sol_target.add_argument("--program-id", type=int, help="ProgramID, e.g. 7870")
     p_solution.add_argument("--lang", help="solution language: C/Java/Python3/CPP23")
-    p_solution.add_argument("--captcha", type=int, help="captcha answer (else OCR)")
+    p_solution.add_argument(
+        "--captcha", type=int, help="captcha answer (else auto-decode)"
+    )
     p_solution.add_argument("--captcha-out", help="save captcha PNG if needed")
     p_solution.add_argument(
         "--captcha-dir",
-        help="folder for the saved captcha PNG if OCR fails "
+        help="folder for the saved captcha PNG if decoding fails "
         "(default: $SKILLRACK_CAPTCHA_DIR or captcha-shots)",
     )
     p_solution.add_argument("--watch", action="store_true",
@@ -101,7 +106,7 @@ def add_solve_subparser(problems_sub) -> None:
     p_editor.add_argument("--captcha-out")
     p_editor.add_argument(
         "--captcha-dir",
-        help="folder for the saved captcha PNG if OCR fails",
+        help="folder for the saved captcha PNG if decoding fails",
     )
     p_editor.add_argument("--watch", action="store_true",
                           help="mirror in a headed browser (best-effort)")

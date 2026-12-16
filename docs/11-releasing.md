@@ -65,5 +65,5 @@ PyPI API token, store it as repo secret `PYPI_API_TOKEN`, and add
 - Release assets are the wheel + sdist (`pip install`) plus standalone
   onedir binaries per platform with `version.txt`/`SHA256SUMS`/
   `manifest.json` metadata for the installers + `skillrack-cli update`
-  (core deps only — no Playwright/Pillow; Android uses the pip wheel).
+  (core deps incl. Pillow — no Playwright; Android uses the pip wheel).
   See `docs/12-binary-install-update.md`.

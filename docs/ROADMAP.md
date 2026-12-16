@@ -1,6 +1,7 @@
 # Roadmap (moved from AGENTS.md §10, 2026-12-13)
 
-Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
+Engine: **httpx core** + exact bitmap captcha decoder (Pillow); Playwright =
+mapping/fallback only.
 
 ## Done
 
@@ -16,6 +17,7 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
 - [x] Endpoint/action map consolidated — `docs/07-action-map.md`
 - [x] Level 100 (Prime) removed from CLI (manual-test plan) — `docs/10-manual-tests.md`
 - [x] Full uncapped crawl verified: exit 0, 518 problems / 58 sets, 0 dupes, no empty sets (2026-12-14)
+- [x] **Deterministic bitmap captcha decoder** (120/120 saved native corpus; manual saved-PNG fallback); old Tesseract OCR path removed — `docs/02-problems.md`
 
 ## Next to implement
 
@@ -53,11 +55,11 @@ Engine: **httpx core** + local captcha OCR; Playwright = mapping/fallback only.
   finding), screenshots per step. Hardened: GET retry/backoff, EOF-safe
   prompts, watch failures never fail commands. (Merged to master.)
 - [x] **Cross-platform hardening** (`feat/cross-platform`, unmerged pending
-  approval): Python ≥3.11 + optional extras (`ocr`, `watch`); platform
+  approval): Python ≥3.11 + optional extra (`watch`); platform
   config dirs; keyring-with-file-fallback credential store
   (`SKILLRACK_CREDENTIAL_STORE`, `SKILLRACK_PASSWORD`); non-fatal captcha
   fallback (save PNG, `--captcha-dir`, prompt, `CaptchaChallenge`/
-  `CaptchaRequired`, missing Pillow/tesseract degrades cleanly); Windows
+  `CaptchaRequired`, missing Pillow degrades cleanly); Windows
   stdio UTF-8 + replace retries; Windows/macOS browser discovery and
   Android/Termux watch graceful no-op. See `docs/09-platforms.md`.
 

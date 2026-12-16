@@ -29,7 +29,7 @@ using `from .. import stats` / `stats.score.fetch_score_analysis(...)`.
 - **problems** — JSF navigation (nav), parsers, datagrid paging,
   crawl+cache, Level-1 learn/harvest, solved counts. All read-only
   except drill-down POSTs that only move server-side view state.
-- **solver** — captcha OCR (consensus, optional Pillow/tesseract),
+- **solver** — captcha bitmap decoding (Pillow, exact glyph lookup),
   editor discovery (free/multifib by DOM, never by title),
   snapshot-before-Run (CODETRACK free only), Ajax Run + result poll,
   entry (captcha submit), `captcha_store`/`captcha_entry` (save raw PNG;
@@ -41,7 +41,7 @@ using `from .. import stats` / `stats.score.fetch_score_analysis(...)`.
 - **site.Skillrack** — the automation API: one client, cached account,
   every area as a method, watch post-hoc mirroring. `open_problem` /
   `solve_problem` accept `captcha_out`/`captcha_dir`/`captcha_prompt`/
-  `captcha_answer`; OCR failure surfaces `solver.CaptchaRequired` so
+  `captcha_answer`; decode failure surfaces `solver.CaptchaRequired` so
   callers can retry without restarting. **This is the intended embedding
   surface** (see `examples/automation_loop.py`).
 - **cli** — argparse + printing only; interactive mode reuses the same
@@ -78,8 +78,8 @@ ViewState (paging does this).
   only. Never commit/paste secrets.
 - **Platforms:** `config.config_dir()` picks Windows `%APPDATA%`,
   macOS Application Support, or XDG/`~/.config`; `SKILLRACK_CONFIG_DIR`
-  overrides all. Missing Pillow/tesseract degrades captcha to manual
-  fallback; missing Playwright/unsupported Android watch only warns.
+  overrides all. Missing Pillow degrades captcha to manual fallback;
+  missing Playwright/unsupported Android watch only warns.
   Details + manual device checklist: `docs/09-platforms.md`.
 
 ## Adding an area (checklist)
@@ -96,5 +96,6 @@ ViewState (paging does this).
   dominated by per-set chain replays (inherent, see above) and the
   site's latency; parallel sessions would need separate logins and
   risk account throttling — not recommended.
-- Captcha OCR: consensus across passes (accuracy > speed, deliberate).
+- Captcha decode: exact bitmap lookup (~0.5 ms/native PNG); unknown formats
+  abstain to the manual saved-PNG prompt.
 - Leaderboard `page=0` parses the initial GET (no extra post).

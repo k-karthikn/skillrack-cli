@@ -1,7 +1,7 @@
 # 8. Program answer / editor formats (survey)
 
 **Status:** mapped (read-only). Verified 2026-12-14 — 92 editor opens attempted,
-65 succeeded; **no Save/Run**, nothing marked solved. OCR captcha failures and
+65 succeeded; **no Save/Run**, nothing marked solved. Captcha decode failures and
 already-completed tutorial chapters are the only misses (no unknown editor
 shape). Method: `skillrack.solver.entry.open_editor()` over a stratified
 sample of the 518-problem cache (`~/.config/skillrack/cache/`) + Level-1
@@ -65,7 +65,7 @@ works for #1–#4; tutor #5/#6 use the same free path with snapshot disabled.
 - Probes: `format_probe.py` (43 opens, 37 ok), `format_probe2.py` (22/13),
   `format_probe3.py` (11/3), `format_probe4.py` (16/12) — scripts and result
   JSON in `/tmp/opencode/`.
-- Misses were: 2 already-solved IDs removed from list, ~6 captcha OCR
+- Misses were: 2 already-solved IDs removed from list, ~6 captcha
   failures, several already-completed tutorial chapters (summary view), and
   2 wrong category indices in a retry — none revealed a new format.
 - **Not covered:** Level-1 CODETRACK tracks (C-INTRO etc., not exposed by the

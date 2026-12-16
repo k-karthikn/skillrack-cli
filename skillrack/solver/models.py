@@ -10,7 +10,7 @@ class SolverError(RuntimeError):
 
 
 class CaptchaRequired(SolverError):
-    """Captcha OCR failed; the raw image was saved for a human answer.
+    """Captcha decoding failed; the raw image was saved for a human answer.
 
     The caller can show ``image_path`` / ``directory``, then retry with
     ``captcha_answer=<answer>`` (or pass a ``captcha_prompt`` callback) --

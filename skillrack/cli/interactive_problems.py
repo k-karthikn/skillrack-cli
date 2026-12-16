@@ -52,7 +52,7 @@ def _solve(
     problem_index, program_id, preset_solution, preset_blanks,
 ) -> None:
     try:
-        # No spinner around open_editor: a failed OCR prompt needs a clean
+        # No spinner around open_editor: a failed decode prompt needs a clean
         # terminal for the human answer, and CaptchaRequired is non-fatal.
         editor = solver.open_editor(
             client, level, category, track, set_index,

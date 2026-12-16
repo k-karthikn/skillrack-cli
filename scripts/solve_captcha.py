@@ -2,8 +2,7 @@
 """Decode a SkillRack arithmetic captcha PNG.
 
 Thin wrapper over ``skillrack.solver.captcha`` so the script and the
-CLI always use the same preprocessing/consensus logic (single source of
-truth).
+CLI always use the same bitmap decoder (single source of truth).
 
 Usage:
     uv run python scripts/solve_captcha.py captcha.png

@@ -57,4 +57,4 @@ inject a persistent init script rewriting the form action to
 
 Arithmetic PNGs decode locally — not a blocker:
 `python3 scripts/solve_captcha.py <png>` or `echo <b64> | python3 scripts/solve_captcha.py -`.
-For httpx flows see `skillrack/solver/captcha.py` (same OCR + upscale retry).
+For httpx flows see `skillrack/solver/captcha.py` (same bitmap decoder).

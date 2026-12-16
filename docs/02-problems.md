@@ -1,7 +1,7 @@
 # Step 2 — Problems / Practice (list → detail → solver)
 
 Status: **mapped (works)**. List/detail/solver flows reproduced end-to-end.
-Captcha gate is real (image arithmetic), OCR-assisted with consensus; ambiguous cases fall back to a human.
+Captcha gate is real (image arithmetic), decoded locally with an exact bitmap lookup; unknown cases fall back to a human.
 
 ## Hierarchy
 
@@ -51,32 +51,34 @@ Everything below is a form POST to the same page with `jakarta.faces.ViewState` 
 - Captcha is a small **arithmetic PNG** rendered inline as `data:image/png;base64,...` (no external URL, no audio). Examples seen: `70+10=`, `64+20=`.
 - The PNG also contains the user's id as background noise; the actual challenge is the `<a> <op> <b>=` line.
 
-### Decoding (hardened 2026-12-14)
+### Decoding (bitmap 2026-12-16)
 
 ```sh
 echo "<BASE64>" | uv run python scripts/solve_captcha.py -   # prints answer, or exits 1
 uv run python scripts/benchmark_captcha.py CAPTCHA_DIR        # labelled corpus scorecard
 ```
 
-Single source of truth: `skillrack/solver/captcha.py` (the script is a thin
-wrapper). Pipeline: Pillow preprocessing (grayscale, 4x upscale, crop the id
-line, threshold/invert variants) -> tesseract passes (PSM 6/7, digit
-whitelist) -> strict `A op B =` parse with glyph normalisation (`l/I -> 1`,
-`O -> 0`, spaced digits, `x/× -> *`) -> **weighted variant-level consensus**.
-Clean full-image variants count 2, cropped/inverted count 1; a competing
-answer needs score >= 4 to win. Ties/disagreements return `None` (human
-fallback), never a guess. Two live failure classes this fixes: a first-pass
-false positive (`27+410` vs `27+10`) and a crop-induced `5->9` misread.
+Single source of truth: `skillrack/solver/captcha.py`; decoder is
+`skillrack/solver/captcha_bitmap.py` (Pillow only). Native PNGs are 350x50,
+two-color, fixed pixel font: line 1 is `<roll>@vec` noise, line 2 is `A+B=`.
+Crop bottom 45% -> tight bbox -> column runs -> exact lookup in 12 embedded
+glyph bitmaps (`0-9`, `+`, `=`) -> strict `A+B=` check. Any unknown glyph,
+changed layout, resized screenshot or invalid PNG returns `None` (never a
+guess) and falls back to the saved-PNG manual prompt.
 
-Offline: `tests/test_solver_captcha.py` (16 tests). Live: 5 saved samples
-solved 5/5, 0 wrong. `scripts/benchmark_captcha.py` scores a labelled corpus
-(`answers.tsv` or `<answer>_*.png`) and exits 1 on any wrong answer.
+Verified on 120 saved native captchas: 120/120 exact (~0.5 ms mean; the old
+tesseract consensus baseline was 117/120 at ~2.8 s mean and has been removed).
+Offline: `tests/test_captcha_bitmap.py`. Live: earlier 5 saved samples solved
+5/5, 0 wrong. Live online 2026-12-16: 5 fresh read-only decodes + 1 captcha
+submitted to program 7864, site accepted and opened `free` editor (no code run
+or solution submitted). `scripts/benchmark_captcha.py` scores a labelled
+corpus and exits 1 on any wrong answer.
 
 ### CLI implication
 
 - Listing/detail scraping is straightforward (parse HTML).
-- Entering the solver requires solving the captcha. Full unattended bypass is not appropriate; prefer a human-in-the-loop (show image / prompt) or a local OCR assist with fallback to manual.
-- Fallback is non-fatal (2026-12-15): on OCR failure the raw PNG is saved first
+- Entering the solver requires solving the captcha. Full unattended bypass is not appropriate; prefer a human-in-the-loop (show image / prompt) or a local bitmap decoder with fallback to manual.
+- Fallback is non-fatal (2026-12-15): on decode failure the raw PNG is saved first
   (`--captcha-out PATH`, else `--captcha-dir DIR`/`$SKILLRACK_CAPTCHA_DIR`/
   `captcha-shots/`, unique `captcha-<id>-<timestamp>.png`), the CLI/interactive
   prompt shows path + folder and asks up to 3 times for the numeric answer
@@ -85,7 +87,7 @@ solved 5/5, 0 wrong. `scripts/benchmark_captcha.py` scores a labelled corpus
   CLI prints the path with exit 1 (no traceback); interactive returns to the
   menu; library callers catch it and retry with `captcha_answer=` or pass a
   `captcha_prompt` callback (`CaptchaChallenge(png, image_path, directory,
-  program_id)`). Missing Pillow or tesseract simply degrades to this fallback.
+  program_id)`). Missing Pillow simply degrades to this fallback.
   `problems show` also accepts `--captcha-out`/`--captcha-dir` to save the
   detail PNG directly.
 
@@ -191,7 +193,7 @@ Raw result summary: `.playwright-cli/2026-12-13-cognizant-6695-result.json`.
 
 ### InfyTQ sample (editor mapped; Run not tested)
 
-Read-only path opened `InfyTQ SET 001` → ProgramID 8854, “Pronic Integers in N” (standard input/output problem). The detail page requires an arithmetic CAPTCHA. After user approval, the local image was visually read as `21+1=` after the helper’s first OCR pass failed; submitting 22 opened the editor. The prompt takes `N` up to `10^20` and prints pronic values from consecutive substrings in order.
+Read-only path opened `InfyTQ SET 001` → ProgramID 8854, “Pronic Integers in N” (standard input/output problem). The detail page requires an arithmetic CAPTCHA. After user approval, the local image was visually read as `21+1=` after the helper’s first pass failed; submitting 22 opened the editor. The prompt takes `N` up to `10^20` and prints pronic values from consecutive substrings in order.
 
 - Editor form `code` posts to the same `codeprogram.xhtml`; fields include `langs_input`, `txtCode`, `j_id_bf` Save, and `j_id_bg` Run.
 - Ace editor is `ctracktxtCode`, initially `#Your code below`; hidden `txtCode` matches it.
@@ -238,7 +240,7 @@ skillrack-cli problems show      --level 2 --category 0 --track 1 --set 0 --prog
 ```
 
 `show` prints ProgramID/set/title/time-limit/statement and can save the
-captcha PNG for a human/OCR assist (`--captcha-dir` defaults to
+captcha PNG for a human/decode assist (`--captcha-dir` defaults to
 `$SKILLRACK_CAPTCHA_DIR` or `captcha-shots/`).
 
 ### Solver entry + Save/Run (implemented, `skillrack/solver/`)
@@ -254,7 +256,7 @@ skillrack-cli problems solve ... --file solution.c [--save-only]
 ```
 
 Live verification 2026-12-13 (KICKSTART PLUS Recursion, ProgramID 9862):
-captcha OCR → editor → custom toggle → custom Run passed; real Run passed
+captcha bitmap decode → editor → custom toggle → custom Run passed; real Run passed
 (9862 removed from the list). Hard-won httpx rules (browser capture diffed
 against ours):
 
@@ -270,11 +272,11 @@ against ours):
 5. Two editor shapes: free-code (`txtCode` textarea + Ace) vs multifib
    (`#multifibpanel` `<pre>` fragments + blank text inputs, no Save).
    The parser discovers either from the DOM.
-6. Captcha OCR: Pillow preprocessing + multi-variant tesseract with
-   weighted consensus (see "Decoding (hardened)" above); ImageMagick no
-   longer needed. `--captcha` / `--captcha-out` / `--captcha-dir` + prompt
-   remain the non-fatal human fallback (Pillow is an optional `ocr` extra;
-   without it OCR is skipped straight to the saved-PNG prompt).
+6. Captcha decode: exact bitmap lookup (`skillrack/solver/captcha_bitmap.py`,
+   Pillow core dependency; see "Decoding (bitmap 2026-12-16)" above).
+   `--captcha` / `--captcha-out` / `--captcha-dir` + prompt remain the
+   non-fatal human fallback; without Pillow decoding is skipped straight to
+   the saved-PNG prompt.
 
 Free-editor Save/Run **live-verified 2026-12-14** (ProgramID 7866:
 custom test passed via CLI and in browser; approved real run passed

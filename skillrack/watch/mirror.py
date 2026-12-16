@@ -74,7 +74,7 @@ def fill_captcha(watcher: "BrowserWatch") -> None:
         raise WatchError("captcha image decode failed") from exc
     answer = solve_captcha_png(png)
     if answer is None:
-        raise WatchError("captcha OCR failed in watch browser")
+        raise WatchError("captcha decode failed in watch browser")
     watcher._page.evaluate(
         "(a) => { document.querySelector('input[name=\"capval\"]').value = a;"
         " document.getElementById('proceedbtn').click(); }",

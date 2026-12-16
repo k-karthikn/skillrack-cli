@@ -2,8 +2,8 @@
 
 CLI for skillrack.com (`skillrack:main`, Python ≥3.11, uv). **Map first,
 code second:** explore live in a browser, record evidence in `docs/`, then
-implement. Engine (decided): **httpx core** + local captcha OCR (optional
-extra); Playwright optional for mapping/watch fallback.
+implement. Engine (decided): **httpx core** + deterministic local bitmap
+captcha decoder (Pillow); Playwright optional for mapping/watch fallback.
 
 ## Read order (token-saving for agents)
 
@@ -65,7 +65,7 @@ Done = reproducible from the doc alone, ~90–99% reliable.
 ```
 skillrack/session/    forms, client (cookies), login, flow, profile
 skillrack/problems/   models, parsers_*, nav, paging(+fetch), crawl, cache, learn, api
-skillrack/solver/     captcha(+preprocess), captcha_store/entry, editor(+parts), ajax*, payload, entry, api, run
+skillrack/solver/     captcha(+bitmap), captcha_store/entry, editor(+parts), ajax*, payload, entry, api, run
 skillrack/site.py     Skillrack library facade (automation API) + site_mirror.py
 skillrack/watch/      facade/worker/ops/mirror/browser discovery (best-effort)
 skillrack/stats/      aggregate (reports shim), code, mcq, score analysis
@@ -76,12 +76,12 @@ skillrack/credentials/  store facade + keyring_backend/file_backend
 skillrack/cli/        context, *_cmds, parser(s), main, interactive*, ui, prompter, captcha_prompt
 skillrack/            htmlutil.py, partial.py, config.py (shared primitives/core)
 tests/                    split by concern (+ support.py, fixtures_*.py)
-scripts/solve_captcha.py  tesseract helper (mirrors solver/captcha.py)
+scripts/solve_captcha.py  captcha decode helper (mirrors solver/captcha.py)
 scripts/                stamp_version/package_binary/make_release_manifest + install.sh/.ps1
 user_scripts/             library-driven personal automations (solve_easy_level2.py)
 ```
 Docs naming: `NN-kebab-case.md` in exploration order. Gitignored, never
-commit: `.auth/`, `.playwright-cli/`, `traces/`, `dumps/`, `logs/`.
+commit: `.auth/`, `.playwright-cli/`, `traces/`, `dumps/`, `logs/`, `lab/`.
 
 ## Doc map
 

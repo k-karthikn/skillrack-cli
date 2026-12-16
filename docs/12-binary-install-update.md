@@ -3,10 +3,10 @@
 Status: implemented 2026-12-15 on `feat/binary-releases`. Linux x86_64
 verified end-to-end locally (build → install.sh → update → rollback);
 Linux arm64 / Windows x64 verified by CI config + smoke steps on first
-tag run. `--watch` (Playwright) and captcha OCR (Pillow+tesseract) stay
-**pip-only extras**: binary builds sync core deps only, and both features
-already degrade gracefully without their deps. Android/Termux uses the
-pip wheel (glibc binaries cannot run on Android/Bionic).
+tag run. `--watch` (Playwright) stays a **pip-only extra**: binary builds
+sync core deps (including Pillow for the bitmap captcha decoder), and watch
+degrades gracefully without Playwright. Android/Termux uses the pip wheel
+(glibc binaries cannot run on Android/Bionic).
 
 ## Artifacts (per release, attached to the GitHub Release)
 

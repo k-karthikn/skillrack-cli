@@ -1,9 +1,9 @@
 # PyInstaller spec: onedir console binary, core deps only.
 # Build on the target OS/arch (PyInstaller is not a cross-compiler), e.g.:
 #   uv run --with pyinstaller python -m PyInstaller --noconfirm --clean packaging/skillrack.spec
-# Output: dist/skillrack-cli/ (exe + _internal/). Playwright/Pillow are
-# excluded even if present: --watch and captcha OCR stay pip-only extras;
-# both already degrade gracefully when their deps are missing.
+# Output: dist/skillrack-cli/ (exe + _internal/). Playwright is excluded:
+# --watch stays a pip-only extra and degrades gracefully when missing.
+# Captcha bitmap decoding uses Pillow, which is a core dependency.
 
 import os
 import sys
@@ -37,7 +37,6 @@ except Exception:
 
 excludes = [
     "playwright",  # --watch extra (pip only)
-    "PIL",  # ocr extra (pip only; needs external tesseract anyway)
     "tkinter",
     "idlelib",
     "turtle",

@@ -1,4 +1,4 @@
-"""Captcha prompt, optional-dependency degradation, and facade tests."""
+"""Captcha prompt, graceful-degradation, and facade tests."""
 
 from __future__ import annotations
 
@@ -60,21 +60,10 @@ class PromptTests(unittest.TestCase):
 
 
 class OptionalDependencyTests(unittest.TestCase):
-    def test_missing_tesseract_degrades_to_none(self) -> None:
-        from skillrack.solver import captcha
-
-        with unittest.mock.patch.object(captcha.shutil, "which", return_value=None):
-            self.assertIsNone(captcha.solve_captcha_png(PNG_BYTES))
-
     def test_missing_pillow_degrades_to_none(self) -> None:
         from skillrack.solver import captcha
 
-        with unittest.mock.patch.dict(
-            sys.modules, {"skillrack.solver.captcha_preprocess": None}
-        ), unittest.mock.patch.object(
-            captcha.shutil, "which", return_value="/usr/bin/tesseract"
-        ):
-            self.assertEqual(captcha._candidate_answers(PNG_BYTES), [])
+        with unittest.mock.patch.dict(sys.modules, {"PIL": None, "PIL.Image": None}):
             self.assertIsNone(captcha.solve_captcha_png(PNG_BYTES))
 
 

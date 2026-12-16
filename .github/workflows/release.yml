@@ -78,7 +78,7 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
 
   build-binaries:
-    # Standalone onedir binaries (core deps only: no Playwright/Pillow),
+    # Standalone onedir binaries (core deps incl. Pillow; no Playwright),
     # built per-OS/arch (PyInstaller is not a cross-compiler). Android/
     # Termux stays on the pip wheel -- see docs/12-binary-install-update.md.
     needs: test

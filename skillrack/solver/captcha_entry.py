@@ -1,6 +1,6 @@
-"""Captcha gate: OCR -> save raw image -> human prompt / CaptchaRequired.
+"""Captcha gate: decode -> save raw image -> human prompt / CaptchaRequired.
 
-On OCR failure the raw PNG is always saved first (``--captcha-out`` exact
+On decode failure the raw PNG is always saved first (``--captcha-out`` exact
 path, else ``--captcha-dir`` / ``$SKILLRACK_CAPTCHA_DIR`` / ``captcha-shots``)
 so callers can show the user where it is and continue without restarting.
 """
@@ -70,7 +70,7 @@ def submit_captcha(
             answer = captcha_prompt(challenge)
         if answer is None:
             raise CaptchaRequired(
-                "captcha OCR failed; raw image saved to "
+                "captcha decode failed; raw image saved to "
                 f"{challenge.image_path} (folder: {challenge.directory}) -- "
                 "solve it and pass --captcha <answer> (or set captcha_prompt)",
                 image_path=challenge.image_path,
@@ -78,7 +78,7 @@ def submit_captcha(
                 program_id=detail.program_id,
             )
     if answer is None:
-        raise SolverError("captcha OCR failed -- pass --captcha <answer>")
+        raise SolverError("captcha decode failed -- pass --captcha <answer>")
     data = {
         "capval": str(answer),
         "proceedbtn": "",

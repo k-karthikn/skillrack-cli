@@ -11,7 +11,7 @@ checklist below.
 | Core CLI (`httpx` auth/browse/solve) | yes | yes | yes | yes |
 | Config dir | `$XDG_CONFIG_HOME/skillrack` or `~/.config/skillrack` | `~/Library/Application Support/skillrack` | `%APPDATA%\skillrack` | Termux uses XDG/`~/.config` fallback |
 | Credentials | OS keyring, else private `credentials.json` | Keychain, else private file | Credential Locker, else private file | private `credentials.json` (0600) |
-| Captcha OCR (optional `ocr` extra) | Pillow + tesseract | Pillow + `brew install tesseract` | Pillow + tesseract on PATH | Pillow + `pkg install tesseract`; else manual fallback |
+| Captcha auto-decode (core Pillow) | exact bitmap lookup | exact bitmap lookup | exact bitmap lookup | exact bitmap lookup; else manual fallback |
 | Captcha manual fallback (saved PNG + prompt) | yes | yes | yes | yes |
 | Watch mirror (optional `watch` extra) | system Chromium-family | installed Chrome/Edge/Chromium/Brave app | installed Chrome/Edge/Chromium/Brave | **unsupported** — clear warning, command continues |
 | Bundled `playwright` browser | `uv sync --extra watch` + `playwright install chromium` | same | same | not recommended |
@@ -22,10 +22,9 @@ Tests can point it at a temp dir without touching user state.
 ## Python and dependencies
 
 - `requires-python = ">=3.11"`; CLI entry point `skillrack:main`.
-- Core (`uv sync`): `httpx`, `inquirerpy`, `keyring`, `rich`.
-- Optional extras: `--extra ocr` (`pillow`), `--extra watch` (`playwright`),
-  `--extra all` (both).
-- Missing Pillow or `tesseract` is **not** an error: OCR returns `None` and
+- Core (`uv sync`): `httpx`, `inquirerpy`, `keyring`, `pillow`, `rich`.
+- Optional extra: `--extra watch` (`playwright`).
+- Missing Pillow is **not** an error: the bitmap decoder returns `None` and
   the captcha flow falls back to saving the PNG + human prompt.
 - Missing `playwright` only affects `--watch`; watch failures print
   `watch unavailable: ...` and never abort the command.
@@ -61,7 +60,7 @@ Details:
 
 ## Captcha fallback (non-fatal)
 
-On OCR failure (missing extras/tesseract, blurry image, conflicting votes):
+On decode failure (unsupported image or missing Pillow):
 
 1. Raw PNG is saved before prompting:
    - `--captcha-out PATH`: exact file path;
@@ -88,8 +87,8 @@ On OCR failure (missing extras/tesseract, blurry image, conflicting votes):
   at CLI startup (legacy code pages no longer crash on symbols).
 - Config writes retry `os.replace` on transient `PermissionError`
   (antivirus/indexer locks) before failing.
-- Captcha OCR subprocess uses UTF-8 with replacement, timeout 15s, and
-  `CREATE_NO_WINDOW` on Windows.
+- Captcha decoding runs in-process via Pillow; no external OCR binary is
+  required.
 
 ## Watch mirror discovery
 
@@ -111,29 +110,28 @@ On OCR failure (missing extras/tesseract, blurry image, conflicting votes):
 
 Windows (PowerShell):
 
-1. `uv sync --extra all`; `uv run skillrack-cli status` shows
+1. `uv sync --extra watch`; `uv run skillrack-cli status` shows
    `config dir: C:\Users\<you>\AppData\Roaming\skillrack`.
 2. `uv run skillrack-cli login` stores in Credential Locker (or file if
    keyring unavailable); `status`/`whoami` report backend; `logout` clears.
 3. `SKILLRACK_CREDENTIAL_STORE=file` login writes `credentials.json` and
    `status` shows `cred store: file (...)`.
 4. `problems show ... --captcha-dir shots` saves PNG; `problems solve`
-   with OCR forced to fail shows saved path and prompt without crashing.
+   with decoding forced to fail shows saved path and prompt without crashing.
 5. `--watch` finds Edge/Chrome and opens headed mirror (not on Android).
 
 Android Termux / proot-distro:
 
-1. Install Python ≥3.11 + `tesseract` (optional); `pip install .` (or
-   `pip install '.[ocr]'`).
+1. Install Python ≥3.11; `pip install .`.
 2. `skillrack-cli login` succeeds even with no keyring, reports stored in
    `file (...)`, `status` reports `cred store: file (...)`, file mode 0600.
 3. `SKILLRACK_PASSWORD=...` overrides reads without writing the secret.
-4. Simulate OCR failure (`SKILLRACK_CAPTCHA_DIR=shots`, no tesseract or
-   wrong image) → PNG saved, path shown, prompt/retry/skip works.
+4. Simulate decode failure (`SKILLRACK_CAPTCHA_DIR=shots`, unsupported
+   image) → PNG saved, path shown, prompt/retry/skip works.
 5. `problems show ... --watch` prints unsupported warning and completes.
 
 macOS:
 
-1. `uv sync --extra all`; keyring uses Keychain (may prompt once).
+1. `uv sync --extra watch`; keyring uses Keychain (may prompt once).
 2. `--watch` discovers `/Applications/Google Chrome.app` (or Edge/Brave).
 3. Config lives in `~/Library/Application Support/skillrack`.

@@ -18,10 +18,8 @@ curl -fsSL https://github.com/k-karthikn/skillrack-cli/releases/latest/download/
 ```
 
 ```sh
-uv sync                        # core: auth/browse/solve (manual captcha fallback)
-uv sync --extra ocr            # + Pillow for local captcha OCR (needs tesseract)
+uv sync                        # core: auth/browse/solver + Pillow bitmap decoder
 uv sync --extra watch          # + Playwright for --watch headed mirror
-# or: uv sync --extra all
 uv run skillrack-cli --help
 ```
 
@@ -44,12 +42,12 @@ skillrack-cli problems list      --level 2 --category 0 --track 1 --set 0 [--pag
 skillrack-cli problems show      --level 2 --category 0 --track 1 --set 0 --program-id 9866
 skillrack-cli problems crawl     --level 2 --out catalogue.json [--max-problems N]
 
-# Solver (captcha OCR assist; a successful real run marks the problem solved)
+# Solver (bitmap captcha decode; a successful real run marks the problem solved)
 skillrack-cli problems solve --level 2 --category 0 --track 1 --set 0 \
   --program-id 9862 --blanks "void,int N,N>0,N-1,N" \
   --custom-input "5" --custom-expected "1 2 3 4 5"     # safe custom test
 
-# Captcha OCR failure never crashes: raw PNG is saved and you're asked for the
+# Captcha decode failure never crashes: raw PNG is saved and you're asked for the
 # answer (or it raises CaptchaRequired for library callers):
 #   --captcha-out captcha.png | --captcha-dir shots | SKILLRACK_CAPTCHA_DIR=shots
 #   --captcha 48 (provide answer directly; retry without restarting)

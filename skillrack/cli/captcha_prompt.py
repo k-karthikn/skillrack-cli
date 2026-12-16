@@ -15,7 +15,7 @@ from ..solver.captcha_store import CaptchaChallenge
 
 def describe(challenge: CaptchaChallenge) -> None:
     print(
-        "captcha OCR failed; raw image saved to "
+        "captcha decode failed; raw image saved to "
         f"{challenge.image_path}",
         file=sys.stderr,
     )
