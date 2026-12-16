@@ -56,7 +56,15 @@ def print_statement(detail) -> None:
 
 
 def print_profile_text(text: str) -> None:
-    """Styled 'Label: value' lines (profile/score style output)."""
+    """Styled 'Label: value' lines on a TTY; exact plain text when piped.
+
+    Single renderer shared by interactive Profile and `profile show`:
+    same words everywhere, Rich styling only on a terminal, and no
+    wrapping/reflowing when stdout is redirected to a file or pipe.
+    """
+    if not is_terminal():
+        print(text)
+        return
     out = _console()
     for line in text.splitlines():
         if ": " in line:

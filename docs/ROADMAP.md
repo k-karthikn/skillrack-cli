@@ -29,7 +29,9 @@ mapping/fallback only.
 - [x] **Editor View Solution extraction** (`problems solution [--lang]`, lib `site.solution()`/`solver.view_solution()`, interactive "view first" step) — per-language solutions from `#solndiv`, live-verified on 7870.
 - [x] **Solution-harvest helpers**: `problems units` (completed-chapter unit
   solutions) + `problems editor` (read-only editor info) — live-verified.
-- [x] **Profile output cleanup**: `profile show` prints parsed fields only
+- [x] **Profile output cleanup**: `profile show` prints parsed fields only;
+  fetch (`session.load_profile`) and rendering (`ui.print_profile_text`) shared
+  with interactive Profile + lib facade (styled on TTY, plain when piped)
   (`--raw` keeps the full dump), merged with public resume stats +
   certificates from the profile View link — `docs/10-manual-tests.md` §2 resolved.
 - [x] Leaderboards CLI (`leaderboards --type code|mcq [--page N|--all]`) —

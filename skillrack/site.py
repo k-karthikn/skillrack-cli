@@ -46,9 +46,7 @@ class Skillrack:
         password = credentials.get_password()
         if not password:
             raise RuntimeError("no stored password -- run login first")
-        html = session.unlock_profile(self.client, password)
-        info = session.parse_profile(html)
-        resume = session.fetch_resume(self.client, info.profile_url)
+        info, resume = session.load_profile(self.client, password)
         self.save()
         return info, resume
 

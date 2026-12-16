@@ -39,6 +39,23 @@ def unlock_profile(client: httpx.Client, password: str) -> str:
     return response.text
 
 
+def profile_info(client: httpx.Client, html: str):
+    """Parse an unlocked profile page and fetch its public resume."""
+    from .profile_parse import parse_profile
+
+    info = parse_profile(html)
+    return info, fetch_resume(client, info.profile_url)
+
+
+def load_profile(client: httpx.Client, password: str):
+    """Unlock the gate once, then parse + resume.
+
+    The one fetch path shared by CLI `profile show`, interactive Profile,
+    and the library facade -- rendering is the caller's choice.
+    """
+    return profile_info(client, unlock_profile(client, password))
+
+
 def fetch_resume(client: httpx.Client, profile_url: str | None):
     """Public resume page for a profile URL (best-effort; None on failure).
 

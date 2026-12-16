@@ -102,9 +102,7 @@ def _profile_menu(client, prompter) -> bool:
         print(fail("no stored password -- run `login` first"))
         return False
     with ui.spinner('Unlocking profile...'):
-        html = session.unlock_profile(client, password)
-        info = session.parse_profile(html)
-        resume = session.fetch_resume(client, info.profile_url)
+        info, resume = session.load_profile(client, password)
     session.save_cookies(client)
     ui.print_profile_text(session.format_profile(info, resume))
     return True
