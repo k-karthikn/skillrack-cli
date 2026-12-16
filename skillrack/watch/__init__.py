@@ -4,7 +4,7 @@ Public entry points used by the CLI: ``BrowserWatch`` (facade) and
 ``watch_session``. ``browser`` holds the platform guard/browser lookup.
 """
 
-from . import browser  # noqa: F401  (discovery helpers + patch point)
+from . import browser  # discovery helpers + test patch point
 from .facade import BrowserWatch, WatchError
 from .mirror import (
     ensure_logged_in,

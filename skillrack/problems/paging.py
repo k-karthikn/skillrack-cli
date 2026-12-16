@@ -19,10 +19,21 @@ import httpx
 
 from .models import Problem, ProblemsError
 from .nav import problem_list_html
-from .paging_fetch import datagrid_id, fetch_problem_page, page_view_state, paginator_info
+from .paging_fetch import (
+    datagrid_id,
+    fetch_problem_page,
+    page_view_state,
+    paginator_info,
+)
 from .parsers_lists import parse_problems
 
-__all__ = ["ProblemPage", "find_problem", "iter_problem_pages", "list_all_problems", "paginator_info"]
+__all__ = [
+    "ProblemPage",
+    "find_problem",
+    "iter_problem_pages",
+    "list_all_problems",
+    "paginator_info",
+]
 
 
 @dataclass

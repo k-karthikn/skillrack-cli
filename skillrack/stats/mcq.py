@@ -7,11 +7,17 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from ..htmlutil import first, iter_nodes, parse_html, text_of
+from ..htmlutil import cells_of, rows_where
 from ..problems.nav import check_response
 from ..session import find_form_with_field, html_to_text
 
 MCQ_PATH = "/faces/candidate/reportcenter.xhtml"
+# JSF component ids (live-verified; docs/05).
+EXAM_FORM_MARKER = "exam_SUBMIT"
+EXAM_VIEW_BUTTON = "exam:tbl:{row}:j_id_40"
+LIST_TABLE_SUFFIX = "tbl_data"
+Q_TABLE_SUFFIX = "qlist_tbl_data"
+
 REFID_RE = re.compile(r"REFID:\s*(\d+)")
 Q_CELL_RE = re.compile(r"\(REF=(\d+)\)\s*:\s*(.*)")
 Q_LABEL_RE = re.compile(r"^(Q\d+\))\s*(.*)$")
@@ -46,26 +52,14 @@ class McqDetail:
     questions: list[McqQuestion] = field(default_factory=list)
 
 
-def _cells(row) -> list[str]:
-    return [
-        text_of(cell)
-        for cell in row.children
-        if not isinstance(cell, str) and cell.tag == "td"
-    ]
-
-
-def _rows_of(html: str, tbody_suffix: str):
-    root = parse_html(html)
-    tbody = first(root, lambda n: n.attrs.get("id", "").endswith(tbody_suffix))
-    if tbody is None:
-        return []
-    return [n for n in iter_nodes(tbody) if n.tag == "tr"]
+def _table(html: str, suffix: str):
+    return rows_where(html, lambda n: n.attrs.get("id", "").endswith(suffix))
 
 
 def parse_mcq_list(html: str) -> list[McqReportRow]:
     rows: list[McqReportRow] = []
-    for index, tr in enumerate(_rows_of(html, "tbl_data")):
-        cells = _cells(tr)
+    for index, tr in enumerate(_table(html, LIST_TABLE_SUFFIX)):
+        cells = cells_of(tr)
         if len(cells) < 3:
             continue
         ref = REFID_RE.search(cells[0])
@@ -87,22 +81,24 @@ def parse_mcq_list(html: str) -> list[McqReportRow]:
 
 
 def parse_mcq_detail(html: str) -> McqDetail:
-    lines = [l.strip() for l in html_to_text(html).splitlines() if l.strip()]
+    lines = [
+        line.strip() for line in html_to_text(html).splitlines() if line.strip()
+    ]
     summary: list[str] = []
     name = ""
     for line in lines:
-        if line.startswith(("Total TIme", "Total Time", "Scored Date/Time",
-                            "Time Consumed", "Percentage Score")):
-            summary.append(line)
-        elif line.startswith("EXCELLENT") or "Keep it Up" in line:
+        if line.startswith((
+            "Total TIme", "Total Time", "Scored Date/Time",
+            "Time Consumed", "Percentage Score", "EXCELLENT",
+        )) or "Keep it Up" in line:
             summary.append(line)
     for line in lines:
         if " - " in line and len(line) < 80 and "Score Report" not in line:
             name = line
             break
     questions: list[McqQuestion] = []
-    for tr in _rows_of(html, "qlist_tbl_data"):
-        cells = _cells(tr)
+    for tr in _table(html, Q_TABLE_SUFFIX):
+        cells = cells_of(tr)
         if len(cells) < 3:
             continue
         label_match = Q_LABEL_RE.match(cells[0])
@@ -130,13 +126,13 @@ def fetch_mcq_list(client: httpx.Client) -> list[McqReportRow]:
 
 def fetch_mcq_detail(client: httpx.Client, row_index: int) -> McqDetail:
     html = check_response(client.get(MCQ_PATH), "mcq reports")
-    form = find_form_with_field(html, "exam_SUBMIT")
+    form = find_form_with_field(html, EXAM_FORM_MARKER)
     if form is None:
         raise StatsError("mcq report form not found")
-    button = f"exam:tbl:{row_index}:j_id_40"
+    button = EXAM_VIEW_BUTTON.format(row=row_index)
     data = {
         button: button,
-        "exam_SUBMIT": "1",
+        EXAM_FORM_MARKER: "1",
         "jakarta.faces.ViewState": dict(form.fields)["jakarta.faces.ViewState"],
     }
     detail_html = check_response(client.post(MCQ_PATH, data=data), "mcq detail")

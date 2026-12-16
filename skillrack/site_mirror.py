@@ -1,4 +1,4 @@
-"""Watch mirroring for the Skillrack facade (best-effort, but never silent).
+"""Watch mirroring helpers (best-effort, but never silent).
 
 The browser runs its own login session, so navigating it does not disturb
 the httpx client's editor ViewState. A problem's button id must be resolved
@@ -27,6 +27,34 @@ def final_button(client, *, level, category, track, set_index,
     return problem.button_id
 
 
+def resolve_button(site, *, level, category, track, set_index,
+                   problem_index, program_id) -> str | None:
+    """Pre-resolve a problem button; None if the lookup fails.
+
+    The following mirror re-resolves and warns, so the failure is reported
+    once, by the code that can actually continue without the button.
+    """
+    try:
+        return site.problem_button(
+            level, category, track, set_index,
+            problem_index=problem_index, program_id=program_id)
+    except Exception:  # noqa: BLE001 - duck-typed site; any lookup failure
+        return None
+
+
+def replay(watcher, final_button_id: str, *, level, category, track,
+           set_index, editor: bool) -> None:
+    """Drill the watch browser to the problem (or its editor) and screenshot."""
+    fn = watcher.mirror_to_editor if editor else watcher.mirror_to_gate
+    fn(level=level, category=category, track=track,
+       set_index=set_index, final_button_id=final_button_id)
+    watcher.screenshot("after")
+
+
+def warn_failure(exc: Exception) -> None:
+    print(f"watch mirror failed (continuing without it): {exc}", file=sys.stderr)
+
+
 def mirror_after(site, watcher, *, level, category, track, set_index,
                  problem_index, program_id, editor: bool,
                  final_button_id: str | None = None) -> None:
@@ -37,16 +65,13 @@ def mirror_after(site, watcher, *, level, category, track, set_index,
             site.client, level=level, category=category, track=track,
             set_index=set_index, problem_index=problem_index,
             program_id=program_id)
-        fn = watcher.mirror_to_editor if editor else watcher.mirror_to_gate
-        fn(level=level, category=category, track=track,
-           set_index=set_index, final_button_id=final)
-        watcher.screenshot("after")
-    except Exception as exc:  # best-effort: warn, never break the real work
-        print(f"watch mirror failed (continuing without it): {exc}",
-              file=sys.stderr)
+        replay(watcher, final, level=level, category=category, track=track,
+               set_index=set_index, editor=editor)
+    except Exception as exc:  # noqa: BLE001 - best-effort: warn, never break
+        warn_failure(exc)
 
 
-def show_submitted(site, watcher, *, code: str | None = None,
+def show_submitted(watcher, *, code: str | None = None,
                    blanks: list[str] | None = None) -> None:
     """Show what was submitted in the already-open mirror editor."""
     if watcher is None:
@@ -56,5 +81,5 @@ def show_submitted(site, watcher, *, code: str | None = None,
             watcher.show_blanks(blanks)
         elif code is not None:
             watcher.show_code(code)
-    except Exception as exc:  # best-effort display only
+    except Exception as exc:  # noqa: BLE001 - best-effort display only
         print(f"watch: could not display submission: {exc}", file=sys.stderr)

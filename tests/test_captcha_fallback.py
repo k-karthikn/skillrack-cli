@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import io
 import os
-import sys
 import tempfile
 import unittest
 import unittest.mock
@@ -71,9 +70,8 @@ class CaptchaGateTests(unittest.TestCase):
     def test_no_prompt_saves_and_raises_with_usable_path(self) -> None:
         with unittest.mock.patch.object(
             captcha_entry, "solve_captcha_png", return_value=None
-        ):
-            with self.assertRaises(solver.CaptchaRequired) as ctx:
-                self._submit(captcha_out=self.out)
+        ), self.assertRaises(solver.CaptchaRequired) as ctx:
+            self._submit(captcha_out=self.out)
         exc = ctx.exception
         self.assertEqual(exc.image_path, self.out)
         self.assertTrue(self.out.exists())
@@ -102,11 +100,10 @@ class CaptchaGateTests(unittest.TestCase):
     def test_prompt_skip_still_raises_nonfatal_challenge(self) -> None:
         with unittest.mock.patch.object(
             captcha_entry, "solve_captcha_png", return_value=None
-        ):
-            with self.assertRaises(solver.CaptchaRequired) as ctx:
-                self._submit(
-                    captcha_prompt=lambda c: None, captcha_out=self.out
-                )
+        ), self.assertRaises(solver.CaptchaRequired) as ctx:
+            self._submit(
+                captcha_prompt=lambda c: None, captcha_out=self.out
+            )
         self.assertTrue(ctx.exception.image_path.exists())
 
     def test_cli_editor_captcha_skip_is_clean_failure_not_traceback(self) -> None:

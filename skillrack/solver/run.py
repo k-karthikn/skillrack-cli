@@ -8,7 +8,7 @@ from collections.abc import Callable
 
 import httpx
 
-from .ajax import (
+from ..partial import (
     find_poll_id,
     is_success,
     is_terminal,
@@ -16,8 +16,8 @@ from .ajax import (
     result_text,
     viewstate_of_partial,
 )
-from .payload import form_values, pf_list, post_partial, post_snapshot
 from .models import Editor, RunResult, SolverError
+from .payload import form_values, pf_list, post_partial, post_snapshot
 
 TEXTAREA_NAME_RE = re.compile(r'<textarea[^>]+name="([^"]+)"')
 

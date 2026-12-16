@@ -13,11 +13,15 @@ import queue
 import threading
 from concurrent.futures import Future
 from pathlib import Path
+from typing import Self
 
 import httpx
 
+from .ops import WatchError
 
-from .ops import WatchError  # noqa: E402,F401
+START_TIMEOUT_S = 180
+CALL_TIMEOUT_S = 300
+STOP_TIMEOUT_S = 30
 
 
 class BrowserWatch:
@@ -35,32 +39,31 @@ class BrowserWatch:
         self.pause_s = pause_s
         self._queue: queue.Queue = queue.Queue()
         self._thread: threading.Thread | None = None
-        self._session = None
 
     # -- lifecycle --
 
-    def start(self) -> "BrowserWatch":
+    def start(self) -> Self:
         ready: queue.Queue = queue.Queue()
         self._thread = threading.Thread(
             target=self._worker_main, args=(ready,), daemon=True
         )
         self._thread.start()
-        outcome = ready.get(timeout=180)
+        outcome = ready.get(timeout=START_TIMEOUT_S)
         if isinstance(outcome, Exception):
             raise outcome
         return self
 
     def _worker_main(self, ready: queue.Queue) -> None:
-        from .worker import _SyncWatchSession  # noqa: PLC0415
+        # Local import: worker -> mirror -> facade would otherwise be a cycle.
+        from .worker import _SyncWatchSession
 
         session = _SyncWatchSession(
             self._client, shot_dir=self.shot_dir,
             headed=self.headed, pause_s=self.pause_s,
         )
-        self._session = session
         try:
             session.start()
-        except Exception as exc:  # noqa: BLE001 - surfaced to caller
+        except Exception as exc:  # noqa: BLE001 - surfaced to the caller
             ready.put(exc)
             return
         ready.put(None)
@@ -72,17 +75,17 @@ class BrowserWatch:
             try:
                 result = getattr(session, name)(*args, **kwargs)
                 future.set_result(result)
-            except Exception as exc:  # noqa: BLE001 - surfaced to caller
+            except Exception as exc:  # noqa: BLE001 - surfaced to the caller
                 future.set_exception(exc)
         session.stop()
 
     def stop(self) -> None:
         if self._thread is not None:
             self._queue.put(None)
-            self._thread.join(timeout=30)
+            self._thread.join(timeout=STOP_TIMEOUT_S)
             self._thread = None
 
-    def __enter__(self) -> "BrowserWatch":
+    def __enter__(self) -> Self:
         return self.start()
 
     def __exit__(self, *exc) -> None:
@@ -95,7 +98,7 @@ class BrowserWatch:
             raise WatchError("watch browser not started")
         future: Future = Future()
         self._queue.put((name, args, kwargs, future))
-        return future.result(timeout=300)
+        return future.result(timeout=CALL_TIMEOUT_S)
 
     def screenshot(self, label: str) -> None:
         self._call("screenshot", label)
@@ -122,14 +125,7 @@ class BrowserWatch:
         self._call("show_blanks", list(values))
 
     def mirror_to_gate(self, **kwargs) -> None:
-        from .mirror import mirror_to_gate as _m  # noqa: PLC0415
-
-        _m(self, **kwargs)
+        self._call("mirror_to_gate", **kwargs)
 
     def mirror_to_editor(self, **kwargs) -> None:
-        from .mirror import mirror_to_editor as _m  # noqa: PLC0415
-
-        _m(self, **kwargs)
-
-
-from .mirror import watch_session  # noqa: E402,F401
+        self._call("mirror_to_editor", **kwargs)

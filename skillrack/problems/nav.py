@@ -53,7 +53,8 @@ def get_html(client: httpx.Client, path: str, what: str) -> str:
             last = exc
             if attempt < 2:
                 time.sleep(0.5 * (2**attempt))
-    raise last  # type: ignore[misc]
+    assert last is not None  # only a retryable failure can leave the loop
+    raise last
 
 
 def post_button(

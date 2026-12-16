@@ -8,12 +8,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-import httpx
-
-from .. import problems, session
+from .. import problems
 from ..config import config_dir
 from ..problems.cache import CatalogueCache
-from .context import fail, require_client
+from .context import fail, guarded
 
 ALL_LEVELS = [2, 3, 4, 5, 6]
 
@@ -33,9 +31,6 @@ def _cache_key(levels: list[int], max_sets, max_problems) -> str:
 
 
 def cmd_problems_crawl(args: argparse.Namespace) -> int:
-    client = require_client()
-    if client is None:
-        return fail("not logged in -- run 'login' first")
     levels = args.level or ALL_LEVELS
     key = _cache_key(levels, args.max_sets, args.max_problems)
     cache = CatalogueCache(config_dir() / "cache")
@@ -48,22 +43,21 @@ def cmd_problems_crawl(args: argparse.Namespace) -> int:
             result = problems.CrawlResult(data=cached, complete=True)
 
     if result is None:
-        try:
-            result = problems.crawl_catalogue(
-                client,
+        result, code = guarded(
+            lambda c: problems.crawl_catalogue(
+                c,
                 levels,
                 max_sets=args.max_sets,
                 max_problems=args.max_problems,
                 on_progress=lambda msg: print(f"  {msg} ...", file=sys.stderr),
-            )
-        except httpx.HTTPError as exc:
-            return fail(f"network error: {exc}")
-        except (problems.ProblemsError, session.AuthError) as exc:
-            return fail(str(exc))
+            ),
+            (problems.ProblemsError,),
+        )
+        if code:
+            return code
         if result.complete:
             cache.save(key, result.data)
 
-    session.save_cookies(client)
     out = Path(args.out)
     try:
         _write_json_atomic(out, result.data)

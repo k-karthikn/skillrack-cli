@@ -11,11 +11,13 @@ from __future__ import annotations
 import httpx
 
 from .. import credentials, leaderboards, problems, session, stats
+from ..leaderboards.format import format_entry
 from ..problems.solved import fetch_solved
-from .context import fail
 from . import ui
+from .context import fail, own_roll
 from .interactive_problems import programming_flow
 from .prompter import InquirerPrompter
+from .stats_cmds import print_mcq_detail, print_score, print_time
 
 
 def _solved_menu(client, prompter) -> bool:
@@ -36,13 +38,8 @@ def _leaderboards_menu(client, prompter) -> bool:
         return False
     with ui.spinner('Loading leaderboard (all pages)...'):
         result = leaderboards.fetch_board(client, board, page=None)
-    saved = credentials.saved_username() or ""
-    own = saved.split("@")[0] if saved else None
-    labels = [
-        f"{e.rank:>4}. {e.name} ({e.branch}, {e.registration}) — {e.score}"
-        + ("  <- you" if own and e.registration == own else "")
-        for e in result.entries
-    ]
+    own = own_roll()
+    labels = [format_entry(entry, own) for entry in result.entries]
     prompter.fuzzy(result.note or f"{board} leaderboard:", choices=labels)
     return False
 
@@ -62,11 +59,7 @@ def _stats_menu(client, prompter) -> bool:
         idx = next(i for i, r in enumerate(rows) if pick.startswith(r.name))
         with ui.spinner('Loading exam detail...'):
             detail = stats.fetch_mcq_detail(client, idx)
-        print(detail.name)
-        for line in detail.summary_lines:
-            print(f"  {line}")
-        for q in detail.questions:
-            print(f"  {q.label} {q.secs} [{q.score}] {q.text[:120]}")
+        print_mcq_detail(detail)
         return True
     if section == "code":
         with ui.spinner('Loading code reports...'):
@@ -83,16 +76,11 @@ def _stats_menu(client, prompter) -> bool:
     if section == "score":
         with ui.spinner('Loading score analysis...'):
             result = stats.score.fetch_score_analysis(client)
-        if result.previous_at:
-            print(f"Previous Analysis at: {result.previous_at}")
-        for card in result.topics + result.subtopics:
-            verdict = f" [{card.verdict}]" if card.verdict else ""
-            print(f"  {card.name}: Correct = {card.correct}  Wrong = {card.wrong}{verdict}")
+        print_score(result)
         return True
     with ui.spinner('Analyzing time...'):
         time_rows = stats.score.fetch_time_questions(client)
-    for row in time_rows:
-        print(f"  {row.time_spent}  [{row.topic} / {row.subtopic}]  {row.question[:140]}")
+    print_time(time_rows)
     return True
 
 

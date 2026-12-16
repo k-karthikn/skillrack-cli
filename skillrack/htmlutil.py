@@ -18,7 +18,7 @@ class Node:
     tag: str
     attrs: dict[str, str]
     children: list = field(default_factory=list)  # Node | str
-    parent: "Node | None" = None
+    parent: Node | None = None
 
 
 class _TreeParser(HTMLParser):
@@ -67,6 +67,26 @@ def iter_nodes(node: Node):
     for child in node.children:
         if isinstance(child, Node):
             yield from iter_nodes(child)
+
+
+def cells_of(row: Node) -> list[str]:
+    """Text of the direct ``td`` children of a table row."""
+    return [
+        text_of(child)
+        for child in row.children
+        if not isinstance(child, str) and child.tag == "td"
+    ]
+
+
+def rows_of(tbody: Node) -> list[Node]:
+    """All ``tr`` descendants of a table body, in document order."""
+    return [node for node in iter_nodes(tbody) if node.tag == "tr"]
+
+
+def rows_where(html: str, pred) -> list[Node]:
+    """``tr`` rows under the first node matching ``pred`` (empty if none)."""
+    tbody = first(parse_html(html), pred)
+    return [] if tbody is None else rows_of(tbody)
 
 
 def classes_of(node: Node) -> set[str]:

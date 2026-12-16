@@ -6,6 +6,7 @@ Scheduling/joining tests is out of scope (AGENTS.md rule 7).
 from __future__ import annotations
 
 import re
+
 import httpx
 
 from ..problems.nav import check_response
@@ -17,7 +18,7 @@ BOARDS = {
     "mcq": "/faces/candidate/leaderboardmcq.xhtml?RT=CUMULATIVESCORE",
 }
 
-_ROW_RE = re.compile(r'<tr[^>]*data-ri="(\d+)"[^>]*>(.*?)</tr>', re.S)
+_ROW_RE = re.compile(r'<tr[^>]*data-ri="(\d+)"[^>]*>(.*?)</tr>', re.DOTALL)
 _NOTE_RE = re.compile(r"(Last updated on:[^\n]+|Update Frequency:[^\n]+)")
 
 
@@ -28,7 +29,7 @@ class LeaderboardError(RuntimeError):
 def _cells(row_html: str) -> list[str]:
     return [
         re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", cell)).strip()
-        for cell in re.findall(r"<td[^>]*>(.*?)</td>", row_html, re.S)
+        for cell in re.findall(r"<td[^>]*>(.*?)</td>", row_html, re.DOTALL)
     ]
 
 

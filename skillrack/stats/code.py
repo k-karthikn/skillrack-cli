@@ -13,9 +13,16 @@ from ..session import find_form_with_field, html_to_text
 from .mcq import StatsError
 
 CODE_PATH = "/faces/candidate/codereportcenter.xhtml"
+# JSF component ids (live-verified; docs/05).
+CODE_FORM_MARKER = "j_id_3i_SUBMIT"
+CODE_TABLE = "tbl"
+CODE_VIEW_BUTTON = "tbl:0:j_id_3y"
+CODE_PAGE_SIZE = 1  # the list paginates one row per page
+
 SCHEDULE_RE = re.compile(r"\(ScheduleId-\s*(\d+)\)\(Id-\s*(\d+)\)")
 CODE_SUMMARY_RE = re.compile(
-    r"Total Challenges:\s*(\d+)\s+Solved:\s*(\d+)\s+Points:\s*([\d.]+)\s+Resume Count:\s*(\d+)"
+    r"Total Challenges:\s*(\d+)\s+Solved:\s*(\d+)\s+Points:\s*([\d.]+)\s+"
+    r"Resume Count:\s*(\d+)"
 )
 WINDOW_RE = re.compile(
     r"(\d{1,2}-[A-Za-z]{3}-\d{4} \d{1,2}:\d{2})\s*to\s*"
@@ -38,7 +45,7 @@ def parse_code_rows(html: str, start_index: int = 0) -> list[CodeReportRow]:
     rows: list[CodeReportRow] = []
     for match in SCHEDULE_RE.finditer(text):
         before = text[: match.start()]
-        name_lines = [l.strip() for l in before.splitlines() if l.strip()]
+        name_lines = [line.strip() for line in before.splitlines() if line.strip()]
         name = name_lines[-1] if name_lines else ""
         window_match = WINDOW_RE.search(text[match.end(): match.end() + 200])
         window = (
@@ -58,9 +65,9 @@ def parse_code_rows(html: str, start_index: int = 0) -> list[CodeReportRow]:
     return rows
 
 
-def _page_form(client: httpx.Client):
+def _page_form(client: httpx.Client) -> tuple[str, str]:
     html = check_response(client.get(CODE_PATH), "code reports")
-    form = find_form_with_field(html, "j_id_3i_SUBMIT")
+    form = find_form_with_field(html, CODE_FORM_MARKER)
     if form is None:
         raise StatsError("code report form not found")
     return html, dict(form.fields)["jakarta.faces.ViewState"]
@@ -69,22 +76,22 @@ def _page_form(client: httpx.Client):
 def _fetch_page(client: httpx.Client, view_state: str, first: int):
     data = {
         "jakarta.faces.partial.ajax": "true",
-        "jakarta.faces.source": "tbl",
-        "jakarta.faces.partial.execute": "tbl",
-        "jakarta.faces.partial.render": "reportpanel tbl",
+        "jakarta.faces.source": CODE_TABLE,
+        "jakarta.faces.partial.execute": CODE_TABLE,
+        "jakarta.faces.partial.render": f"reportpanel {CODE_TABLE}",
         "jakarta.faces.behavior.event": "page",
         "jakarta.faces.partial.event": "page",
-        "tbl_pagination": "true",
-        "tbl_first": str(first),
-        "tbl_rows": "1",
-        "tbl_skipChildren": "true",
-        "tbl_encodeFeature": "true",
-        "j_id_3i_SUBMIT": "1",
+        f"{CODE_TABLE}_pagination": "true",
+        f"{CODE_TABLE}_first": str(first),
+        f"{CODE_TABLE}_rows": str(CODE_PAGE_SIZE),
+        f"{CODE_TABLE}_skipChildren": "true",
+        f"{CODE_TABLE}_encodeFeature": "true",
+        CODE_FORM_MARKER: "1",
         "jakarta.faces.ViewState": view_state,
     }
     xml_text = check_response(client.post(CODE_PATH, data=data), "code reports page")
     return (
-        partial_updates(xml_text).get("tbl", ""),
+        partial_updates(xml_text).get(CODE_TABLE, ""),
         viewstate_of_partial(xml_text, view_state),
     )
 
@@ -106,17 +113,13 @@ def fetch_code_reports(client: httpx.Client) -> list[CodeReportRow]:
 
 def fetch_code_summary(client: httpx.Client, row_index: int) -> str:
     """Summary line for one code test (Total/Solved/Points/Resume Count)."""
-    html, view_state = _page_form(client)
+    _html, view_state = _page_form(client)
     if row_index > 0:
         # View buttons exist only on the rendered page: paginate there.
         _fragment, view_state = _fetch_page(client, view_state, row_index)
-        button_row = 0
-    else:
-        button_row = 0
-    button = f"tbl:{button_row}:j_id_3y"
     data = {
-        button: button,
-        "j_id_3i_SUBMIT": "1",
+        CODE_VIEW_BUTTON: CODE_VIEW_BUTTON,
+        CODE_FORM_MARKER: "1",
         "jakarta.faces.ViewState": view_state,
     }
     summary_html = check_response(

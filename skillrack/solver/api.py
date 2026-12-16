@@ -8,21 +8,13 @@ only ViewState+SUBMIT made the server silently drop the action
 
 from __future__ import annotations
 
-import re
-
 import httpx
 
-from .. import problems
-from .ajax import partial_updates, result_text, viewstate_of_partial
+from ..partial import partial_updates, result_text, viewstate_of_partial
 from .entry import open_editor
 from .models import Editor, SolverError
 from .payload import form_values, pf_list, post_partial, post_snapshot
 from .run import run_solution, toggle_custom
-
-# Back-compat aliases (probes/tests used sapi._form_values etc.).
-_form_values = form_values
-_pf_list = pf_list
-_post_partial = post_partial
 
 
 def save_solution(
@@ -65,7 +57,7 @@ def solutions_for(editor: Editor, lang: str | None = None) -> dict[str, str]:
                 or option.label.lower().startswith(lang.lower())):
             value = option.value
             break
-    label = next((l.label for l in editor.languages if l.value == value), None)
+    label = next((opt.label for opt in editor.languages if opt.value == value), None)
     wanted = (label or lang).split()[0].lower()  # labels: "C ( gcc 8.x)"; keys: "C"
     return {k: v for k, v in editor.solutions.items() if k.lower() == wanted}
 

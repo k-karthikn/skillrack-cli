@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import unittest
-
-from tests.cred_support import CredentialStoreBase
 from skillrack import credentials
+from tests.cred_support import CredentialStoreBase
 
 
 class KeyringCredentialTests(CredentialStoreBase):

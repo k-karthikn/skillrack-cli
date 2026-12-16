@@ -31,10 +31,6 @@ class CaptchaRequired(SolverError):
         self.program_id = program_id
 
 
-# Re-exported for back-compat; canonical definition in skillrack.partial.
-from ..partial import TERMINAL_MARKERS  # noqa: E402,F401
-
-
 @dataclass
 class Language:
     value: str

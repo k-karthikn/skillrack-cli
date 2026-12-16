@@ -13,6 +13,7 @@ owner-only permissions (0600 on POSIX; user-profile ACLs on Windows).
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import sys
@@ -60,10 +61,9 @@ def cookies_path() -> Path:
 
 def _private_dir(path: Path) -> None:
     path.mkdir(parents=True, exist_ok=True)
-    try:
+    # Windows: chmod is advisory; %APPDATA% is already user-private.
+    with contextlib.suppress(OSError):
         path.chmod(0o700)
-    except OSError:
-        pass  # Windows: chmod is advisory; %APPDATA% is already user-private.
 
 
 def read_json(path: Path) -> dict:
@@ -98,16 +98,12 @@ def write_json_private(path: Path, data: dict) -> None:
             json.dump(data, fh, indent=2, sort_keys=True)
             fh.flush()
             os.fsync(fh.fileno())
-        try:
+        with contextlib.suppress(OSError):
             os.chmod(tmp, 0o600)
-        except OSError:
-            pass
         _replace(tmp, path)
     except BaseException:
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp)
-        except OSError:
-            pass
         raise
 
 

@@ -10,10 +10,9 @@ import unittest.mock
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from skillrack import Skillrack, solver
+from skillrack import Skillrack, cli, problems, session, solver
 from skillrack.cli.captcha_prompt import prompt_for_captcha
 from skillrack.solver import captcha_entry, captcha_store
-from skillrack import cli, problems, session
 from tests.fixtures_detail import DETAIL_HTML, PNG_BYTES
 from tests.support import make_client
 
@@ -92,11 +91,10 @@ class FacadeFallbackTests(unittest.TestCase):
             self.assertEqual(seen[0].image_path, saved)
             with unittest.mock.patch.object(
                 captcha_entry, "solve_captcha_png", return_value=None
-            ):
-                with self.assertRaises(solver.CaptchaRequired) as ctx:
-                    site.open_problem(
-                        2, 0, 0, 0, program_id=9862, captcha_dir=Path(tmp) / "d",
-                    )
+            ), self.assertRaises(solver.CaptchaRequired) as ctx:
+                site.open_problem(
+                    2, 0, 0, 0, program_id=9862, captcha_dir=Path(tmp) / "d",
+                )
             self.assertTrue(ctx.exception.image_path.exists())
             self.assertEqual(
                 ctx.exception.directory, Path(tmp) / "d"

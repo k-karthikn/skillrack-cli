@@ -22,16 +22,20 @@ class BoardResult:
     pages_fetched: int = 0
 
 
+def format_entry(entry: LeaderEntry, own_roll: str | None = None) -> str:
+    """One leaderboard row (``<- you`` marks the caller's own entry)."""
+    mine = "  <- you" if own_roll and entry.registration == own_roll else ""
+    return (
+        f"{entry.rank:>4}. {entry.name} ({entry.branch}, "
+        f"{entry.registration}) — {entry.score}{mine}"
+    )
+
+
 def format_board(result: BoardResult, own_roll: str | None = None) -> str:
     lines = []
     header = f"{result.board} leaderboard"
     if result.note:
         header += f" — {result.note}"
     lines.append(header)
-    for entry in result.entries:
-        mine = "  <- you" if own_roll and entry.registration == own_roll else ""
-        lines.append(
-            f"{entry.rank:>4}. {entry.name} ({entry.branch}, "
-            f"{entry.registration}) — {entry.score}{mine}"
-        )
+    lines.extend(format_entry(entry, own_roll) for entry in result.entries)
     return "\n".join(lines)

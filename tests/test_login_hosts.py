@@ -65,9 +65,9 @@ class AuthenticateHostTests(unittest.TestCase):
             return make_client(handler, base_url=host)
 
         with unittest.mock.patch.object(session_flow, "new_client", make_factory), \
-             unittest.mock.patch.object(session_flow, "save_cookies", lambda *a, **k: None):
-            with self.assertRaises(session.RejectedLogin):
-                session.authenticate("123456789012@vec", "wrong")
+             unittest.mock.patch.object(session_flow, "save_cookies", lambda *a, **k: None), \
+             self.assertRaises(session.RejectedLogin):
+            session.authenticate("123456789012@vec", "wrong")
 
         self.assertEqual(seen, ["https://www.skillrack.com"])
 

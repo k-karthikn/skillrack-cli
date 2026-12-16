@@ -20,6 +20,8 @@ Evidence captured with Playwright (`playwright-cli -s=skillrack --headed --persi
 | 9. Platform support | [09-platforms.md](09-platforms.md) | cross-platform matrix, credential-file fallback, non-fatal captcha fallback, watch platform rules, device checklist |
 | 10. Manual test record | [10-manual-tests.md](10-manual-tests.md) | per-level end-to-end command checklist (how the CLI was verified by hand) |
 | 11. Releasing | [11-releasing.md](11-releasing.md) | tag → tests → build → GitHub Release + PyPI (Trusted Publishing); one-time setup |
+| 12. Binary install/update | [12-binary-install-update.md](12-binary-install-update.md) | onedir packaging, install layout, self-update |
+| 13. Code quality | [13-code-quality.md](13-code-quality.md) | audit rules: dead code, dedupe, constants, error logging, style, verification |
 | — | [harvest-prompt.md](harvest-prompt.md) | reusable task brief for harvesting Level-N programs into the solutions repo |
 | — | [browser-protocol.md](browser-protocol.md) · [site-model.md](site-model.md) · [ROADMAP.md](ROADMAP.md) | browser session rules · JSF/PF model + solver rules · done/next/blocked list |
 

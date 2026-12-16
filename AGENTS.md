@@ -48,6 +48,19 @@ JSF 14 + PrimeFaces, `/faces/*.xhtml`, state in POSTs with rotating
 form per partial post; datagrid paging via `<id>_pagination/_first/_rows`;
 ALB sticky cookies + `JSESSIONID`; FORM auth at `/j_security_check`.
 
+## Code quality (summary — full: docs/13-code-quality.md)
+
+- No dead code: remove unused imports/vars/params/helpers and stale
+  back-compat aliases/re-exports (grep tests before deleting a public name).
+- No duplicate boilerplate: reuse guarded CLI action, editor session, mirror,
+  and form/ViewState/table helpers.
+- Centralize brittle JSF ids/URLs/timeouts as named constants (never change
+  the live-verified values); no one-use wrapper layers.
+- Never swallow exceptions silently — warn/log with context (best-effort code
+  may continue). Import at top (TYPE_CHECKING if needed), ≤ ~100 cols, one
+  statement per line, `zip(strict=True)`, no `l` names.
+- Verify: tests + `uvx ruff check skillrack tests scripts` + `uvx vulture`.
+
 ## Working loop (per area)
 
 1. Read the area doc below (conventions, payloads, gotchas).
@@ -60,7 +73,7 @@ ALB sticky cookies + `JSESSIONID`; FORM auth at `/j_security_check`.
 
 Done = reproducible from the doc alone, ~90–99% reliable.
 
-## Layout (keep every file ≤ ~150 lines; split by concern, never append-dump)
+## Layout (files ≤ ~150 lines, functions ≤ ~40 lines; split by concern, never append-dump)
 
 ```
 skillrack/session/    forms, client (cookies), login, flow, profile
@@ -99,3 +112,4 @@ commit: `.auth/`, `.playwright-cli/`, `traces/`, `dumps/`, `logs/`, `lab/`.
 | All routes/actions index | `docs/07-action-map.md` |
 | Platforms, credential/captcha fallback, device checklist | `docs/09-platforms.md` |
 | Binary releases, install layout, self-update | `docs/12-binary-install-update.md` |
+| Code quality rules (audit fixes) | `docs/13-code-quality.md` |

@@ -23,6 +23,8 @@ from .api import (
     list_sets,
     list_tracks,
 )
+from .crawl import CrawlResult, crawl_catalogue
+from .learn import Chapter, course_html, lesson_detail, open_chapter, parse_chapters
 from .models import (
     CODE_PROGRAM_PATH,
     GROUP_PATH,
@@ -47,9 +49,6 @@ from .nav import (
     set_page_html,
     track_page_html,
 )
-from .crawl import CrawlResult, crawl_catalogue
-from .solved import SolvedList, SolvedRow, fetch_solved, parse_solved
-from .learn import Chapter, course_html, lesson_detail, open_chapter, parse_chapters
 from .paging import find_problem, iter_problem_pages, list_all_problems, paginator_info
 from .parsers_detail import parse_problem_detail
 from .parsers_lists import (
@@ -59,14 +58,7 @@ from .parsers_lists import (
     parse_sets,
     parse_tracks,
 )
-
-# Back-compat private aliases used by probes/tests.
-_category_html = category_html
-_get_html = get_html
-_post_button = post_button
-_problem_list_html = problem_list_html
-_set_page_html = set_page_html
-_track_page_html = track_page_html
+from .solved import SolvedList, SolvedRow, fetch_solved, parse_solved
 
 __all__ = [
     "CODE_PROGRAM_PATH",
@@ -75,37 +67,41 @@ __all__ = [
     "VALID_LEVELS",
     "Category",
     "Chapter",
-    "SolvedList",
-    "SolvedRow",
     "CrawlResult",
     "Level",
     "Problem",
     "ProblemDetail",
     "ProblemsError",
     "ProgramSet",
+    "SolvedList",
+    "SolvedRow",
     "Track",
     "category_html",
     "check_response",
+    "course_html",
     "crawl_catalogue",
     "fetch_solved",
     "find_problem",
-    "iter_problem_pages",
     "get_html",
     "get_problem_detail",
+    "iter_problem_pages",
+    "lesson_detail",
     "level_url",
+    "list_all_problems",
     "list_categories",
     "list_levels",
     "list_problems",
     "list_sets",
-    "list_all_problems",
     "list_tracks",
+    "open_chapter",
     "paginator_info",
     "parse_categories",
+    "parse_chapters",
     "parse_levels",
     "parse_problem_detail",
     "parse_problems",
-    "parse_solved",
     "parse_sets",
+    "parse_solved",
     "parse_tracks",
     "pick",
     "post_button",

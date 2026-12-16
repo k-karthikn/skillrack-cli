@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from . import solver
+from .site_mirror import resolve_button
 
 
 def fetch_solution(site, watcher, level, category, track, set_index, *,
@@ -14,14 +15,11 @@ def fetch_solution(site, watcher, level, category, track, set_index, *,
     list; mirroring failures warn (inside ``site.mirror``) and never block
     the read. Nothing is saved or run.
     """
-    final = None
     if watcher is not None:
-        try:
-            final = site.problem_button(
-                level, category, track, set_index,
-                problem_index=problem_index, program_id=program_id)
-        except Exception:  # mirror() re-resolves pre-open (and warns)
-            pass
+        final = resolve_button(
+            site, level=level, category=category, track=track,
+            set_index=set_index, problem_index=problem_index,
+            program_id=program_id)
         site.mirror(watcher, level, category, track, set_index,
                     problem_index=problem_index, program_id=program_id,
                     final_button_id=final)

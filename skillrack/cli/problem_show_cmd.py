@@ -9,8 +9,8 @@ import httpx
 from .. import problems, session
 from ..solver.captcha_store import save_captcha_image, save_captcha_out
 from ..watch import watch_session
-from .watch_mirror_cmds import mirror_after
 from .context import fail, require_client
+from .watch_mirror_cmds import mirror_after
 
 
 def cmd_problems_show(args: argparse.Namespace) -> int:

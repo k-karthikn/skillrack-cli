@@ -17,7 +17,7 @@ class FreeEditorTests(unittest.TestCase):
         self.assertIn("#include <stdio.h>", editor.initial_code)
         self.assertEqual(editor.selected_language, "2")
         self.assertEqual(
-            [(l.value, l.label) for l in editor.languages][:2],
+            [(option.value, option.label) for option in editor.languages][:2],
             [("2", "C ( gcc 8.x)"), ("9", "CPP23")],
         )
         self.assertEqual(editor.save_button, "j_id_bf")

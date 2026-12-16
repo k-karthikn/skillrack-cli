@@ -2,7 +2,7 @@
 
 Layout: ``captcha`` (bitmap decode facade), ``captcha_store`` (image fallback save),
 ``captcha_entry`` (captcha gate/prompt), ``editor`` (DOM discovery of the
-two editor shapes), ``ajax`` (partial-response parsing), ``models``,
+two editor shapes), ``partial`` (partial-response parsing), ``models``,
 ``api`` (open_editor / toggle_custom / save_solution / run_solution).
 
 A successful real Run marks the problem solved -- callers must have
@@ -40,8 +40,8 @@ __all__ = [
     "run_solution",
     "save_captcha_image",
     "save_solution",
-    "solve_captcha_png",
     "solutions_for",
+    "solve_captcha_png",
     "toggle_custom",
     "view_solution",
 ]

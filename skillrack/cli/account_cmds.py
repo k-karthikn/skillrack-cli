@@ -82,10 +82,8 @@ def cmd_status(_: argparse.Namespace) -> int:
     has_password = bool(credentials.get_password())
     username = credentials.saved_username()
     print(f"config dir:  {config_dir()}")
-    print(
-        f"config file: "
-        f"{'present' if config_dir().joinpath('config.json').exists() else 'missing (written by login)'}"
-    )
+    has_config = config_dir().joinpath("config.json").exists()
+    print(f"config file: {'present' if has_config else 'missing (written by login)'}")
     print(f"cookies:     {'present' if session.has_saved_cookies() else 'missing'}")
     print(f"username:    {username or 'unset (run login)'}")
     print(f"cred store:  {credentials.backend_name()}")

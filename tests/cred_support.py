@@ -2,15 +2,11 @@
 
 from __future__ import annotations
 
-import io
 import os
-import stat
 import tempfile
 import unittest
 import unittest.mock
-from contextlib import redirect_stderr, redirect_stdout
 
-from skillrack import cli, credentials, session
 from skillrack.credentials import keyring_backend as credentials_keyring
 
 

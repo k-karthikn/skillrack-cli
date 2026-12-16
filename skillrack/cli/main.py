@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .context import require_client
+from .context import fail, require_client
 from .parser import build_parser
 
 
@@ -43,12 +43,11 @@ def main(argv: list[str] | None = None) -> int:
     preset = _bare_interactive_args(args)
     if preset is not None:
         if sys.stdin.isatty() and sys.stdout.isatty():
-            from .interactive import run_interactive  # noqa: PLC0415
+            # Heavy InquirerPy dependency: only needed interactively.
+            from .interactive import run_interactive
 
             client = require_client()
             if client is None:
-                from .context import fail  # noqa: PLC0415
-
                 return fail("not logged in -- run 'login' first")
             if preset.watch:
                 print("note: --watch is not supported in interactive mode; "

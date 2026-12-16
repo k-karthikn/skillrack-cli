@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 import io
 import os
 import stat
@@ -10,9 +9,8 @@ import unittest
 import unittest.mock
 from contextlib import redirect_stderr, redirect_stdout
 
-from tests.cred_support import CredentialStoreBase, _login_args, _ns
 from skillrack import cli, credentials, session
-from skillrack.credentials import keyring_backend as credentials_keyring
+from tests.cred_support import CredentialStoreBase, _login_args, _ns
 
 
 class FileFallbackTests(CredentialStoreBase):
@@ -80,21 +78,6 @@ class FileFallbackTests(CredentialStoreBase):
         with redirect_stdout(status_out):
             self.assertEqual(cli.cmd_status(_ns()), 0)
         self.assertIn("cred store:  file", status_out.getvalue())
-
-
-def _login_args():
-    import argparse
-
-    return argparse.Namespace(
-        user="123456789012@vec", password_stdin=True,
-        no_confirm=False, debug=False,
-    )
-
-
-def _ns():
-    import argparse
-
-    return argparse.Namespace()
 
 
 if __name__ == "__main__":

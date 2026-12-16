@@ -2,9 +2,19 @@
 
 from __future__ import annotations
 
+import re
 from html.parser import HTMLParser
 
 from ..htmlutil import iter_nodes, text_of
+
+SOLUTION_PANEL_ID = "solndiv"
+MULTIFIB_PANEL_ID = "multifibpanel"
+
+_SNAP_RE = re.compile(
+    r'cw\("Poll","[^"]+",\{id:"([^"]+)"[^}]{0,200}?'
+    r'PrimeFaces\.ab\(\{s:"([^"]+)",f:"[^"]+",p:"([^"]*)",u:"([^"]*)"',
+    re.DOTALL,
+)
 
 
 class _TextareaFinder(HTMLParser):
@@ -29,15 +39,6 @@ class _TextareaFinder(HTMLParser):
             self.code = "".join(self._buf)
 
 
-import re as _re
-
-_SNAP_RE = _re.compile(
-    r'cw\("Poll","[^"]+",\{id:"([^"]+)"[^}]{0,200}?'
-    r'PrimeFaces\.ab\(\{s:"([^"]+)",f:"[^"]+",p:"([^"]*)",u:"([^"]*)"',
-    _re.S,
-)
-
-
 def snapshot_config(html: str) -> tuple[str, str, str] | None:
     """(poll_id, execute, render) of the editor snapshot poll, if any."""
     for match in _SNAP_RE.finditer(html):
@@ -47,32 +48,33 @@ def snapshot_config(html: str) -> tuple[str, str, str] | None:
     return None
 
 
+def _text_parts(node) -> list[str]:
+    parts: list[str] = []
+    for child in node.children:
+        if isinstance(child, str):
+            parts.append(child)
+        else:
+            parts.extend(_text_parts(child))
+    return parts
+
+
 def solutions_of(root) -> dict[str, str]:
     """Per-language solution code from #solndiv (View Solution panel)."""
     panel = next(
-        (n for n in iter_nodes(root) if n.attrs.get("id") == "solndiv"), None
+        (n for n in iter_nodes(root) if n.attrs.get("id") == SOLUTION_PANEL_ID),
+        None,
     )
     if panel is None:
         return {}
     found: dict[str, str] = {}
     for node in iter_nodes(panel):
         node_id = node.attrs.get("id", "")
-        if node.tag == "div" and node_id.startswith("soln") and node_id != "solndiv":
+        if (node.tag == "div" and node_id.startswith("soln")
+                and node_id != SOLUTION_PANEL_ID):
             code_node = next(
                 (n for n in iter_nodes(node) if n.tag in {"pre", "code"}), None
             )
-            target = code_node or node
-            parts: list[str] = []
-
-            def walk(current) -> None:
-                for child in current.children:
-                    if isinstance(child, str):
-                        parts.append(child)
-                    else:
-                        walk(child)
-
-            walk(target)
-            code = "".join(parts).strip()
+            code = "".join(_text_parts(code_node or node)).strip()
             if code:
                 found[node_id[4:]] = code
     return found
@@ -87,7 +89,8 @@ def find_txtcode(html: str) -> str | None:
 def multifib_template(root) -> tuple[str, list[str]]:
     """Reconstruct the fill-in template ({0}..{n}) and blank field names."""
     panel = next(
-        (n for n in iter_nodes(root) if n.attrs.get("id") == "multifibpanel"), None
+        (n for n in iter_nodes(root) if n.attrs.get("id") == MULTIFIB_PANEL_ID),
+        None,
     )
     if panel is None:
         return "", []
@@ -101,7 +104,7 @@ def multifib_template(root) -> tuple[str, list[str]]:
             if child.tag == "input" and child.attrs.get("type", "text") == "text":
                 name = child.attrs.get("name", "")
                 if name:
-                    parts.append("{%d}" % len(blanks))
+                    parts.append(f"{{{len(blanks)}}}")
                     blanks.append(name)
                 continue
             if child.tag == "pre":

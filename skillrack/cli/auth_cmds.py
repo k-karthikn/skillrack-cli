@@ -14,6 +14,22 @@ from ..config import config_dir, cookies_path
 from .context import fail
 
 
+def _report_auth_failure(
+    args: argparse.Namespace, debug: list[str], message: str
+) -> int:
+    fail(message)
+    if args.debug:
+        for line in debug:
+            print(f"  {line}", file=sys.stderr)
+    else:
+        print(
+            "  re-run with --debug to see the request trace "
+            "(cookie names only, never values)",
+            file=sys.stderr,
+        )
+    return 1
+
+
 def cmd_login(args: argparse.Namespace) -> int:
     username = args.user or credentials.saved_username()
     if username and not args.user and credentials.get_password(username) is None:
@@ -59,29 +75,9 @@ def cmd_login(args: argparse.Namespace) -> int:
         message = str(exc)
         if "@" not in username:
             message += " (this id has no college suffix -- try 123456789012@vec)"
-        fail(message)
-        if args.debug:
-            for line in debug:
-                print(f"  {line}", file=sys.stderr)
-        else:
-            print(
-                "  re-run with --debug to see the request trace "
-                "(cookie names only, never values)",
-                file=sys.stderr,
-            )
-        return 1
+        return _report_auth_failure(args, debug, message)
     except session.AuthError as exc:
-        fail(str(exc))
-        if args.debug:
-            for line in debug:
-                print(f"  {line}", file=sys.stderr)
-        else:
-            print(
-                "  re-run with --debug to see the request trace "
-                "(cookie names only, never values)",
-                file=sys.stderr,
-            )
-        return 1
+        return _report_auth_failure(args, debug, str(exc))
     except httpx.HTTPError as exc:
         return fail(f"network error: {exc}")
 

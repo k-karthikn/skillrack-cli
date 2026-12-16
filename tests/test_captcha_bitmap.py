@@ -7,7 +7,6 @@ import io
 import sys
 import unittest
 import unittest.mock
-from pathlib import Path
 
 from skillrack.solver import captcha, captcha_bitmap
 

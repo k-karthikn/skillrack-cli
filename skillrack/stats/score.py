@@ -11,13 +11,21 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from ..htmlutil import first, iter_nodes, parse_html, text_of
+from ..htmlutil import cells_of, rows_where
 from ..problems.nav import check_response
 from ..session import find_form_with_field, html_to_text
 from .mcq import StatsError
 
 SCORE_PATH = "/faces/candidate/scoreanalysis.xhtml"
 TIME_PATH = "/faces/candidate/timeanalysis.xhtml"
+# JSF component ids (live-verified; docs/05).
+TIME_FORM_MARKER = "report_SUBMIT"
+TIME_MINUTES_INPUT = "report:j_id_3p_input"
+TIME_SECONDS_INPUT = "report:j_id_3w_input"
+TIME_RECENT_INPUT = "report:j_id_4a_input"
+TIME_SHOW_BUTTON = "report:j_id_4l"
+TIME_TABLE_ID = "timeconsumingqnstbl"
+FALLBACK_TABLE_SUFFIX = "tbl_data"
 
 CORRECT_RE = re.compile(r"Correct = (\d+)")
 WRONG_RE = re.compile(r"Wrong = (\d+)")
@@ -47,13 +55,15 @@ class TimeRow:
 
 
 def parse_score_analysis(html: str) -> ScoreAnalysis:
-    lines = [l.strip() for l in html_to_text(html).splitlines() if l.strip()]
+    lines = [
+        line.strip() for line in html_to_text(html).splitlines() if line.strip()
+    ]
     previous_at = None
     topics: list[TopicCard] = []
     subtopics: list[TopicCard] = []
-    section = None  # None | "topics" | "subtopics"
+    section: str | None = None  # None | "topics" | "subtopics"
     current_name: str | None = None
-    pending: dict = {}
+    pending: dict[str, int] = {}
 
     def flush(verdict: str | None = None) -> None:
         nonlocal current_name, pending
@@ -98,24 +108,18 @@ def parse_score_analysis(html: str) -> ScoreAnalysis:
 
 
 def parse_time_rows(html: str) -> list[TimeRow]:
-    root = parse_html(html)
-    tbody = first(root, lambda n: "timeconsumingqnstbl" in n.attrs.get("id", "") and n.tag == "tbody")
-    if tbody is None:
-        tbody = first(root, lambda n: n.attrs.get("id", "").endswith("tbl_data"))
-    rows: list[TimeRow] = []
-    if tbody is None:
-        return rows
-    for node in iter_nodes(tbody):
-        if node.tag != "tr":
-            continue
-        cells = [
-            text_of(c)
-            for c in node.children
-            if not isinstance(c, str) and c.tag == "td"
-        ]
+    rows = rows_where(
+        html,
+        lambda n: n.tag == "tbody" and TIME_TABLE_ID in n.attrs.get("id", ""),
+    ) or rows_where(
+        html, lambda n: n.attrs.get("id", "").endswith(FALLBACK_TABLE_SUFFIX)
+    )
+    result: list[TimeRow] = []
+    for node in rows:
+        cells = cells_of(node)
         if len(cells) >= 4:
-            rows.append(TimeRow(cells[0], cells[1], cells[2], cells[3]))
-    return rows
+            result.append(TimeRow(cells[0], cells[1], cells[2], cells[3]))
+    return result
 
 
 def fetch_score_analysis(client: httpx.Client) -> ScoreAnalysis:
@@ -127,15 +131,15 @@ def fetch_time_questions(
     client: httpx.Client, mins: str = "1", secs: str = "30", recent: str = "25"
 ) -> list[TimeRow]:
     html = check_response(client.get(TIME_PATH), "time analysis")
-    form = find_form_with_field(html, "report_SUBMIT")
+    form = find_form_with_field(html, TIME_FORM_MARKER)
     if form is None:
         raise StatsError("time analysis form not found")
     data = {
-        "report:j_id_3p_input": mins,
-        "report:j_id_3w_input": secs,
-        "report:j_id_4a_input": recent,
-        "report:j_id_4l": "",
-        "report_SUBMIT": "1",
+        TIME_MINUTES_INPUT: mins,
+        TIME_SECONDS_INPUT: secs,
+        TIME_RECENT_INPUT: recent,
+        TIME_SHOW_BUTTON: "",
+        TIME_FORM_MARKER: "1",
         "jakarta.faces.ViewState": dict(form.fields)["jakarta.faces.ViewState"],
     }
     result_html = check_response(

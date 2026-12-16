@@ -4,60 +4,62 @@ from __future__ import annotations
 
 import argparse
 
-import httpx
-
-from .. import session, stats
-from .context import fail, require_client
+from .. import stats
+from .context import guarded
 
 
-def _client_or_none():
-    client = require_client()
-    if client is None:
-        print(fail("not logged in -- run 'login' first"))
-    return client
+def print_mcq_detail(detail) -> None:
+    print(detail.name)
+    for line in detail.summary_lines:
+        print(f"  {line}")
+    for question in detail.questions:
+        print(f"  {question.label} {question.secs} [{question.score}] "
+              f"{question.text[:120]}")
+
+
+def print_score(result) -> None:
+    if result.previous_at:
+        print(f"Previous Analysis at: {result.previous_at}")
+    for card in result.topics + result.subtopics:
+        verdict = f" [{card.verdict}]" if card.verdict else ""
+        print(f"  {card.name}: Correct = {card.correct}  Wrong = {card.wrong}{verdict}")
+
+
+def print_time(rows) -> None:
+    for row in rows:
+        print(f"  {row.time_spent}  [{row.topic} / {row.subtopic}]  "
+              f"{row.question[:140]}")
 
 
 def cmd_stats_mcq(args: argparse.Namespace) -> int:
-    client = _client_or_none()
-    if client is None:
-        return 1
-    try:
-        if args.view is not None:
-            detail = stats.fetch_mcq_detail(client, args.view)
-            session.save_cookies(client)
-            print(detail.name)
-            for line in detail.summary_lines:
-                print(f"  {line}")
-            for q in detail.questions:
-                print(f"  {q.label} {q.secs} [{q.score}] {q.text[:120]}")
-            return 0
-        rows = stats.fetch_mcq_list(client)
-    except httpx.HTTPError as exc:
-        return fail(f"network error: {exc}")
-    except (stats.StatsError, session.AuthError) as exc:
-        return fail(str(exc))
-    session.save_cookies(client)
+    if args.view is not None:
+        detail, code = guarded(
+            lambda c: stats.fetch_mcq_detail(c, args.view), (stats.StatsError,)
+        )
+        if code:
+            return code
+        print_mcq_detail(detail)
+        return 0
+    rows, code = guarded(stats.fetch_mcq_list, (stats.StatsError,))
+    if code:
+        return code
     for row in rows:
         print(f"{row.index}  {row.name} (REFID {row.refid}) — {row.score} — {row.date}")
     return 0
 
 
 def cmd_stats_code(args: argparse.Namespace) -> int:
-    client = _client_or_none()
-    if client is None:
-        return 1
-    try:
-        if args.view is not None:
-            summary = stats.fetch_code_summary(client, args.view)
-            session.save_cookies(client)
-            print(summary)
-            return 0
-        rows = stats.fetch_code_reports(client)
-    except httpx.HTTPError as exc:
-        return fail(f"network error: {exc}")
-    except (stats.StatsError, session.AuthError) as exc:
-        return fail(str(exc))
-    session.save_cookies(client)
+    if args.view is not None:
+        summary, code = guarded(
+            lambda c: stats.fetch_code_summary(c, args.view), (stats.StatsError,)
+        )
+        if code:
+            return code
+        print(summary)
+        return 0
+    rows, code = guarded(stats.fetch_code_reports, (stats.StatsError,))
+    if code:
+        return code
     for row in rows:
         print(
             f"{row.index}  {row.name} (ScheduleId-{row.schedule_id}, "
@@ -66,40 +68,22 @@ def cmd_stats_code(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_stats_score(args: argparse.Namespace) -> int:
-    client = _client_or_none()
-    if client is None:
-        return 1
-    try:
-        result = stats.score.fetch_score_analysis(client)
-    except httpx.HTTPError as exc:
-        return fail(f"network error: {exc}")
-    except (stats.StatsError, session.AuthError) as exc:
-        return fail(str(exc))
-    session.save_cookies(client)
-    if result.previous_at:
-        print(f"Previous Analysis at: {result.previous_at}")
-    for card in result.topics:
-        print(f"  {card.name}: Correct = {card.correct}  Wrong = {card.wrong}")
-    for card in result.subtopics:
-        verdict = f" [{card.verdict}]" if card.verdict else ""
-        print(f"  {card.name}: Correct = {card.correct}  Wrong = {card.wrong}{verdict}")
+def cmd_stats_score(_: argparse.Namespace) -> int:
+    result, code = guarded(stats.score.fetch_score_analysis, (stats.StatsError,))
+    if code:
+        return code
+    print_score(result)
     return 0
 
 
 def cmd_stats_time(args: argparse.Namespace) -> int:
-    client = _client_or_none()
-    if client is None:
-        return 1
-    try:
-        rows = stats.score.fetch_time_questions(
-            client, mins=args.mins, secs=args.secs, recent=args.recent
-        )
-    except httpx.HTTPError as exc:
-        return fail(f"network error: {exc}")
-    except (stats.StatsError, session.AuthError) as exc:
-        return fail(str(exc))
-    session.save_cookies(client)
-    for row in rows:
-        print(f"  {row.time_spent}  [{row.topic} / {row.subtopic}]  {row.question[:140]}")
+    rows, code = guarded(
+        lambda c: stats.score.fetch_time_questions(
+            c, mins=args.mins, secs=args.secs, recent=args.recent
+        ),
+        (stats.StatsError,),
+    )
+    if code:
+        return code
+    print_time(rows)
     return 0

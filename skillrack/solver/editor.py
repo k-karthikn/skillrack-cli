@@ -95,24 +95,24 @@ def parse_editor(html: str) -> Editor:
     root = parse_html(html)
     languages, selected = _languages(root)
     run_button, run_execute, run_render = _button_by_label(root, form.id, "Run")
-    save_button, save_execute, _sr = _button_by_label(root, form.id, "Save")
-    common = dict(
-        view_state=fields.get("jakarta.faces.ViewState", ""),
-        action=form.action or "",
-        languages=languages,
-        selected_language=selected,
-        save_button=save_button,
-        run_button=run_button,
-        custom_toggle="customtc" if "customtc_input" in form.field_names() else None,
-        run_execute=run_execute,
-        run_render=run_render,
-        save_execute=save_execute,
-        form_fields=fields,
-        snapshot_poll=snap[0] if snap else None,
-        snapshot_execute=snap[1] if snap else None,
-        snapshot_render=snap[2] if snap else None,
-        solutions=solutions_of(root),
-    )
+    save_button, save_execute, _ = _button_by_label(root, form.id, "Save")
+    common = {
+        "view_state": fields.get("jakarta.faces.ViewState", ""),
+        "action": form.action or "",
+        "languages": languages,
+        "selected_language": selected,
+        "save_button": save_button,
+        "run_button": run_button,
+        "custom_toggle": "customtc" if "customtc_input" in form.field_names() else None,
+        "run_execute": run_execute,
+        "run_render": run_render,
+        "save_execute": save_execute,
+        "form_fields": fields,
+        "snapshot_poll": snap[0] if snap else None,
+        "snapshot_execute": snap[1] if snap else None,
+        "snapshot_render": snap[2] if snap else None,
+        "solutions": solutions_of(root),
+    }
 
     code = find_txtcode(html)
     if "txtCode" in form.field_names() or code is not None:

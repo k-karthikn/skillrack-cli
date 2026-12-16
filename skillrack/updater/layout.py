@@ -44,14 +44,6 @@ def install_root() -> Path:
     return base / APP
 
 
-def bin_dir() -> Path:
-    override = os.environ.get("SKILLRACK_BIN_DIR")
-    if override:
-        return Path(override).expanduser()
-    if os.name == "nt":
-        return install_root() / "current"
-    return Path.home() / ".local" / "bin"
-
 
 def versions_dir(root: Path) -> Path:
     return root / "versions"

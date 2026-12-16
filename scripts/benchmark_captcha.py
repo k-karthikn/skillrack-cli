@@ -43,7 +43,9 @@ def main() -> int:
         return 2
     directory = Path(sys.argv[1])
     default_tsv = directory / "answers.tsv"
-    tsv = Path(sys.argv[2]) if len(sys.argv) > 2 else (default_tsv if default_tsv.exists() else None)
+    tsv = Path(sys.argv[2]) if len(sys.argv) > 2 else None
+    if tsv is None and default_tsv.exists():
+        tsv = default_tsv
     labels = load_labels(directory, tsv)
     if not labels:
         print(f"no labelled captchas found in {directory}", file=sys.stderr)

@@ -15,12 +15,15 @@ import httpx
 from ..htmlutil import first, iter_nodes, parse_html, text_of
 from ..session import html_to_text
 from .learn_text import panel_segments, pre_blocks
-from .models import Chapter, ProblemDetail, ProblemsError
+from .models import Chapter, ProblemDetail
 from .nav import pick, post_button, set_page_html
 from .parsers_detail import parse_problem_detail
 
 CHAPTER_BUTTON_RE = re.compile(r"^j_id_4i:(cttbl|completedtbl):(\d+):j_id_(4q|4z)$")
 TUTORPROGRAM_PATH = "/faces/candidate/tutorprogram.xhtml"
+TUTORPROGRAMSUMMARY_PATH = "/faces/candidate/tutorprogramsummary.xhtml"
+UNIT_SELECT_ID = "j_id_3o_input"
+UNIT_SELECT_SOURCE = "j_id_3o"
 
 
 def _ancestor_tr(node):
@@ -95,7 +98,7 @@ def lesson_detail(html: str, chapter: Chapter) -> ProblemDetail:
     root = parse_html(html)
     select = first(
         root,
-        lambda n: n.tag == "select" and n.attrs.get("id") == "j_id_3o_input",
+        lambda n: n.tag == "select" and n.attrs.get("id") == UNIT_SELECT_ID,
     )
     title = chapter.title
     if select is not None:

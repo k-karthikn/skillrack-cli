@@ -11,7 +11,7 @@ class KeyringUnavailable(RuntimeError):
 
 def _keyring():
     try:
-        import keyring  # noqa: PLC0415
+        import keyring  # on demand: backend discovery is slow and optional
     except ImportError as exc:  # pragma: no cover - optional core dep
         raise KeyringUnavailable("python package 'keyring' is not installed") from exc
     return keyring
@@ -36,9 +36,7 @@ def available() -> bool:
     module = backend.__class__.__module__
     if module.startswith("keyring.backends.fail"):
         return False
-    if module.startswith("keyring.backends.null"):
-        return False
-    return True
+    return not module.startswith("keyring.backends.null")
 
 
 def get_password(user: str) -> str | None:

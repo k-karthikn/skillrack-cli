@@ -20,6 +20,7 @@ from .paging import find_problem, iter_problem_pages, list_all_problems
 from .parsers_detail import parse_problem_detail
 from .parsers_lists import parse_categories, parse_levels, parse_sets, parse_tracks
 
+
 def list_levels(client: httpx.Client) -> list[Level]:
     html = get_html(client, TRACKS_HOME_PATH, "programming levels")
     return parse_levels(html)
@@ -36,7 +37,9 @@ def _level1_chapters(client, category_index: int, track_index: int) -> bool:
     from .learn import course_html, parse_chapters
     return bool(parse_chapters(course_html(client, category_index, track_index)))
 
-def list_sets(client: httpx.Client, level: int, category_index: int, track_index: int) -> list[ProgramSet]:
+def list_sets(
+    client: httpx.Client, level: int, category_index: int, track_index: int
+) -> list[ProgramSet]:
     if level == 1:
         # Tutorials: course tracks list chapters; practice tracks list sets.
         from .learn import course_html, parse_chapters

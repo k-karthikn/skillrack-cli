@@ -14,6 +14,7 @@ from rich.panel import Panel
 from rich.status import Status
 from rich.text import Text
 
+
 def _console() -> Console:
     """Fresh console per call: respects current stdout/TTY at print time."""
     return Console()
@@ -78,10 +79,3 @@ def print_result(text: str, success: bool | None) -> None:
     style = GOOD if success else BAD if success is False else WARN
     _console().print(Panel(text or "(no result text)", border_style=style, style=style))
 
-
-def print_error(message: str) -> None:
-    _console().print(message, style=BAD)
-
-
-def print_muted(message: str) -> None:
-    _console().print(message, style=MUTED)

@@ -9,8 +9,8 @@ caller can fall back to the manual prompt (never a blind guess).
 
 from __future__ import annotations
 
-from io import BytesIO
 import re
+from io import BytesIO
 
 # Exact observed glyph bitmaps ('#' = foreground). Rows separated by '/'.
 _GLYPHS = {
@@ -53,7 +53,7 @@ def _segment_glyphs(
     png_bytes: bytes,
 ) -> list[tuple[int, int, tuple[bytes, ...]]] | None:
     try:
-        from PIL import Image  # noqa: PLC0415  (degrades gracefully if absent)
+        from PIL import Image  # optional: degrades gracefully if absent
     except ImportError:
         return None
     if not png_bytes:

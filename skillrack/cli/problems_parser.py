@@ -5,10 +5,7 @@ from __future__ import annotations
 import argparse
 
 from .crawl_cmds import cmd_problems_crawl
-from .units_cmds import cmd_problems_units
-from .solved_cmds import cmd_problems_solved
 from .problem_show_cmd import cmd_problems_show
-from .solver_parser import add_solve_subparser
 from .problems_cmds import (
     cmd_problems_categories,
     cmd_problems_levels,
@@ -16,6 +13,9 @@ from .problems_cmds import (
     cmd_problems_sets,
     cmd_problems_tracks,
 )
+from .solved_cmds import cmd_problems_solved
+from .solver_parser import add_solve_subparser
+from .units_cmds import cmd_problems_units
 
 
 def _path_args(parser: argparse.ArgumentParser) -> None:

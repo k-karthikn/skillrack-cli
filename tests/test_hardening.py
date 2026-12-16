@@ -7,12 +7,10 @@ import unittest.mock
 
 import httpx
 
-from skillrack import session
 from skillrack.cli import interactive
 from skillrack.cli.watch_mirror_cmds import mirror_after
 from skillrack.problems import nav
-from skillrack.watch import BrowserWatch
-from skillrack.watch import watch_session
+from skillrack.watch import BrowserWatch, watch_session
 from tests.support import make_client
 
 
@@ -38,9 +36,9 @@ class GetRetryTests(unittest.TestCase):
             calls["n"] += 1
             return httpx.Response(500, text="err")
 
-        with unittest.mock.patch.object(nav.time, "sleep", lambda _s: None):
-            with self.assertRaises(nav.ProblemsError):
-                nav.get_html(make_client(handler), "/x", "probe")
+        with unittest.mock.patch.object(nav.time, "sleep", lambda _s: None), \
+                self.assertRaises(nav.ProblemsError):
+            nav.get_html(make_client(handler), "/x", "probe")
         self.assertEqual(calls["n"], 1)
 
     def test_persistent_timeout_raises_after_3(self) -> None:
@@ -50,9 +48,9 @@ class GetRetryTests(unittest.TestCase):
             calls["n"] += 1
             raise httpx.ReadTimeout("slow")
 
-        with unittest.mock.patch.object(nav.time, "sleep", lambda _s: None):
-            with self.assertRaises(httpx.TimeoutException):
-                nav.get_html(make_client(handler), "/x", "probe")
+        with unittest.mock.patch.object(nav.time, "sleep", lambda _s: None), \
+                self.assertRaises(httpx.TimeoutException):
+            nav.get_html(make_client(handler), "/x", "probe")
         self.assertEqual(calls["n"], 3)
 
 
@@ -66,9 +64,8 @@ class WatchFailureTests(unittest.TestCase):
         client = make_client(lambda r: httpx.Response(200))
         with unittest.mock.patch.object(
             BrowserWatch, "start", side_effect=RuntimeError("no browser")
-        ):
-            with watch_session(client, enabled=True) as watcher:
-                self.assertIsNone(watcher)
+        ), watch_session(client, enabled=True) as watcher:
+            self.assertIsNone(watcher)
 
     def test_mirror_after_none_watcher_is_noop(self) -> None:
         # Must not touch the network/client at all.

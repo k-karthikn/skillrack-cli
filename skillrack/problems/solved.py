@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 import httpx
 
-from ..htmlutil import first, iter_nodes, parse_html, text_of
+from ..htmlutil import cells_of, first, iter_nodes, parse_html, text_of
 from ..session import find_form_with_field
 from .nav import check_response
 
@@ -51,11 +51,7 @@ def parse_solved(html: str) -> tuple[int | None, list[SolvedRow]]:
     for node in iter_nodes(tbody):
         if node.tag != "tr":
             continue
-        cells = [
-            text_of(cell)
-            for cell in node.children
-            if not isinstance(cell, str) and cell.tag == "td"
-        ]
+        cells = cells_of(node)
         if len(cells) < 2 or not cells[0]:
             continue
         try:

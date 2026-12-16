@@ -1,7 +1,8 @@
 # HANDOFF — resume here in a fresh chat
 
 Read `AGENTS.md` (rules/map) first. This file = current state only.
-Updated: 2026-12-16 (deterministic bitmap captcha decoder cleanup; CTS “missing 34” diagnosed as already-solved).
+Updated: 2026-12-16 (code-quality pass: dead code/shims removed, CLI + mirror helpers deduped,
+watch/stats JSF ids centralized; CTS “missing 34” diagnosed as already-solved).
 
 ## Where we are
 
@@ -50,7 +51,7 @@ Do not assume still open. Protocol: `browser-protocol.md`. Idle timeout ≈82 mi
 
 Python ≥3.11, uv, `skillrack:main`; core deps
 httpx/inquirerpy/keyring/pillow/rich; optional extra `watch` (Playwright).
-193 offline tests pass; every `.py` ≤150 lines. Captcha uses an exact bitmap
+199 offline tests pass; modules stay near the 150-line guideline. Captcha uses an exact bitmap
 decoder (`solver/captcha_bitmap.py`, Pillow core): 120/120 on saved native
 corpus, manual saved-PNG fallback remains; Tesseract OCR/preprocess path
 removed. Cross-platform merged at `55bd046`. Package roots are now concern

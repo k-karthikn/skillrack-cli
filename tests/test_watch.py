@@ -11,8 +11,8 @@ from pathlib import Path
 
 import httpx
 
-from skillrack.watch import browser as watch_browser
 from skillrack.watch import WatchError, watch_session
+from skillrack.watch import browser as watch_browser
 from skillrack.watch.mirror import playwright_cookies
 from skillrack.watch.worker import _SyncWatchSession
 
@@ -72,9 +72,8 @@ class WatchPlatformTests(unittest.TestCase):
         with unittest.mock.patch.object(
             watch_browser, "watch_unsupported_reason",
             return_value="watch browser mirror is not supported on Android/Termux",
-        ):
-            with self.assertRaises(WatchError) as ctx:
-                watch.start()
+        ), self.assertRaises(WatchError) as ctx:
+            watch.start()
         self.assertIn("Termux", str(ctx.exception))
 
     def test_unsupported_watch_is_warning_noop(self) -> None:
@@ -83,9 +82,8 @@ class WatchPlatformTests(unittest.TestCase):
         with unittest.mock.patch.object(
             watch_browser, "watch_unsupported_reason",
             return_value="not supported on Android/Termux",
-        ), redirect_stderr(err):
-            with watch_session(client, enabled=True) as watcher:
-                self.assertIsNone(watcher)
+        ), redirect_stderr(err), watch_session(client, enabled=True) as watcher:
+            self.assertIsNone(watcher)
         self.assertIn("watch unavailable", err.getvalue())
 
 

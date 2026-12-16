@@ -8,12 +8,10 @@ from urllib.parse import parse_qs
 import httpx
 
 from skillrack import Skillrack
-from skillrack.solver.api import toggle_custom
 from tests.fixtures_detail import DETAIL_HTML, LIST_HTML
 from tests.fixtures_leaderboard import BOARD_PAGE_HTML
 from tests.fixtures_pages import CATEGORIES_HTML, SETS_HTML, TRACKS_HTML
 from tests.fixtures_solved import SOLVED_PAGE_HTML, SOLVED_TRACKS_HTML
-from tests.fixtures_tutor import COURSE_HTML
 from tests.support import make_client
 
 VS_UPDATE = "j_id__v_0:jakarta.faces.ViewState:1"
@@ -56,14 +54,20 @@ def _handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, text=LIST_HTML)
     if "pctbl:0:j_id_5w" in keys:
         return httpx.Response(200, text=DETAIL_HTML)
-    if body.get("jakarta.faces.source", [""])[0] == "customtc":
+    ajax_source = body.get("jakarta.faces.source", [""])[0]
+    if ajax_source == "customtc":
         panel = '<textarea name="j_id_bt"></textarea><textarea name="j_id_bv"></textarea>'
         return httpx.Response(200, text=_partial({"customtcpanel": panel, VS_UPDATE: "VS2"}))
-    if body.get("jakarta.faces.source", [""])[0] in ("j_id_bg", "j_id_bj"):
-        return httpx.Response(200, text=_partial({"progresspanel": "Please wait...", VS_UPDATE: "VS3"}))
-    if body.get("jakarta.faces.source", [""])[0] == "j_id_9c":
-        return httpx.Response(200, text=_partial({"progresspanel": "Custom test case has passed.", VS_UPDATE: "VS4"}))
-    if body.get("jakarta.faces.source", [""])[0] == "snappoll":
+    if ajax_source in ("j_id_bg", "j_id_bj"):
+        return httpx.Response(
+            200, text=_partial({"progresspanel": "Please wait...", VS_UPDATE: "VS3"}))
+    if ajax_source == "j_id_9c":
+        return httpx.Response(
+            200,
+            text=_partial({"progresspanel": "Custom test case has passed.",
+                           VS_UPDATE: "VS4"}),
+        )
+    if ajax_source == "snappoll":
         return httpx.Response(200, text=_partial({VS_UPDATE: "VS1"}))
     return httpx.Response(500, text="unexpected")
 

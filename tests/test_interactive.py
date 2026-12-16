@@ -6,7 +6,6 @@ import io
 import unittest
 import unittest.mock
 from contextlib import redirect_stderr, redirect_stdout
-
 from pathlib import Path
 
 from skillrack import cli, problems, solver
@@ -61,8 +60,9 @@ class ProgrammingFlowTests(unittest.TestCase):
             "[111] Prob One", "Back",
         ])
         out = io.StringIO()
+        empty_solved = problems.SolvedList(kind="tracks", total=0, rows=[])
         with unittest.mock.patch("skillrack.cli.interactive_problems.fetch_solved",
-                                 return_value=problems.SolvedList(kind="tracks", total=0, rows=[])), \
+                                 return_value=empty_solved), \
              unittest.mock.patch.object(problems, "list_levels", return_value=[LEVEL]), \
              unittest.mock.patch.object(problems, "list_categories", return_value=[CATEGORY]), \
              unittest.mock.patch.object(problems, "list_tracks", return_value=[TRACK]), \

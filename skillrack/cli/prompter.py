@@ -7,7 +7,7 @@ class InquirerPrompter:
     """Real terminal prompter backed by InquirerPy (lazy import)."""
 
     def _inquirer(self):
-        from InquirerPy import inquirer  # noqa: PLC0415
+        from InquirerPy import inquirer  # heavy UI dep: import on demand
 
         return inquirer
 

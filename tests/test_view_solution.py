@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import io
 import unittest
 import unittest.mock
-from contextlib import redirect_stdout
 from types import SimpleNamespace
 
 import httpx
