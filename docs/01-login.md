@@ -213,14 +213,17 @@ first state holds — the gate needs the password itself, not just the session. 
 <input type="hidden" name="jakarta.faces.ViewState" value="…">
 ```
 
-Captured with a `submit` listener that cancelled the navigation (nothing was sent):
+Captured browser submit (live-verified 2026-12-17 — the submitter button is included):
 
 ```
-j_id_3i:j_id_3l=…&j_id_3i_SUBMIT=1&jakarta.faces.ViewState=<from j_id_3i>
+j_id_3i:j_id_3l=…&j_id_3i:j_id_3m=&j_id_3i_SUBMIT=1&jakarta.faces.ViewState=<from j_id_3i>
 ```
 
-The `<button>` has no `value`, so **no button parameter is posted** — include only those three
-fields. One attempt only: a second wrong password could risk a lockout, so the CLI does not retry.
+The `<button>` has no `value`, but its name is still posted with an empty value. That
+`j_id_3i:j_id_3m=` field is required: without it JSF never invokes the Proceed action,
+the gate simply re-renders (no error message), and the CLI misleadingly reports a rejected
+password. One attempt only: a second wrong password could risk a lockout, so the CLI does
+not retry.
 
 ## Open question for the CLI engine
 Login itself is `httpx`-friendly. Whether the rest of the app can be driven purely by `httpx` depends on how much of each page is rendered server-side vs. fetched via JSF Ajax; decided after mapping the Problems area.

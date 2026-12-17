@@ -15,8 +15,6 @@ from .forms import find_form_with_field, form_view_state
 logger = logging.getLogger(__name__)
 
 PROFILE_PASSWORD_FIELD = "j_id_3i:j_id_3l"
-PROFILE_FORM_ID = "j_id_3i"
-PROFILE_FORM_MARKER = "j_id_3i_SUBMIT"
 
 
 def unlock_profile(client: httpx.Client, password: str) -> str:
@@ -41,14 +39,13 @@ def unlock_profile(client: httpx.Client, password: str) -> str:
         raise AuthError("could not find the profile password form")
 
     view_state = form_view_state(form, AuthError)
-    fields = dict(form.fields)
-    # The browser sends only the password field, the form marker and the
-    # ViewState (the <button> carries no value, so no button param is posted).
-    data = {
-        PROFILE_PASSWORD_FIELD: password,
-        PROFILE_FORM_MARKER: fields.get(PROFILE_FORM_MARKER, "1"),
-        "jakarta.faces.ViewState": view_state,
-    }
+    # Submit every field the browser does: the password, the hidden form
+    # marker, the gate's ViewState, AND the Proceed button name with an
+    # empty value (the button carries no value attribute). Without the
+    # button field JSF never invokes the action and the gate re-renders.
+    data = form.as_data()
+    data[PROFILE_PASSWORD_FIELD] = password
+    data["jakarta.faces.ViewState"] = view_state
     try:
         response = client.post(PROFILE_PATH, data=data)
     except httpx.HTTPError as exc:

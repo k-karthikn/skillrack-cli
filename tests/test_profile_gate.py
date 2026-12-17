@@ -40,13 +40,20 @@ class ProfileGateTests(unittest.TestCase):
         def handler(request: httpx.Request) -> httpx.Response:
             if request.method == "GET":
                 return httpx.Response(200, text=GATE_HTML)
-            captured.update(parse_qs(request.read().decode()))
+            captured.update(
+                parse_qs(request.read().decode(), keep_blank_values=True)
+            )
+            # JSF only invokes the Proceed action when the submit button
+            # field is present; otherwise it re-renders the gate.
+            if "j_id_3i:j_id_3m" not in captured:
+                return httpx.Response(200, text=GATE_HTML)
             return httpx.Response(200, text="<div>My Profile</div>")
 
         html = session.unlock_profile(make_client(handler), "secret")
         self.assertIn("My Profile", html)
         self.assertEqual(captured["jakarta.faces.ViewState"], ["VS-GATE"])
         self.assertEqual(captured["j_id_3i_SUBMIT"], ["1"])
+        self.assertEqual(captured["j_id_3i:j_id_3m"], [""])
         self.assertEqual(captured["j_id_3i:j_id_3l"], ["secret"])
         self.assertFalse(session.has_saved_cookies())
 
