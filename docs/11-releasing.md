@@ -1,12 +1,10 @@
-# Releasing: GitHub + PyPI (automated)
+# Releasing: PyPI (automated)
 
 Push a version tag and `.github/workflows/release.yml` does everything:
-offline tests → tag↔version check → `uv build` (sdist + wheel) →
-standalone binaries (Linux x86_64/arm64, Windows x64) + release
-metadata → PyPI publish (Trusted Publishing) and a GitHub Release with
-all artifacts attached. Binary layout/install/update design:
-`docs/12-binary-install-update.md`. `.github/workflows/ci.yml` runs the
-same suite on every push/PR (Python 3.11/3.12/3.13).
+offline tests → tag↔version check → `uv build` (sdist + wheel) → PyPI
+publish (Trusted Publishing). No GitHub Release and no standalone binary
+artifacts are published. `.github/workflows/ci.yml` runs the same test
+suite on every push/PR (Python 3.11/3.12/3.13).
 
 ## Cutting a release
 
@@ -22,9 +20,8 @@ git tag v0.1.0
 git push origin master v0.1.0
 ```
 
-The workflow then publishes to PyPI and creates the GitHub Release
-(`v0.1.0`) with `dist/*` attached. A manual *workflow_dispatch* run only
-tests + builds (publishes nothing). Users install with
+The workflow then publishes to PyPI. A manual *workflow_dispatch* run
+only tests + builds (publishes nothing). Users install with
 `uv add skillrack` / `pip install skillrack`, then `import skillrack`.
 The CLI binary stays `skillrack-cli`.
 
@@ -54,16 +51,12 @@ PyPI API token, store it as repo secret `PYPI_API_TOKEN`, and add
 - **Bad upload:** yank the version on PyPI (project → Releases → Yank) —
   never reuse a version number; bump and re-tag.
 - **Workflow failed before publish:** fix, delete the tag, re-tag.
-- **GitHub Release created but PyPI failed:** re-run the workflow; the
-  publish action is safe to retry for an unpublished version.
+- **PyPI publish failed:** re-run the workflow; the publish action is
+  safe to retry for an unpublished version.
 
 ## Notes
 
-- The `skillrack` name on PyPI was verified unclaimed (404) when the
-  package was renamed; PyPI names are first-come, so publish `0.1.0`
-  promptly to claim it.
-- Release assets are the wheel + sdist (`pip install`) plus standalone
-  onedir binaries per platform with `version.txt`/`SHA256SUMS`/
-  `manifest.json` metadata for the installers + `skillrack-cli update`
-  (core deps incl. Pillow — no Playwright; Android uses the pip wheel).
-  See `docs/12-binary-install-update.md`.
+- PyPI releases only (no GitHub Release page assets, no standalone
+  binaries). Install via `pip install skillrack` / `uv add skillrack`.
+- `docs/12-binary-install-update.md` is retained as historical design
+  notes for the retired binary/GitHub-release channel.

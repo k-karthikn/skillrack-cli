@@ -6,22 +6,23 @@ the client itself).
 
 ## Install
 
-Requires Python ≥3.11 — or install a standalone binary (no Python needed):
+Requires Python ≥3.11. Install from PyPI:
 
 ```sh
-# Linux/macOS binary: grab install.sh from the latest GitHub Release
-# (see docs/12-binary-install-update.md), verify it if you like, then:
-curl -fsSL https://github.com/k-karthikn/skillrack-cli/releases/latest/download/install.sh | sh
-# Windows binary: download install.ps1 from the latest GitHub Release and run it in PowerShell.
-# Android/Termux: pkg install python, then `pip install skillrack` (no binary build).
-# Binary installs update themselves: skillrack-cli update [--check|--rollback]
+pip install skillrack
+# or: uv add skillrack
+skillrack-cli --help
 ```
+
+For development from this repo:
 
 ```sh
 uv sync                        # core: auth/browse/solver + Pillow bitmap decoder
 uv sync --extra watch          # + Playwright for --watch headed mirror
 uv run skillrack-cli --help
 ```
+
+Android/Termux: `pkg install python`, then `pip install skillrack`.
 
 Platform support matrix + manual device checklist: [`docs/09-platforms.md`](docs/09-platforms.md).
 

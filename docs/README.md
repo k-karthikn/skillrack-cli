@@ -19,8 +19,8 @@ Evidence captured with Playwright (`playwright-cli -s=skillrack --headed --persi
 | 9. Answer/editor formats | [08-answer-formats.md](08-answer-formats.md) | surveyed 6 free-code contracts + multifib; read-only, nothing solved |
 | 9. Platform support | [09-platforms.md](09-platforms.md) | cross-platform matrix, credential-file fallback, non-fatal captcha fallback, watch platform rules, device checklist |
 | 10. Manual test record | [10-manual-tests.md](10-manual-tests.md) | per-level end-to-end command checklist (how the CLI was verified by hand) |
-| 11. Releasing | [11-releasing.md](11-releasing.md) | tag → tests → build → GitHub Release + PyPI (Trusted Publishing); one-time setup |
-| 12. Binary install/update | [12-binary-install-update.md](12-binary-install-update.md) | onedir packaging, install layout, self-update |
+| 11. Releasing | [11-releasing.md](11-releasing.md) | tag → tests → build → PyPI (Trusted Publishing); PyPI-only (no GitHub Release/binaries) |
+| 12. Binary install/update | [12-binary-install-update.md](12-binary-install-update.md) | RETIRED as release channel (historical design notes) |
 | 13. Code quality | [13-code-quality.md](13-code-quality.md) | audit rules: dead code, dedupe, constants, error logging, style, verification |
 | — | [harvest-prompt.md](harvest-prompt.md) | reusable task brief for harvesting Level-N programs into the solutions repo |
 | — | [audit/](audit/README.md) | read-only architecture/logic audit (2026-12-17): 2 high, 4 medium, 14 low; 267 tests pass |

@@ -1,6 +1,13 @@
-# Standalone binaries: install, layout, self-update
+# Standalone binaries: install, layout, self-update (RETIRED)
 
-Status: implemented 2026-12-15 on `feat/binary-releases`. Linux x86_64
+Status: **retired as a release channel** (2026-12-17). Releases are
+PyPI-only now (`pip install skillrack` / `uv add skillrack`); the GitHub
+Release workflow no longer builds binaries or publishes GitHub Release
+assets, and `scripts/install.{sh,ps1}` / the in-app updater depend on
+those GitHub Release assets. This document is kept as historical design
+notes for the former binary channel.
+
+Original status: implemented 2026-12-15 on `feat/binary-releases`. Linux x86_64
 verified end-to-end locally (build → install.sh → update → rollback);
 Linux arm64 / Windows x64 verified by CI config + smoke steps on first
 tag run. `--watch` (Playwright) stays a **pip-only extra**: binary builds
