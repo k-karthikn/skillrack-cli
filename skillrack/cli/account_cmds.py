@@ -11,7 +11,14 @@ from .. import credentials, session
 from ..config import config_dir
 from ..htmltext import html_to_text
 from . import ui
-from .context import PROG, client, fail, session_client, stored_secret
+from .context import (
+    PROG,
+    client,
+    fail,
+    save_session,
+    session_client,
+    stored_secret,
+)
 
 
 def cmd_whoami(_: argparse.Namespace) -> int:
@@ -67,7 +74,7 @@ def cmd_profile_show(args: argparse.Namespace) -> int:
         html = session.unlock_profile(http_client, password)
     except session.AuthError as exc:
         return fail(str(exc))
-    session.save_cookies(http_client)
+    save_session(http_client)
     if args.raw:
         print(html)
         return 0

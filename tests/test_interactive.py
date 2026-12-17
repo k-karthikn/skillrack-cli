@@ -87,6 +87,61 @@ class HomeLoopTests(unittest.TestCase):
         self.assertEqual(prompter.answers, [])
 
 
+class MultifibSourceTests(unittest.TestCase):
+    def test_solver_error_not_printed_to_stdout(self) -> None:
+        from skillrack.cli import interactive_solve
+
+        out, err = io.StringIO(), io.StringIO()
+        with unittest.mock.patch.object(
+            interactive_solve.solver, "open_editor",
+            side_effect=solver.SolverError("boom"),
+        ), redirect_stdout(out), redirect_stderr(err):
+            result = interactive_solve._open_editor(
+                object(), FakePrompter([]), interactive_solve.solver,
+                level=1, category=0, track=0, set_index=0,
+                problem_index=None, program_id=1,
+            )
+        self.assertIsNone(result)
+        self.assertEqual(out.getvalue(), "")
+        self.assertIn("boom", err.getvalue())
+
+    def test_multifib_does_not_prompt_for_solution_file(self) -> None:
+        from skillrack.cli import interactive_solve
+        from tests.fixtures_editor import MULTIFIB_EDITOR_HTML
+
+        editor = solver.parse_editor(MULTIFIB_EDITOR_HTML)
+        prompter = FakePrompter(["void, int N"])
+        chosen = interactive_solve._select_source(prompter, editor, None, None)
+        self.assertEqual(chosen, (None, ["void", "int N"]))
+        self.assertEqual(prompter.answers, [])
+
+
+class CompletedLessonTests(unittest.TestCase):
+    def test_completed_chapter_does_not_offer_solve(self) -> None:
+        class _Recorder:
+            def __init__(self) -> None:
+                self.choices: list[str] = []
+
+            def select(self, message, choices):
+                self.choices = list(choices)
+                return "Back"
+
+        prompter = _Recorder()
+        completed = problems.ProgramSet(
+            index=0, title="SET 001", language="C", challenges_count=1,
+            button_id="b3", status="completed",
+        )
+        with unittest.mock.patch.object(
+            interactive_problems, "_fetch", return_value=DETAIL
+        ), redirect_stdout(io.StringIO()):
+            interactive_problems._lesson_flow(
+                object(), prompter, category=0, track=0, set_index=0,
+                program_set=completed, preset_solution=None,
+                preset_blanks=None,
+            )
+        self.assertEqual(prompter.choices, ["Back"])
+
+
 class PickRobustnessTests(unittest.TestCase):
     def test_fuzzy_none_is_back_not_crash(self) -> None:
         import types

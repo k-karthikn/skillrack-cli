@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import io
 import unittest
 import unittest.mock
+from contextlib import redirect_stderr
 
 import httpx
 
-from skillrack.cli import interactive
+from skillrack import cli, session
+from skillrack.cli import context, interactive
 from skillrack.cli.watch_mirror_cmds import mirror_after
 from skillrack.problems import nav
 from skillrack.watch import BrowserWatch, watch_session
@@ -118,6 +121,40 @@ class InteractiveEofTests(unittest.TestCase):
 
         code = interactive.run_interactive(object(), EofPrompter())
         self.assertEqual(code, 130)
+
+
+class GuardedErrorTests(unittest.TestCase):
+    def test_guarded_maps_session_auth_error(self) -> None:
+        err = io.StringIO()
+        with unittest.mock.patch.object(
+            context, "require_client",
+            side_effect=session.AuthError("expired"),
+        ), redirect_stderr(err):
+            result, code = context.guarded(lambda c: 42)
+        self.assertIsNone(result)
+        self.assertEqual(code, 1)
+        self.assertIn("expired", err.getvalue())
+
+    def test_guarded_warns_when_cookie_save_fails(self) -> None:
+        err = io.StringIO()
+        with unittest.mock.patch.object(
+            context, "require_client", return_value=object()
+        ), unittest.mock.patch.object(
+            session, "save_cookies", side_effect=OSError("read-only")
+        ), redirect_stderr(err):
+            result, code = context.guarded(lambda c: 42)
+        self.assertEqual((result, code), (42, 0))
+        self.assertIn("warning", err.getvalue())
+
+    def test_main_catches_auth_error_from_command(self) -> None:
+        err = io.StringIO()
+        with unittest.mock.patch.object(
+            context, "require_client",
+            side_effect=session.AuthError("bad credentials"),
+        ), redirect_stderr(err):
+            code = cli.main(["problems", "levels"])
+        self.assertEqual(code, 1)
+        self.assertIn("bad credentials", err.getvalue())
 
 
 if __name__ == "__main__":

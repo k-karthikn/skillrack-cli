@@ -39,6 +39,21 @@ try {
   if (-not (Test-Path $VersionDir)) {
     $Staging = Join-Path $VersionsDir ".staging-$PID"
     New-Item -ItemType Directory -Force -Path $Staging | Out-Null
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $Zip = [System.IO.Compression.ZipFile]::OpenRead($Archive)
+    try {
+      foreach ($Entry in $Zip.Entries) {
+        $Name = $Entry.FullName -replace '\\', '/'
+        if ($Name.StartsWith('/') -or $Name -match '^[A-Za-z]:' -or (($Name -split '/') -contains '..')) {
+          throw "unsafe archive path: $Name"
+        }
+        if (((($Entry.ExternalAttributes -shr 16) -band 0xF000)) -eq 0xA000) {
+          throw "refusing symlink in archive: $Name"
+        }
+      }
+    } finally {
+      $Zip.Dispose()
+    }
     Expand-Archive -Path $Archive -DestinationPath $Staging
     if (-not (Test-Path (Join-Path $Staging "skillrack-cli.exe"))) {
       throw "artifact has no skillrack-cli.exe at its root"

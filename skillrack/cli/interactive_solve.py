@@ -28,7 +28,7 @@ def _open_editor(
             ),
         )
     except (solver.SolverError, problems.ProblemsError) as exc:
-        print(fail(str(exc)))
+        fail(str(exc))
         return None
 
 
@@ -39,6 +39,12 @@ def _select_source(prompter, editor, preset_solution, preset_blanks):
         print(f"view solutions available: {', '.join(rendered)}")
         if prompter.confirm("View solution first?"):
             _print_solutions(prompter, rendered)
+    if editor.kind == "multifib":
+        raw = preset_blanks or prompter.text(
+            "Blanks (comma-separated, in template order): "
+        )
+        blanks = [b.strip() for b in raw.split(",") if b.strip()]
+        return None, blanks
     path = preset_solution or prompter.text("Solution file path: ").strip()
     if not path:
         print("solve cancelled: no solution file")
@@ -46,14 +52,8 @@ def _select_source(prompter, editor, preset_solution, preset_blanks):
     try:
         content = Path(path).read_text(encoding="utf-8")
     except OSError as exc:
-        print(fail(f"cannot read solution file: {exc}"))
+        fail(f"cannot read solution file: {exc}")
         return None
-    if editor.kind == "multifib":
-        raw = preset_blanks or prompter.text(
-            "Blanks (comma-separated, in template order): "
-        )
-        blanks = [b.strip() for b in raw.split(",") if b.strip()]
-        return None, blanks
     return content, None
 
 
@@ -83,6 +83,6 @@ def solve_interactive(
             client, editor, code=code, blanks=blanks,
         )
     except (solver.SolverError, problems.ProblemsError, httpx.HTTPError) as exc:
-        print(fail(str(exc)))
+        fail(str(exc))
         return
     ui.print_result(result.text or "(no result text)", result.success)

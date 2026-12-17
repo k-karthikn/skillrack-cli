@@ -59,6 +59,8 @@ def iter_problem_pages(
     view_state = page_view_state(html, items)
     info = paginator_info(html)
     rows = info[0] if info else len(items)
+    if rows <= 0:
+        raise ProblemsError(f"invalid paginator page size: {rows}")
     total = info[1] if info else len(items)
     grid_id = datagrid_id(items)
     first = 0

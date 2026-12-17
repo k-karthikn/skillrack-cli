@@ -35,7 +35,8 @@ def text_of(node: Node, *, skip_labels: bool = False) -> str:
                 walk(child, now_label)
 
     walk(node, False)
-    return re.sub(r"\s+", " ", unescape(" ".join(parts))).strip()
+    # HTMLParser already decodes character references in text data.
+    return re.sub(r"\s+", " ", " ".join(parts)).strip()
 
 
 def raw_text(node: Node) -> str:

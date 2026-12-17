@@ -46,14 +46,16 @@ def _lesson_flow(
     client, prompter, *, category, track, set_index, program_set,
     preset_solution, preset_blanks,
 ) -> None:
-    if program_set.status == "completed":
+    completed = program_set.status == "completed"
+    if completed:
         print("[COMPLETED] (summary view)")
     detail = _fetch(
         "Loading lesson...", problems.get_problem_detail,
         client, 1, category, track, set_index, problem_index=0,
     )
     _print_detail(detail)
-    choice = prompter.select("Next:", choices=["Solve (real run)", "Back"])
+    choices = ["Back"] if completed else ["Solve (real run)", "Back"]
+    choice = prompter.select("Next:", choices=choices)
     if choice.startswith("Solve"):
         _solve(
             client, prompter, level=1, category=category, track=track,

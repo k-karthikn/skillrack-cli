@@ -13,6 +13,7 @@ import queue
 import threading
 from concurrent.futures import Future
 from concurrent.futures import TimeoutError as FutureTimeout
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Self
 
@@ -27,6 +28,15 @@ CALL_TIMEOUT_S = 300
 STOP_TIMEOUT_S = 30
 
 
+@dataclass
+class _Command:
+    name: str
+    args: tuple
+    kwargs: dict
+    future: Future
+    cancelled: bool = False
+
+
 class BrowserWatch:
     def __init__(
         self, client: httpx.Client, *, shot_dir: str | Path = "watch-shots",
@@ -38,11 +48,13 @@ class BrowserWatch:
         self.pause_s = pause_s
         self._queue: queue.Queue = queue.Queue()
         self._thread: threading.Thread | None = None
+        self._stop_requested = False
 
     # -- lifecycle --
 
     def start(self) -> Self:
         ready: queue.Queue = queue.Queue()
+        self._stop_requested = False
         self._thread = threading.Thread(
             target=self._worker_main, args=(ready,), daemon=True
         )
@@ -79,12 +91,13 @@ class BrowserWatch:
                 item = self._queue.get()
                 if item is None:
                     break
-                name, args, kwargs, future = item
+                if item.cancelled:
+                    continue
                 try:
-                    result = getattr(session, name)(*args, **kwargs)
-                    future.set_result(result)
+                    result = getattr(session, item.name)(*item.args, **item.kwargs)
+                    item.future.set_result(result)
                 except Exception as exc:  # noqa: BLE001 - surfaced to the caller
-                    future.set_exception(exc)
+                    item.future.set_exception(exc)
         finally:
             session.stop()
 
@@ -92,10 +105,13 @@ class BrowserWatch:
         thread = self._thread
         if thread is None:
             return
-        self._queue.put(None)
+        if not self._stop_requested:
+            self._queue.put(None)
+            self._stop_requested = True
         thread.join(timeout=STOP_TIMEOUT_S)
         if thread.is_alive():
             logger.warning("watch worker did not stop within %ss", STOP_TIMEOUT_S)
+            return
         self._thread = None
 
     def __enter__(self) -> Self:
@@ -110,10 +126,12 @@ class BrowserWatch:
         if self._thread is None:
             raise WatchError("watch browser not started")
         future: Future = Future()
-        self._queue.put((name, args, kwargs, future))
+        command = _Command(name, args, kwargs, future)
+        self._queue.put(command)
         try:
             return future.result(timeout=CALL_TIMEOUT_S)
         except FutureTimeout as exc:
+            command.cancelled = True
             raise WatchError(
                 f"watch call {name!r} timed out after {CALL_TIMEOUT_S}s"
             ) from exc

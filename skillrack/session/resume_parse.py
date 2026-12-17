@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field
 
 from ..htmltext import html_to_text, text_of
-from ..htmlutil import first, iter_nodes, parse_html
+from ..htmlutil import classes_of, first, iter_nodes, parse_html
 
 
 @dataclass
@@ -23,19 +23,15 @@ class ResumeInfo:
     certificates: list[Certificate] = field(default_factory=list)
 
 
-def _classes(node) -> set[str]:
-    return set(node.attrs.get("class", "").split())
-
-
 def parse_resume(html: str) -> ResumeInfo:
     """Stats + certificates from the public resume page DOM."""
     root = parse_html(html)
     info = ResumeInfo()
     for node in iter_nodes(root):
-        classes = _classes(node)
+        classes = classes_of(node)
         if "statistic" in classes:
-            value_node = first(node, lambda n: "value" in _classes(n))
-            label_node = first(node, lambda n: "label" in _classes(n))
+            value_node = first(node, lambda n: "value" in classes_of(n))
+            label_node = first(node, lambda n: "label" in classes_of(n))
             if value_node is not None and label_node is not None:
                 info.stats[text_of(label_node)] = text_of(value_node)
         if "card" in classes:

@@ -120,5 +120,3 @@ def forget_file(path: Path) -> bool:
         return True
     except FileNotFoundError:
         return False
-    except OSError:
-        return False

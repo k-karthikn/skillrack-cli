@@ -81,10 +81,16 @@ def _authenticate(
 
 
 def cmd_login(args: argparse.Namespace) -> int:
-    username = _resolve_username(args)
+    try:
+        username = _resolve_username(args)
+    except (EOFError, OSError) as exc:
+        return fail(f"could not read login id: {exc}", 2)
     if not username:
         return fail("a login id is required", 2)
-    password = _read_password(args)
+    try:
+        password = _read_password(args)
+    except (EOFError, OSError) as exc:
+        return fail(f"could not read password: {exc}")
     if password is None:
         return 1
     if not password:
@@ -115,6 +121,11 @@ def cmd_login(args: argparse.Namespace) -> int:
         print(f"logged in as {who} ({login_id}), but password was not stored",
               file=sys.stderr)
         return 1
+    except OSError as exc:
+        fail(f"could not save login details: {exc}")
+        print(f"logged in as {who} ({login_id}), but login details were not saved",
+              file=sys.stderr)
+        return 1
     print(f"logged in as {who} ({login_id})")
     print(f"session cached in {cookies_path()} (host: {session.saved_base_url()})")
     print(f"password stored in {stored_in}")
@@ -122,9 +133,12 @@ def cmd_login(args: argparse.Namespace) -> int:
 
 
 def cmd_logout(_: argparse.Namespace) -> int:
-    removed_password = credentials.forget_password()
-    removed_cookies = session.clear_cookies()
-    removed_username = credentials.forget_username()
+    try:
+        removed_password = credentials.forget_password()
+        removed_cookies = session.clear_cookies()
+        removed_username = credentials.forget_username()
+    except OSError as exc:
+        return fail(f"could not clear stored session data: {exc}")
     profile = config_dir() / "watch-profile"
     had_profile = profile.exists()
     if had_profile:

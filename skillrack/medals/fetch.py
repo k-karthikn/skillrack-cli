@@ -37,8 +37,8 @@ def _student_page(
     filter_id: str,
     first: int,
     rows: int,
-) -> list:
-    """One read-only page request; returns parsed StudentMedal rows."""
+) -> tuple[list, str]:
+    """One read-only page request; returns (parsed rows, latest ViewState)."""
     data = page_payload(
         TABLE_ID,
         view_state=view_state,
@@ -49,11 +49,11 @@ def _student_page(
         encode_feature=True,
         extra={filter_id: ""},
     )
-    fragment, _ = post_page(
+    fragment, new_view_state = post_page(
         client, url, data,
         table_id=TABLE_ID, error=MedalsError, what="medals student page",
     )
-    return parse_student_rows(fragment)
+    return parse_student_rows(fragment), new_view_state
 
 
 def _fetch_students(
@@ -69,7 +69,7 @@ def _fetch_students(
     entries: list = []
     offset = first
     while offset < total:
-        page_rows = _student_page(
+        page_rows, view_state = _student_page(
             client, url, view_state, filter_id, first=offset, rows=rows
         )
         if not page_rows or len(page_rows) < rows:
@@ -132,7 +132,7 @@ def fetch_medals(
         if first >= last:
             result.students = []
             return result
-        result.students = _student_page(
+        result.students, _ = _student_page(
             client, REPUTE_PATH, view_state, filter_id,
             first=first, rows=last - first,
         )

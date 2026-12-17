@@ -105,6 +105,45 @@ class FetchTests(unittest.TestCase):
         with self.assertRaises(medals.MedalsError):
             medals.fetch_medals(client, students=True, rows=5)
 
+    def test_all_pages_thread_latest_view_state(self) -> None:
+        row = (
+            '<tr data-ri="{i}"><td>N{i}\nIT\n{r}</td><td>'
+            '<table class="ui-noborder"><tbody><tr>'
+            '<td>0/10</td><td>1</td><td>0</td><td>0</td><td>1</td>'
+            "</tr></tbody></table></td></tr>"
+        )
+        page = MEDALS_PAGE_HTML.replace(
+            "rows:50,rowCount:962", "rows:50,rowCount:51"
+        )
+        first_page = "".join(row.format(i=i, r=1000 + i) for i in range(50))
+        second_page = row.format(i=50, r=1050)
+        seen: list[dict] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET":
+                return httpx.Response(200, text=page)
+            body = parse_qs(request.read().decode())
+            seen.append(body)
+            if len(seen) == 1:
+                return httpx.Response(
+                    200,
+                    text=partial_xml(
+                        {"rptbl": first_page, VS_UPDATE: "VS2"}
+                    ),
+                )
+            return httpx.Response(
+                200, text=partial_xml({"rptbl": second_page, VS_UPDATE: "VS3"})
+            )
+
+        result = medals.fetch_medals(make_client(handler), students=True)
+        self.assertEqual(len(seen), 2)
+        self.assertEqual(
+            seen[0]["jakarta.faces.ViewState"], ["VS-MEDALS"]
+        )
+        self.assertEqual(seen[1]["jakarta.faces.ViewState"], ["VS2"])
+        self.assertEqual(seen[1]["rptbl_first"], ["50"])
+        self.assertEqual(len(result.students), 51)
+
 
 class FormatTests(unittest.TestCase):
     def test_format_student_marks_own(self) -> None:

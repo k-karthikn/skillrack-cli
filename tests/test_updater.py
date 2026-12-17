@@ -166,6 +166,65 @@ class TestUpdateFlow(unittest.TestCase):
                         get_bytes=get_bytes, download=forbidden)
         self.assertEqual(result.status, "up-to-date")
 
+    def test_download_error_becomes_update_error(self) -> None:
+        root = self._root_with("0.1.0")
+        get_bytes, _ = self._fakes("0.2.0", tar_bytes("0.2.0"))
+
+        def boom(url: str, dest: Path) -> None:
+            raise OSError("network down")
+
+        with self.assertRaises(UpdateError):
+            update(root=root, current_version="0.1.0", key=KEY,
+                   get_bytes=get_bytes, download=boom)
+        self.assertEqual(layout.current_version(root), "0.1.0")
+        self.assertEqual(layout.list_versions(root), ["0.1.0"])
+        self.assertFalse((root / "update.lock").exists())
+
+    def test_http_download_checks_status_before_creating_dest(self) -> None:
+        import httpx
+
+        from skillrack.updater.fetch import http_download
+
+        class _Response:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def raise_for_status(self):
+                raise httpx.HTTPStatusError(
+                    "404", request=httpx.Request("GET", "https://example/x"),
+                    response=httpx.Response(404),
+                )
+
+        class _Client:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def stream(self, method, url):
+                return _Response()
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(
+            httpx, "Client", return_value=_Client()
+        ), self.assertRaises(httpx.HTTPStatusError):
+            dest = Path(tmp) / "artifact.bin"
+            http_download("https://example/x", dest)
+            self.assertFalse(dest.exists())
+
+    def test_unsupported_platform_becomes_update_error(self) -> None:
+        from skillrack.updater import apply as updater_apply
+
+        with mock.patch.object(
+            updater_apply, "platform_key",
+            side_effect=ManifestError("unsupported platform"),
+        ), tempfile.TemporaryDirectory() as tmp, self.assertRaises(UpdateError):
+            update(root=Path(tmp), current_version="1.0.0", key=None,
+                   get_bytes=lambda url: b"{}")
+
 
 if __name__ == "__main__":
     unittest.main()

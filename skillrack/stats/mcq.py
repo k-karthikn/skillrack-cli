@@ -127,6 +127,12 @@ def fetch_mcq_list(client: httpx.Client) -> list[McqReportRow]:
 
 def fetch_mcq_detail(client: httpx.Client, row_index: int) -> McqDetail:
     html = check_response(client.get(MCQ_PATH), "mcq reports", StatsError)
+    rows = parse_mcq_list(html)
+    if row_index < 0 or row_index >= len(rows):
+        raise StatsError(
+            f"mcq report index {row_index} out of range "
+            f"(have {len(rows)} report(s))"
+        )
     form = find_form_with_field(html, EXAM_FORM_MARKER)
     if form is None:
         raise StatsError("mcq report form not found")

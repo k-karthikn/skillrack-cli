@@ -23,6 +23,7 @@ Evidence captured with Playwright (`playwright-cli -s=skillrack --headed --persi
 | 12. Binary install/update | [12-binary-install-update.md](12-binary-install-update.md) | onedir packaging, install layout, self-update |
 | 13. Code quality | [13-code-quality.md](13-code-quality.md) | audit rules: dead code, dedupe, constants, error logging, style, verification |
 | — | [harvest-prompt.md](harvest-prompt.md) | reusable task brief for harvesting Level-N programs into the solutions repo |
+| — | [audit/](audit/README.md) | read-only architecture/logic audit (2026-12-17): 2 high, 4 medium, 14 low; 267 tests pass |
 | — | [browser-protocol.md](browser-protocol.md) · [site-model.md](site-model.md) · [ROADMAP.md](ROADMAP.md) | browser session rules · JSF/PF model + solver rules · done/next/blocked list |
 
 ## Raw traces (local, git-ignored)

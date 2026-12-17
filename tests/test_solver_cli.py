@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import io
 import unittest
+import unittest.mock
+from contextlib import redirect_stderr
 
-from skillrack import cli
+from skillrack import cli, solver
+from skillrack.cli import solver_cmds
+from tests.fixtures_editor import FREE_EDITOR_HTML
 
 
 class SolveParserTests(unittest.TestCase):
@@ -20,6 +25,26 @@ class SolveParserTests(unittest.TestCase):
         self.assertEqual(args.blanks, "void,int N")
         self.assertFalse(args.save_only)
         self.assertEqual(args.timeout, 180)
+
+
+class SaveOnlyGuardTests(unittest.TestCase):
+    def test_save_only_without_code_refuses(self) -> None:
+        args = cli.build_parser().parse_args(
+            ["problems", "solve", "--level", "2", "--category", "0",
+             "--track", "0", "--set", "0", "--program-id", "9862",
+             "--save-only"]
+        )
+        editor = solver.parse_editor(FREE_EDITOR_HTML)
+        err = io.StringIO()
+        with unittest.mock.patch.object(
+            solver, "save_solution"
+        ) as save, redirect_stderr(err):
+            code = solver_cmds._submit(
+                object(), editor, args, language="C", inputs=(None, None, None)
+            )
+        self.assertEqual(code, 2)
+        save.assert_not_called()
+        self.assertIn("save needs code", err.getvalue())
 
 
 class SolutionParserTests(unittest.TestCase):

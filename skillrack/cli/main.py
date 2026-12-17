@@ -5,6 +5,9 @@ from __future__ import annotations
 import argparse
 import sys
 
+import httpx
+
+from .. import session
 from .context import fail, require_client
 from .parser import build_parser
 
@@ -40,6 +43,15 @@ def _bare_interactive_args(argv: list[str]) -> argparse.Namespace | None:
 def main(argv: list[str] | None = None) -> int:
     _configure_stdio()
     args = list(sys.argv[1:] if argv is None else argv)
+    try:
+        return _dispatch(args)
+    except httpx.HTTPError as exc:
+        return fail(f"network error: {exc}")
+    except session.AuthError as exc:
+        return fail(str(exc))
+
+
+def _dispatch(args: list[str]) -> int:
     preset = _bare_interactive_args(args)
     if preset is not None:
         if sys.stdin.isatty() and sys.stdout.isatty():

@@ -44,7 +44,3 @@ def delete_password(user: str) -> bool:
     del accounts[user]
     write_json_private(path(), {"version": 1, "accounts": accounts})
     return True
-
-
-def exists() -> bool:
-    return bool(_accounts())

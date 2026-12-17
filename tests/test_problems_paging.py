@@ -108,6 +108,24 @@ class PagingTests(unittest.TestCase):
             problems.list_problems(make_client(handler), 2, 0, 0, 0)
         self.assertIn("malformed partial response", str(ctx.exception))
 
+    def test_zero_page_size_raises_instead_of_looping(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET":
+                return httpx.Response(200, text=CATEGORIES_HTML)
+            body = parse_qs(request.read().decode())
+            keys = set(body)
+            if "pkglistform:cttbl:0:j_id_41" in keys:
+                return httpx.Response(200, text=TRACKS_HTML)
+            if "pkglistform:j_id_49:0:j_id_4h" in keys:
+                return httpx.Response(200, text=SETS_HTML)
+            if "cttbl:0:j_id_4u" in keys:
+                page = _page([101, 102], "VS-P1").replace("rows:2", "rows:0")
+                return httpx.Response(200, text=page)
+            return httpx.Response(500, text="unexpected")
+
+        with self.assertRaises(problems.ProblemsError):
+            problems.list_problems(make_client(handler), 2, 0, 0, 0)
+
     def test_find_problem_on_last_page(self) -> None:
         seen: list[dict] = []
         problem, view_state = problems.find_problem(

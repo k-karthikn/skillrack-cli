@@ -44,6 +44,29 @@ def _fetch_manifest(url: str, get_bytes: GetBytes) -> Manifest:
         raise UpdateError(f"could not fetch release manifest: {exc}") from exc
 
 
+def _resolve_key(key: str | None) -> str:
+    if key:
+        return key
+    try:
+        return platform_key()
+    except ManifestError as exc:
+        raise UpdateError(str(exc)) from exc
+
+
+def _prepare_root(root: Path | None) -> Path:
+    try:
+        return layout.ensure_layout(root or layout.install_root())
+    except OSError as exc:
+        raise UpdateError(f"cannot prepare install directory: {exc}") from exc
+
+
+def _flip_current(version: str, root: Path) -> None:
+    try:
+        layout.set_current(version, root)
+    except (layout.LayoutError, OSError) as exc:
+        raise UpdateError(f"could not switch current version: {exc}") from exc
+
+
 def check(
     *,
     manifest_url: str = DEFAULT_MANIFEST_URL,
@@ -53,7 +76,7 @@ def check(
 ) -> tuple[Manifest, Artifact | None, bool]:
     """Return (manifest, artifact-for-this-platform-or-None, is_newer)."""
     manifest = _fetch_manifest(manifest_url, get_bytes or http_get)
-    artifact = manifest.artifacts.get(key or platform_key())
+    artifact = manifest.artifacts.get(_resolve_key(key))
     return manifest, artifact, is_newer(manifest.version, current_version)
 
 
@@ -66,10 +89,10 @@ def update(
     download: Download | None = None,
     key: str | None = None,
 ) -> UpdateResult:
-    root = layout.ensure_layout(root or layout.install_root())
+    root = _prepare_root(root)
     get_bytes = get_bytes or http_get
     download = download or http_download
-    key = key or platform_key()
+    key = _resolve_key(key)
     with UpdateLock(root):
         manifest, artifact, newer = check(
             manifest_url=manifest_url,
@@ -89,17 +112,17 @@ def update(
             root=root,
             download=download,
         )
-        layout.set_current(manifest.version, root)
+        _flip_current(manifest.version, root)
         layout.prune(root, keep={manifest.version, current_version})
         return UpdateResult("updated", current_version, manifest.version)
 
 
 def rollback(*, root: Path | None = None) -> UpdateResult:
-    root = layout.ensure_layout(root or layout.install_root())
+    root = _prepare_root(root)
     with UpdateLock(root):
         current = layout.current_version(root)
         previous = layout.previous_version(root)
         if not current or not previous:
             raise UpdateError("no previous version recorded for rollback")
-        layout.set_current(previous, root)  # records current as the new previous
+        _flip_current(previous, root)  # records current as the new previous
         return UpdateResult("rolled-back", current, previous)

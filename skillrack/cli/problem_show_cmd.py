@@ -9,7 +9,7 @@ import httpx
 from .. import problems, session
 from ..solver.captcha_store import save_captcha_image, save_captcha_out
 from ..watch import watch_session
-from .context import fail, require_client
+from .context import fail, require_client, save_session
 from .watch_mirror_cmds import mirror_after
 
 
@@ -78,7 +78,7 @@ def _show_inner(args: argparse.Namespace) -> int:
         return fail(f"network error: {exc}")
     except (problems.ProblemsError, session.AuthError) as exc:
         return fail(str(exc))
-    session.save_cookies(client)
+    save_session(client)
     saved, code = _save_captcha(detail, args)
     if code:
         return code

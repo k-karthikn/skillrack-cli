@@ -9,6 +9,10 @@ import httpx
 
 from .client import GATE_PASSWORD_PLACEHOLDER, HOME_PATH
 
+IDENTITY_RE = re.compile(
+    r"([A-Z][A-Z0-9 .&'-]{1,60}?)-(\d{6,})@([A-Za-z]{2,})"
+)
+
 
 class AuthError(RuntimeError):
     """Login or re-authentication failed."""
@@ -51,9 +55,7 @@ def identify(client: httpx.Client) -> Account | None:
     if response.status_code != 200 or "Logout" not in response.text:
         return None
     text = re.sub(r"\s+", " ", response.text)
-    match = re.search(
-        r"([A-Z][A-Z0-9 .&'-]{1,60}?)-(\d{6,})@([A-Za-z]{2,})", text
-    )
+    match = IDENTITY_RE.search(text)
     if not match:
         return None
     name = match.group(1).strip()

@@ -115,12 +115,15 @@ def harvest_completed(
     lessons: dict[str, UnitLesson] = {
         selected.value: _lesson(selected.label, html)
     }
+    current_code = lessons[selected.value].code
     action = form.action or TUTORPROGRAMSUMMARY_PATH
     for unit in units:
         if unit.value in lessons:
             continue
         view_state, fragment = _switch_unit(
-            client, action, unit.value, lessons[selected.value].code, view_state
+            client, action, unit.value, current_code, view_state
         )
-        lessons[unit.value] = _lesson(unit.label, fragment)
+        lesson = _lesson(unit.label, fragment)
+        lessons[unit.value] = lesson
+        current_code = lesson.code
     return chapter, [lessons[u.value] for u in units]

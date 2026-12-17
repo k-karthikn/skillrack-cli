@@ -11,7 +11,7 @@ from dataclasses import dataclass
 import httpx
 
 from ..htmltext import cells_of
-from ..htmlutil import rows_where
+from ..htmlutil import first, parse_html, rows_of, rows_where
 from ..httputil import check_response
 from ..session import find_form_with_field, form_view_state
 from .mcq import StatsError
@@ -38,12 +38,16 @@ class TimeRow:
 
 
 def parse_time_rows(html: str) -> list[TimeRow]:
-    rows = rows_where(
-        html,
+    target = first(
+        parse_html(html),
         lambda n: n.tag == "tbody" and TIME_TABLE_ID in n.attrs.get("id", ""),
-    ) or rows_where(
-        html, lambda n: n.attrs.get("id", "").endswith(FALLBACK_TABLE_SUFFIX)
     )
+    if target is not None:
+        rows = rows_of(target)
+    else:
+        rows = rows_where(
+            html, lambda n: n.attrs.get("id", "").endswith(FALLBACK_TABLE_SUFFIX)
+        )
     result: list[TimeRow] = []
     for node in rows:
         cells = cells_of(node)

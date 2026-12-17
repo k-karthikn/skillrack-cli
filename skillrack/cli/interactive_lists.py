@@ -10,7 +10,7 @@ from .. import credentials, leaderboards, medals, session, stats
 from ..leaderboards.format import format_entry
 from ..problems.solved import fetch_solved
 from . import ui
-from .context import fail, guarded, own_roll
+from .context import fail, guarded, own_roll, save_session
 from .stats_cmds import (
     format_code_summary,
     print_mcq_detail,
@@ -90,7 +90,7 @@ def _profile_menu(client, prompter) -> bool:
         return False
     with ui.spinner('Unlocking profile...'):
         info, resume = session.load_profile(client, password)
-    session.save_cookies(client)
+    save_session(client)
     ui.print_profile_text(session.format_profile(info, resume))
     return True
 

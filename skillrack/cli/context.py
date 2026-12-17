@@ -51,6 +51,19 @@ def require_client() -> httpx.Client | None:
     return http_client if account is not None else None
 
 
+def save_session(http_client: httpx.Client) -> None:
+    """Persist the refreshed cookie jar; a write failure only warns.
+
+    The command itself already succeeded, so an unwritable config dir must
+    not turn into a traceback (or a false failure exit code).
+    """
+    try:
+        session.save_cookies(http_client)
+    except OSError as exc:
+        print(f"{PROG}: warning: could not save session cookies: {exc}",
+              file=sys.stderr)
+
+
 def own_roll() -> str | None:
     """The account roll id (before @) used to mark 'you' on leaderboards."""
     saved = credentials.saved_username() or ""
@@ -59,7 +72,12 @@ def own_roll() -> str | None:
 
 def guarded(action, errors: tuple[type[Exception], ...] = ()):
     """Run a read-only authenticated call; return (result, exit_code)."""
-    http_client = require_client()
+    try:
+        http_client = require_client()
+    except httpx.HTTPError as exc:
+        return None, fail(f"network error: {exc}")
+    except (session.AuthError, *errors) as exc:
+        return None, fail(str(exc))
     if http_client is None:
         return None, fail("not logged in -- run 'login' first")
     try:
@@ -68,7 +86,7 @@ def guarded(action, errors: tuple[type[Exception], ...] = ()):
         return None, fail(f"network error: {exc}")
     except (session.AuthError, *errors) as exc:
         return None, fail(str(exc))
-    session.save_cookies(http_client)
+    save_session(http_client)
     return result, 0
 
 
@@ -81,7 +99,12 @@ def open_editor_guarded(
     tests keep patching it there). Returns (client, editor, exit_code);
     client/editor are None when exit_code is non-zero.
     """
-    http_client = require()
+    try:
+        http_client = require()
+    except httpx.HTTPError as exc:
+        return None, None, fail(f"network error: {exc}")
+    except session.AuthError as exc:
+        return None, None, fail(str(exc))
     if http_client is None:
         return None, None, fail("not logged in -- run 'login' first")
     try:
@@ -96,5 +119,5 @@ def open_editor_guarded(
         return None, None, fail(f"network error: {exc}")
     except (solver.SolverError, problems.ProblemsError, session.AuthError) as exc:
         return None, None, fail(str(exc))
-    session.save_cookies(http_client)
+    save_session(http_client)
     return http_client, editor, 0

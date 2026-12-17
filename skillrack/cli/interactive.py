@@ -12,7 +12,7 @@ from .. import problems, session
 from ..leaderboards import LeaderboardError
 from ..medals import MedalsError
 from ..stats import StatsError
-from .context import fail
+from .context import fail, save_session
 from .interactive_lists import (
     _leaderboards_menu,
     _medals_menu,
@@ -58,7 +58,7 @@ def run_interactive(client, prompter=None, preset_solution=None, preset_blanks=N
                 printed = _stats_menu(client, prompter)
             elif choice == "Profile":
                 printed = _profile_menu(client, prompter)
-            session.save_cookies(client)
+            save_session(client)
             if printed:
                 prompter.text("Press Enter to return to menu...")
         except (KeyboardInterrupt, EOFError):

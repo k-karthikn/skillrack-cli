@@ -42,6 +42,15 @@ class McqTests(unittest.TestCase):
         self.assertEqual(detail.questions[0].refid, "999")
         self.assertEqual(seen[0]["exam:tbl:0:j_id_40"], ["exam:tbl:0:j_id_40"])
 
+    def test_detail_out_of_range_raises(self) -> None:
+        client = make_client(
+            lambda request: httpx.Response(200, text=MCQ_LIST_HTML)
+        )
+        for index in (-1, 2):
+            with self.assertRaises(stats.StatsError) as ctx:
+                stats.fetch_mcq_detail(client, index)
+            self.assertIn("out of range", str(ctx.exception))
+
 
 class CodeTests(unittest.TestCase):
     def test_page_parse_and_summary_post(self) -> None:
@@ -142,6 +151,15 @@ class ScoreTimeTests(unittest.TestCase):
 
         fetched = stats_score.fetch_time_questions(make_client(handler))
         self.assertEqual(len(fetched), 1)
+
+    def test_empty_target_table_does_not_fall_back(self) -> None:
+        html = (
+            '<table><tbody id="report:timeconsumingqnstbl_data"></tbody></table>'
+            '<table><tbody id="report:othertbl_data">'
+            "<tr><td>Other</td><td>1 sec</td><td>T</td><td>S</td></tr>"
+            "</tbody></table>"
+        )
+        self.assertEqual(stats_score.parse_time_rows(html), [])
 
 
 class StatsCliTests(unittest.TestCase):

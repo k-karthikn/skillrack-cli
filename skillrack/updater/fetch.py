@@ -18,8 +18,8 @@ def http_download(url: str, dest: Path) -> None:
     with (
         httpx.Client(follow_redirects=True, timeout=300.0) as client,
         client.stream("GET", url) as response,
-        dest.open("wb") as fh,
     ):
         response.raise_for_status()
-        for chunk in response.iter_bytes():
-            fh.write(chunk)
+        with dest.open("wb") as fh:
+            for chunk in response.iter_bytes():
+                fh.write(chunk)

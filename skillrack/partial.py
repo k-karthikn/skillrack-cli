@@ -9,8 +9,7 @@ from __future__ import annotations
 import re
 import xml.etree.ElementTree as ET
 
-from .htmltext import html_to_text, text_of
-from .htmlutil import first, parse_html
+from .htmltext import html_to_text
 
 VIEWSTATE_UPDATE_RE = re.compile(r"jakarta\.faces\.ViewState")
 DEFAULT_POLL_ID = "j_id_9c"
@@ -50,13 +49,6 @@ def viewstate_of_partial(xml_text: str, fallback: str) -> str:
 
 def progress_text(updates: dict[str, str]) -> str:
     return html_to_text(updates.get("progresspanel", ""))
-
-
-def progresspanel_text(page_html: str) -> str:
-    """Text of the #progresspanel div in a full (non-Ajax) page."""
-    root = parse_html(page_html)
-    node = first(root, lambda n: n.attrs.get("id") == "progresspanel")
-    return text_of(node) if node is not None else ""
 
 
 def _growl_summaries(srmsg_html: str) -> list[str]:

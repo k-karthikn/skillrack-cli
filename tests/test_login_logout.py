@@ -41,6 +41,38 @@ class LogoutIdentityTests(CredentialStoreBase):
         self.assertIsNone(credentials.get_password())
         self.assertFalse(profile.exists())
 
+    def test_login_eof_on_id_reports_cleanly(self) -> None:
+        self.keyring_unavailable()
+        args = argparse.Namespace(user=None, password_stdin=True,
+                                  no_confirm=True, debug=False)
+        out, err = io.StringIO(), io.StringIO()
+        with unittest.mock.patch(
+            "builtins.input", side_effect=EOFError
+        ), redirect_stdout(out), redirect_stderr(err):
+            code = cli.cmd_login(args)
+        self.assertEqual(code, 2)
+        self.assertIn("could not read login id", err.getvalue())
+
+    def test_login_remember_username_oserror_reports_cleanly(self) -> None:
+        self.keyring_unavailable()
+        account = session.Account(
+            name="K", username="123456789012",
+            login_id="123456789012@vec")
+        args = argparse.Namespace(user="123456789012@vec",
+                                  password_stdin=True,
+                                  no_confirm=True, debug=False)
+        out, err = io.StringIO(), io.StringIO()
+        with unittest.mock.patch.object(
+                session, "authenticate", return_value=account), \
+                unittest.mock.patch(
+                    "skillrack.credentials.store.remember_username",
+                    side_effect=OSError("read-only")), \
+                unittest.mock.patch("sys.stdin", io.StringIO("hunter2\n")), \
+                redirect_stdout(out), redirect_stderr(err):
+            code = cli.cmd_login(args)
+        self.assertEqual(code, 1)
+        self.assertIn("login details were not saved", err.getvalue())
+
     def test_login_with_stale_id_and_no_password_asks_for_id_again(self) -> None:
         # Regression: an older logout removed the password but left the login
         # id behind, so login asked for the password only. A remembered id

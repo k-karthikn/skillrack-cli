@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import subprocess
@@ -32,12 +33,19 @@ class UpdateLock:
                 f"another update/install is running (lock: {self.path}); "
                 "if none is, delete that file and retry"
             ) from exc
-        os.write(fd, f"{os.getpid()}\n".encode())
-        os.close(fd)
+        except OSError as exc:
+            raise UpdateError(
+                f"cannot create update lock {self.path}: {exc}"
+            ) from exc
+        try:
+            os.write(fd, f"{os.getpid()}\n".encode())
+        finally:
+            os.close(fd)
         return self
 
     def __exit__(self, *exc: object) -> None:
-        self.path.unlink(missing_ok=True)
+        with contextlib.suppress(OSError):
+            self.path.unlink(missing_ok=True)
 
 
 def smoke_test(exe: Path, expected_version: str) -> None:
@@ -73,11 +81,19 @@ def install_artifact(
     part = root / f".download-{version}.part"
     staging = layout.versions_dir(root) / f".staging-{version}-{os.getpid()}"
     try:
-        download(f"{base}/{artifact.file}", part)
-        if artifact.size is not None and part.stat().st_size != artifact.size:
-            raise UpdateError("downloaded size does not match the manifest")
-        if sha256_file(part) != artifact.sha256:
-            raise UpdateError("SHA-256 mismatch -- refusing to install")
+        try:
+            download(f"{base}/{artifact.file}", part)
+        except UpdateError:
+            raise
+        except Exception as exc:  # network errors from the fetcher
+            raise UpdateError(f"download failed: {exc}") from exc
+        try:
+            if artifact.size is not None and part.stat().st_size != artifact.size:
+                raise UpdateError("downloaded size does not match the manifest")
+            if sha256_file(part) != artifact.sha256:
+                raise UpdateError("SHA-256 mismatch -- refusing to install")
+        except OSError as exc:
+            raise UpdateError(f"could not verify download: {exc}") from exc
         try:
             extract_archive(part, staging)
         except ArchiveError as exc:
@@ -86,10 +102,21 @@ def install_artifact(
         if not exe.is_file():
             raise UpdateError(f"archive has no {layout.EXE_NAME} at its root")
         if os.name != "nt":
-            exe.chmod(exe.stat().st_mode | 0o111)
+            try:
+                exe.chmod(exe.stat().st_mode | 0o111)
+            except OSError as exc:
+                raise UpdateError(
+                    f"could not mark staged binary executable: {exc}"
+                ) from exc
         smoke_test(exe, version)
-        os.rename(staging, target)
+        try:
+            os.rename(staging, target)
+        except OSError as exc:
+            raise UpdateError(
+                f"could not install version {version}: {exc}"
+            ) from exc
     finally:
-        part.unlink(missing_ok=True)
+        with contextlib.suppress(OSError):
+            part.unlink(missing_ok=True)
         if staging.exists():
             shutil.rmtree(staging, ignore_errors=True)

@@ -97,12 +97,22 @@ class WatchFacadeTests(unittest.TestCase):
                 return True
 
         watch = self._watch()
-        watch._thread = _AliveThread()
+        alive = _AliveThread()
+        watch._thread = alive
         with unittest.mock.patch.object(watch_facade, "STOP_TIMEOUT_S", 0.01), \
                 self.assertLogs(watch_facade.logger, level="WARNING") as logs:
             watch.stop()
         self.assertIn("did not stop", "\n".join(logs.output))
-        self.assertIsNone(watch._thread)
+        self.assertIs(watch._thread, alive)
+
+    def test_timed_out_queued_call_is_skipped_by_worker(self) -> None:
+        watch = self._watch()
+        watch._thread = object()
+        with unittest.mock.patch.object(watch_facade, "CALL_TIMEOUT_S", 0.01), \
+                self.assertRaises(WatchError):
+            watch.screenshot("editor")
+        item = watch._queue.get_nowait()
+        self.assertTrue(item.cancelled)
 
     def test_worker_start_failure_cleans_up_session(self) -> None:
         class _FailingSession:

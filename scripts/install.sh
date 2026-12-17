@@ -54,6 +54,27 @@ VERSION_DIR="$ROOT/versions/$VERSION"
 if [ ! -d "$VERSION_DIR" ]; then
   STAGING="$ROOT/versions/.staging.$$"
   mkdir -p "$STAGING"
+  tar -tzf "$TMP/$FILE" > "$TMP/members" || {
+    echo "error: could not list archive" >&2; exit 1;
+  }
+  awk '
+    {
+      name = $0
+      if (name ~ /^\// || name ~ /^[A-Za-z]:/ || name ~ /(^|\/)\.\.(\/|$)/) {
+        print "error: unsafe archive path: " name > "/dev/stderr"
+        exit 1
+      }
+    }
+  ' "$TMP/members" || exit 1
+  tar -tvzf "$TMP/$FILE" > "$TMP/members.verbose" || {
+    echo "error: could not inspect archive" >&2; exit 1;
+  }
+  awk '
+    /^[^ -d]/ {
+      print "error: unsafe archive member: " $0 > "/dev/stderr"
+      exit 1
+    }
+  ' "$TMP/members.verbose" || exit 1
   tar -xzf "$TMP/$FILE" -C "$STAGING"
   [ -f "$STAGING/skillrack-cli" ] || { echo "error: artifact has no skillrack-cli at root" >&2; exit 1; }
   chmod +x "$STAGING/skillrack-cli"

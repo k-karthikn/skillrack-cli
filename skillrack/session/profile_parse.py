@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass, field
 
 from ..htmltext import html_to_text
+from .account import IDENTITY_RE
 from .resume_parse import ResumeInfo, resume_lines
 
 
@@ -35,9 +36,7 @@ _PROFILE_PREFIXES = (
 
 
 def _apply_header(info: ProfileInfo, text: str) -> None:
-    header = re.search(
-        r"([A-Z][A-Z0-9 .&'-]{1,60}?)-(\d{6,})@([A-Za-z]{2,})", text
-    )
+    header = IDENTITY_RE.search(text)
     if header:
         info.name = header.group(1).strip()
         info.login_id = f"{header.group(2)}@{header.group(3)}"

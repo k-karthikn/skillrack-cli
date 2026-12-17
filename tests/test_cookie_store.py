@@ -48,6 +48,16 @@ class CookieStoreTests(unittest.TestCase):
         self.assertTrue(session.clear_cookies())
         self.assertFalse(session.has_saved_cookies())
 
+    def test_clear_reports_permission_error(self) -> None:
+        import unittest.mock
+
+        path = Path(config.cookies_path())
+        path.write_text("{}", encoding="utf-8")
+        with unittest.mock.patch.object(
+            Path, "unlink", side_effect=PermissionError("denied")
+        ), self.assertRaises(PermissionError):
+            session.clear_cookies()
+
 
 if __name__ == "__main__":
     unittest.main()

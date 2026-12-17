@@ -11,7 +11,7 @@ import httpx
 
 from .. import problems, session, solver
 from ..watch import watch_session
-from .context import fail, open_editor_guarded, require_client
+from .context import fail, open_editor_guarded, require_client, save_session
 from .watch_mirror_cmds import _final_button, mirror_after
 
 
@@ -103,10 +103,12 @@ def _submit(
     *, language: str | None, inputs,
 ) -> int:
     custom, code, blanks = inputs
+    if args.save_only and not code:
+        return fail("save needs code: pass --code or --file", 2)
     try:
         if args.save_only:
-            text = solver.save_solution(client, editor, code or "", language)
-            session.save_cookies(client)
+            text = solver.save_solution(client, editor, code, language)
+            save_session(client)
             print(text or "saved")
             return 0 if "Saved" in text else 1
         result = solver.run_solution(
@@ -117,7 +119,7 @@ def _submit(
         return fail(f"network error: {exc}")
     except (solver.SolverError, problems.ProblemsError, session.AuthError) as exc:
         return fail(str(exc))
-    session.save_cookies(client)
+    save_session(client)
     print(result.text or "(no result text)")
     if result.success is None:
         return fail("run did not reach a terminal result (timeout?)")

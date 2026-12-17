@@ -132,6 +132,59 @@ class HarvestTests(unittest.TestCase):
         self.assertEqual([u.label for u in units], ["Printing output", "Variables"])
         self.assertIn("int y = 2;", units[1].code)
 
+    def test_harvest_threads_viewstate_and_current_code(self) -> None:
+        from skillrack.problems.learn_harvest import harvest_completed
+
+        summary = SUMMARY_HTML.replace(
+            '<option value="u2">Variables</option>',
+            '<option value="u2">Variables</option>\n'
+            '<option value="u3">Loops</option>',
+        )
+        labels = {"u2": "Variables", "u3": "Loops"}
+        codes = {"u2": "int y = 2;", "u3": "int z = 3;"}
+        seen: list[dict] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET":
+                return httpx.Response(200, text=CATEGORIES_HTML)
+            body = parse_qs(request.read().decode())
+            keys = set(body)
+            if "j_id_3o_input" in keys:
+                seen.append(body)
+                unit = body["j_id_3o_input"][0]
+                fragment = (
+                    f"<div>{labels[unit]}</div>"
+                    f'<textarea id="txtCode" name="txtCode">{codes[unit]}</textarea>'
+                )
+                vs = "VS2" if unit == "u2" else "VS3"
+                return httpx.Response(
+                    200,
+                    text=(
+                        '<?xml version="1.0"?><partial-response><changes>'
+                        f'<update id="code"><![CDATA[{fragment}]]></update>'
+                        '<update id="j_id__v_0:jakarta.faces.ViewState:1">'
+                        f"<![CDATA[{vs}]]></update></changes></partial-response>"
+                    ),
+                )
+            if "j_id_4i:completedtbl:0:j_id_4z" in keys:
+                return httpx.Response(200, text=summary)
+            if "pkglistform:cttbl:0:j_id_41" in keys:
+                return httpx.Response(200, text=TRACKS_HTML)
+            if "pkglistform:j_id_49:0:j_id_4h" in keys:
+                return httpx.Response(200, text=COURSE_HTML)
+            return httpx.Response(500, text="unexpected")
+
+        _chapter, units = harvest_completed(make_client(handler), 0, 0, 1)
+        self.assertEqual(
+            [u.code for u in units],
+            ['System.out.println("hi");', "int y = 2;", "int z = 3;"],
+        )
+        self.assertEqual(len(seen), 2)
+        self.assertEqual(seen[0]["txtCode"], ['System.out.println("hi");'])
+        self.assertEqual(seen[0]["jakarta.faces.ViewState"], ["VS-SUM"])
+        self.assertEqual(seen[1]["txtCode"], ["int y = 2;"])
+        self.assertEqual(seen[1]["jakarta.faces.ViewState"], ["VS2"])
+
 
 class UnitsCliTests(unittest.TestCase):
     def test_parser(self) -> None:
