@@ -29,20 +29,6 @@ def _not_authenticated_reason(client: httpx.Client) -> str:
     return f"login was accepted but {where} is not authenticated (HTTP {status})"
 
 
-def login_and_identify(
-    client: httpx.Client,
-    username: str,
-    password: str,
-    debug: list[str] | None = None,
-) -> Account | None:
-    login(client, username, password, debug=debug)
-    if not is_authenticated(client):
-        raise AuthError(_not_authenticated_reason(client))
-    account = identify(client)
-    save_cookies(client)
-    return account
-
-
 def authenticate(
     username: str, password: str, debug: list[str] | None = None
 ) -> Account:

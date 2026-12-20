@@ -32,7 +32,7 @@ from .client import (
     save_cookies,
     saved_base_url,
 )
-from .flow import authenticate, ensure_session, login_and_identify
+from .flow import authenticate, ensure_session
 from .forms import (
     Form,
     FormError,
@@ -80,7 +80,6 @@ __all__ = [
     "load_cookies",
     "load_profile",
     "login",
-    "login_and_identify",
     "new_client",
     "parse_forms",
     "parse_profile",

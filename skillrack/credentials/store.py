@@ -64,6 +64,7 @@ def backend_name() -> str:
         return "unavailable (keyring requested)"
     return f"file ({_file.path()})"
 
+
 def remember_username(username: str) -> None:
     data = read_json(config_path())
     data["username"] = username

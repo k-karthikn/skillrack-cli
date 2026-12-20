@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import httpx
 
 from ..config import cookies_path, forget_file, read_json, write_json_private
@@ -17,6 +19,8 @@ LOGIN_PAGE_PATH = "/faces/ui/login.xhtml"
 HOME_PATH = "/faces/ui/profile.xhtml"
 PROFILE_PATH = "/faces/candidate/manageprofile.xhtml"
 GATE_PASSWORD_PLACEHOLDER = "Your Current Password"
+
+logger = logging.getLogger(__name__)
 
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
@@ -78,7 +82,8 @@ def load_cookies(client: httpx.Client) -> int:
                 path=cookie.get("path") or "/",
             )
             loaded += 1
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError) as exc:
+            logger.warning("skipping malformed saved cookie: %s", exc)
             continue
     return loaded
 
