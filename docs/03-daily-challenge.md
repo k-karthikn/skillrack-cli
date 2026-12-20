@@ -1,55 +1,123 @@
-# Step 3 — Daily Challenge (DC / DT)
+# Step 3 — Daily Challenge / Daily Test (DC / DT)
 
-Status: **reachable, but ineligible for this account — server-side gate, no client-side bypass.**
+Status: **mapped + implemented (httpx only)**, live-verified 2026-12-20 on the
+KARTHIKEYAN K account (now ≥600 solved; both DC and DT were available, solved
+and are one-shot per day). No browser is used at runtime — see anti-cheat below.
 
-## URLs
+## URLs and kinds
 
-| Kind | URL |
-|---|---|
-| Daily Challenge (code) | `/faces/candidate/dailychallenge.xhtml?k=DC` |
-| Daily Test (MCQ) | `/faces/candidate/dailychallenge.xhtml?k=DT` |
+| Kind | Label | URL |
+|---|---|---|
+| `DC` | Daily Challenge (code) | `/faces/candidate/dailychallenge.xhtml?k=DC` |
+| `DT` | Daily Test (code, not MCQ) | `/faces/candidate/dailychallenge.xhtml?k=DT` |
 
-## Authentication
+Both kinds are ordinary free-code programming programs (ProgramID e.g. 8400 /
+8482, 4000 millisecs, C/CPP23/Java/Python3) on the same page template.
 
-Both are protected like the rest of the candidate area: unauthenticated → login page (verified). Authenticated → the gate below.
+## Page states (detected in order)
 
-## Eligibility gate (verified with a live logged-in session)
+1. **Eligibility gate** (seen 2026-12-13 at 512 solved): no challenge markup,
+   only `You must have solved at least 600 programs other than DC/DT. Please
+   solve Tutorials, Tracks programs. You have solved only 512`. Server-side
+   guard; no bypass. CLI raises `DailyNotEligible(required, solved)`.
+2. **Challenge page**: form `code` with ribbon `DAILY CHALLENGE` / `DAILY TEST`,
+   `ProgramID- <id>`, title, statement, time limit; base64 captcha PNG
+   `<img id="j_id_4y">` + input `capval` + `proceedbtn` (`Proceed to Solve the
+   Program`, Ajax `s=proceedbtn f=code p=proceedbtn,capval u=programgrid,ptosolve`).
+3. **Unlocked editor** (after correct captcha; same URL, form `code`, no
+   `capval`): see editor table below.
+4. **Completed card**: after a real Run succeeds, later GETs return only
+   `<b>You have already completed the daily challenge/test. </b>` (no ProgramID,
+   no captcha, no form `code`). DC and DT complete independently; DC solved
+   first left DT still available. CLI `daily show` reports "already completed
+   today" (exit 0); `open`/`solve` raise `DailyCompleted` (exit 1).
 
-Both `k=DC` and `k=DT` return the same page with:
+## Captcha → editor POST (full form POST, verified live)
 
 ```
-You must have solved at least 600 programs other than DC/DT.
-Please solve Tutorials, Tracks programs.
-You have solved only 512
+POST /faces/candidate/dailychallenge.xhtml
+capval=<answer>&proceedbtn=&code_SUBMIT=1&jakarta.faces.ViewState=<form code VS>
 ```
 
-(Account state at capture: 512 solved.)
+Returns the editor HTML (HTTP 200, ~34–35 KB). Captcha arithmetic PNGs decode
+with the shared bitmap decoder; the shared manual fallback (`CaptchaRequired`)
+applies unchanged. Wrong-captcha path uses the same generic check as
+`codeprogram.xhtml`.
 
-## Is it bypassable? No.
+## Unlocked editor (live 2026-12-20)
 
-Direct-URL access does not leak the challenge. The gated response contains:
+Same layout as the free codeprogram editor except the textarea **name/id is
+generated per page load**, not `txtCode`:
 
-- 1 form `j_id_15` (only `j_id_15:j_id_1t_button`, `j_id_15_SUBMIT`, `jakarta.faces.ViewState`)
-- 2 tables (page chrome), 1 image, **0** code-challenge nodes
-- `hiddenChallengeNodes: 0` — no `#txtCode`, no `.ace_editor`, no program/challenge elements
-- body text = only the gate message
+| Item | DC observed | DT observed |
+|---|---|---|
+| code textarea | `nzqydny1797758772869` inside `#codediv` | `ipoffcu1797758802263` |
+| Save button | `j_id_98` | `j_id_98` |
+| Run button | `j_id_99` | `j_id_99` |
+| snapshot poll | `snappoll` (30 s) | `snappoll` |
 
-So the challenge markup is never rendered; it is a server-side guard, not `display:none`. No URL parameter trick or DOM reveal can bypass it.
+- Save onclick: `p="<code>,j_id_98"`, `u="srmsg"`.
+- Run onclick: `p="<code>,langs,customtcpanel,j_id_99"`,
+  `u="progresspanel,srmsg"`.
+- Snapshot poll: `s=snappoll f=code p="<code>,snappoll" u="<code>,srmsg"`.
+- `langs_input`: `2` C (selected), `9` CPP23, `1` Java 21, `7` Python3.
+- Custom test toggle `customtc_input` / `customtc` → `customtcpanel` as on
+  `codeprogram.xhtml`. Idle monitor `j_id_9b` timeout 900000 (15 min). No
+  countdown timer widget; only the 4000 ms execution limit.
 
-The gate does **not** kill the session: after hitting DC and DT, `/faces/ui/profile.xhtml` still showed `Logout` (logged in).
+Solver generalization (`skillrack/solver`): `Editor.code_field` carries the
+discovered textarea name; snapshot/Save/Run payloads use it instead of the
+hardcoded `txtCode`.
 
-## Navigation
+## Run / Save results (live)
 
-No Daily Challenge link is exposed in the authenticated chrome/menu for an ineligible account (searched anchors/onclick for `dailychallenge`, `Daily`, `DC/DT` → no hits). It becomes relevant only after the 600-program threshold.
+- **Save** (DT, 2026-12-20): Growl `Code saved successfully.`
+- **Custom run** (DC, 2026-12-20): `Custom test case has passed. SUCCESS` +
+  standard "You have executed a custom test case…" — nothing marked completed.
+- **Real run** (DC 8400, DT 8482, C solutions passing examples, 2026-12-20):
+  `Great! Your code has passed. SUCCESS` / `Congratulations! Your Code has
+  passed.` / `Proceed Next` — same terminal text as codeprogram. After each,
+  that kind's GET returned the completed card (one completion per day per
+  kind). No separate Submit button exists.
+- Timing: run is async (initial "Please wait…", then the partial's poll id,
+  5 s polls of `progresspanel hintsoln`), identical to codeprogram.
 
-## CLI implication
+## Anti-cheat watchers (critical — do NOT mirror in a browser)
 
-- Implement DC/DT as **gated**: detect the message, surface "not eligible (X/600 solved)", and do not attempt to open a solver.
-- Nothing further can be mapped here until the account crosses 600 solved (currently 512 → 88 to go).
-- Re-test then; expect the same JSF/PrimeFaces solver pattern as `codeprogram.xhtml` (captcha gate likely), to be confirmed at that time.
+The challenge page installs client-side focus/fullscreen watchers:
+
+```js
+window.onblur = function () { document.getElementById("mp1").click(); };
+window.onresize -> if (!screenfull.isFullscreen) PF('fscrDlg').show();
+fscr() -> screenfull.request();   // proceedbtn onclick calls fscr()
+```
+
+- `mp1` is a hidden full-form submit button (`OnBlur`). Its server-side effect
+  was **not** probed (posting it risks voiding the attempt); treat any blur /
+  tab switch as potentially cancelling the page.
+- Dialog `j_id_ag` (`fscrDlg`) + `j_id_ah` "Go Full Screen" enforce fullscreen.
+- Consequence: CLI daily commands are **httpx-only** and never send `mp1`; the
+  `watch` browser mirror is intentionally not wired for daily. Do not drive
+  the daily page in a visible/automated browser or navigate away from it while
+  a challenge is open.
+
+## CLI / library
+
+```
+skillrack-cli daily show [--kind DC|DT] [--captcha-out FILE|--captcha-dir DIR]
+skillrack-cli daily open [--kind DC|DT] [--captcha N]
+skillrack-cli daily solve [--kind DC|DT] --file SOL.c [--lang C] [--save-only]
+                          [--custom-input/--custom-expected ...]
+```
+
+Library facade: `site.daily(kind)`, `site.open_daily(kind, captcha_answer=...)`,
+`site.solve_daily(kind, code=..., custom=...)`; package `skillrack.daily`.
+A real `daily solve` run without `--custom-*` submits today's attempt and
+marks it completed — require explicit approval, as with any real Run.
 
 ## Evidence
 
-- Live probes in session `-s=skillrack` (headed + persistent), 2026-12-13, authenticated as the test account.
-- Session stayed valid across DC → DT → profile navigations.
-- Raw traces: `.playwright-cli/` (git-ignored).
+- 2026-12-20 live probes with the stored httpx session (cookies from
+  `login`); raw HTML dumps in `lab/daily/` (git-ignored, local).
+- `tests/test_daily.py` + `tests/fixtures_daily.py` cover gate, completed
+  card, captcha POST, dynamic code field payloads, CLI parsing/show, facade.

@@ -23,7 +23,7 @@ def _read_text(literal: str | None, file_arg: str | None, what: str) -> str:
     raise ValueError(f"give --{what} or --{what}-file")
 
 
-def _resolve_language(editor: solver.Editor, lang: str | None) -> str | None:
+def resolve_language(editor: solver.Editor, lang: str | None) -> str | None:
     if lang is None:
         return editor.selected_language
     for option in editor.languages:
@@ -60,10 +60,10 @@ def cmd_problems_solve(args: argparse.Namespace) -> int:
                     track=args.track, set_index=args.set_index,
                     problem_index=args.problem, program_id=args.program_id,
                     editor=True, final_button_id=final)
-        return _solve_inner(args)
+        return solve_inner(args)
 
 
-def _print_editor(editor: solver.Editor) -> None:
+def print_editor(editor: solver.Editor) -> None:
     print(f"editor: {editor.kind} (languages: "
           f"{', '.join(f'{o.label}={o.value}' for o in editor.languages) or 'none'})")
     if editor.kind == "multifib":
@@ -74,7 +74,7 @@ def _print_editor(editor: solver.Editor) -> None:
         print(editor.initial_code[:2000])
 
 
-def _read_inputs(args: argparse.Namespace):
+def read_inputs(args: argparse.Namespace):
     try:
         custom = None
         if args.custom_input is not None or args.custom_input_file \
@@ -98,7 +98,7 @@ def _read_inputs(args: argparse.Namespace):
     return custom, code, blanks
 
 
-def _submit(
+def submit(
     client, editor: solver.Editor, args: argparse.Namespace,
     *, language: str | None, inputs,
 ) -> int:
@@ -126,13 +126,13 @@ def _submit(
     return 0 if result.success else 1
 
 
-def _solve_inner(args: argparse.Namespace) -> int:
-    client, editor, code = open_editor_guarded(require_client, args)
+def solve_inner(args: argparse.Namespace, opener=None) -> int:
+    client, editor, code = open_editor_guarded(require_client, args, opener=opener)
     if code:
         return code
-    _print_editor(editor)
-    language = _resolve_language(editor, args.lang)
-    inputs = _read_inputs(args)
+    print_editor(editor)
+    language = resolve_language(editor, args.lang)
+    inputs = read_inputs(args)
     if inputs is None:
         return 2
-    return _submit(client, editor, args, language=language, inputs=inputs)
+    return submit(client, editor, args, language=language, inputs=inputs)

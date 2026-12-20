@@ -68,7 +68,7 @@ def run_overrides(
         "langs_input": language or editor.selected_language or "",
     }
     if editor.kind == "free":
-        overrides["txtCode"] = code or ""
+        overrides[editor.code_field or "txtCode"] = code or ""
     else:
         overrides.update(dict(zip(editor.blank_fields, blanks or [], strict=True)))
     if custom is not None:

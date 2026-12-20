@@ -12,7 +12,7 @@ import sys
 
 import httpx
 
-from .. import credentials, problems, session, solver
+from .. import credentials, daily, problems, session, solver
 from .captcha_prompt import prompt_for_captcha
 
 PROG = "skillrack-cli"
@@ -91,13 +91,15 @@ def guarded(action, errors: tuple[type[Exception], ...] = ()):
 
 
 def open_editor_guarded(
-    require, args
+    require, args, opener=None
 ) -> tuple[httpx.Client | None, solver.Editor | None, int]:
     """Resolve a client, open the solver editor, save cookies.
 
     ``require`` is the command module's ``require_client`` (passed in so
-    tests keep patching it there). Returns (client, editor, exit_code);
-    client/editor are None when exit_code is non-zero.
+    tests keep patching it there). ``opener(client)`` overrides the
+    problems drill-down (daily commands pass their own opener).
+    Returns (client, editor, exit_code); client/editor are None when
+    exit_code is non-zero.
     """
     try:
         http_client = require()
@@ -108,16 +110,20 @@ def open_editor_guarded(
     if http_client is None:
         return None, None, fail("not logged in -- run 'login' first")
     try:
-        editor = solver.open_editor(
-            http_client, args.level, args.category, args.track, args.set_index,
-            problem_index=args.problem, program_id=args.program_id,
-            captcha_answer=args.captcha, captcha_prompt=prompt_for_captcha,
-            captcha_out=args.captcha_out,
-            captcha_dir=getattr(args, "captcha_dir", None),
-        )
+        if opener is not None:
+            editor = opener(http_client)
+        else:
+            editor = solver.open_editor(
+                http_client, args.level, args.category, args.track, args.set_index,
+                problem_index=args.problem, program_id=args.program_id,
+                captcha_answer=args.captcha, captcha_prompt=prompt_for_captcha,
+                captcha_out=args.captcha_out,
+                captcha_dir=getattr(args, "captcha_dir", None),
+            )
     except httpx.HTTPError as exc:
         return None, None, fail(f"network error: {exc}")
-    except (solver.SolverError, problems.ProblemsError, session.AuthError) as exc:
+    except (solver.SolverError, problems.ProblemsError, daily.DailyError,
+            session.AuthError) as exc:
         return None, None, fail(str(exc))
     save_session(http_client)
     return http_client, editor, 0

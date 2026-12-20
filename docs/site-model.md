@@ -33,7 +33,7 @@ this file is the cross-cutting model. Do not re-derive; verify against it.
 | Free editor | same URL | `txtCode`, Ace `ctracktxtCode`, `langs_input` (C=2, CPP23=9, Java=1, Python3=7), Save/Run by label, poll `j_id_9c`→`progresspanel` |
 | Multifib editor | same URL | `#multifibpanel` `<pre>` + blank inputs, Run by label |
 | Tutor editor | `candidate/tutorprogram.xhtml` | `txtCode`, Save/Run by label (`j_id_a2`/`j_id_a3` observed) |
-| Daily Challenge | `candidate/dailychallenge.xhtml?k=DC\|DT` | server gate (600 solved); no bypass — `03-daily-challenge.md` |
+| Daily Challenge/Test | `candidate/dailychallenge.xhtml?k=DC\|DT` | captcha `capval`+`proceedbtn`; generated code field (not `txtCode`); hidden `mp1` on window blur — httpx only, never mirror; one-shot per day | `03-daily-challenge.md` |
 | View Solved | `candidate/viewsolved.xhtml` | `solcnt` selector `tr\|co\|te`; ⚠️ “Check Pending Programs” state-changing |
 
 ## Solver rules (browser editor; httpx equivalents in `solver/`)
@@ -45,6 +45,9 @@ this file is the cross-cutting model. Do not re-derive; verify against it.
 - Run is async: “Please wait…” then ~5s poll of `progresspanel` to terminal.
 - Results: success (`Great! Your code has passed…` + Proceed Next), wrong
   answer (Input/Expected/Your output), compile error (stderr), custom pass.
+- Free-code textarea name can be generated per page load (Daily Challenge/Test
+  use e.g. `nzqydny…`); solver discovers it via `Editor.code_field` and uses it
+  in snapshot/Save/Run payloads.
 - **A successful real Run marks the problem solved** (removed from list).
   Never run unapproved solutions. No separate Submit in KICKSTART — Run evaluates.
 - View Solution is client-side only (`showSolution()`), no request.

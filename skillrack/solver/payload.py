@@ -46,10 +46,11 @@ def post_snapshot(
     (free editors evaluate the snapshot; without it Run renders empty)."""
     if not editor.snapshot_poll:
         return
+    code_field = editor.code_field or "txtCode"
     data = form_values(
         editor,
         {
-            "txtCode": code,
+            code_field: code,
             "langs_input": language or editor.selected_language or "",
             editor.snapshot_poll: editor.snapshot_poll,
         },
@@ -59,10 +60,10 @@ def post_snapshot(
             "jakarta.faces.partial.ajax": "true",
             "jakarta.faces.source": editor.snapshot_poll,
             "jakarta.faces.partial.execute": pf_list(
-                editor.snapshot_execute or f"txtCode {editor.snapshot_poll}"
+                editor.snapshot_execute or f"{code_field} {editor.snapshot_poll}"
             ),
             "jakarta.faces.partial.render": pf_list(
-                editor.snapshot_render or "txtCode srmsg"
+                editor.snapshot_render or f"{code_field} srmsg"
             ),
         }
     )

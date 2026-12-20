@@ -15,7 +15,7 @@ from pathlib import Path
 
 import httpx
 
-from . import credentials, leaderboards, medals, problems, session, stats
+from . import credentials, daily, leaderboards, medals, problems, session, solver, stats
 from .problems.learn_harvest import harvest_completed
 from .problems.solved import fetch_solved
 from .site_actions import ActionMethods
@@ -93,6 +93,33 @@ class Skillrack(ActionMethods):
 
     def leaderboard(self, board: str = "code", *, page: int | None = 0):
         return leaderboards.fetch_board(self.client, board, page=page)
+
+    # -- Daily Challenge / Daily Test (httpx only; never mirrored) --
+
+    def daily(self, kind: str = "DC"):
+        return daily.get_daily(self.client, kind)
+
+    def open_daily(self, kind: str = "DC", *, captcha_answer=None,
+                   captcha_prompt=None, captcha_out=None, captcha_dir=None):
+        """Open the daily editor (captcha gate only; saves/runs nothing)."""
+        editor = daily.open_daily(
+            self.client, kind, captcha_answer=captcha_answer,
+            captcha_prompt=captcha_prompt, captcha_out=captcha_out,
+            captcha_dir=captcha_dir)
+        self.save()
+        return editor
+
+    def solve_daily(self, kind: str = "DC", *, code=None, custom=None,
+                    captcha_answer=None, captcha_prompt=None,
+                    captcha_out=None, captcha_dir=None):
+        """Open + Save/Run (a real run submits today's attempt)."""
+        editor = self.open_daily(
+            kind, captcha_answer=captcha_answer,
+            captcha_prompt=captcha_prompt, captcha_out=captcha_out,
+            captcha_dir=captcha_dir)
+        result = solver.run_solution(self.client, editor, code=code, custom=custom)
+        self.save()
+        return result
 
     def medals(self, **kwargs):
         return medals.fetch_medals(self.client, **kwargs)

@@ -25,7 +25,7 @@ def cmd_problems_show(args: argparse.Namespace) -> int:
         return code
 
 
-def _save_captcha(detail, args: argparse.Namespace) -> tuple[object | None, int]:
+def save_captcha_arg(detail, args: argparse.Namespace) -> tuple[object | None, int]:
     captcha_dir = getattr(args, "captcha_dir", None)
     if not (args.captcha_out or captcha_dir):
         return None, 0
@@ -79,7 +79,7 @@ def _show_inner(args: argparse.Namespace) -> int:
     except (problems.ProblemsError, session.AuthError) as exc:
         return fail(str(exc))
     save_session(client)
-    saved, code = _save_captcha(detail, args)
+    saved, code = save_captcha_arg(detail, args)
     if code:
         return code
     _print_detail(detail, saved)

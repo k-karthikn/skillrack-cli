@@ -18,6 +18,7 @@ mapping/fallback only.
 - [x] Level 100 (Prime) removed from CLI (manual-test plan) — `docs/10-manual-tests.md`
 - [x] Full uncapped crawl verified: exit 0, 518 problems / 58 sets, 0 dupes, no empty sets (2026-12-14)
 - [x] **Deterministic bitmap captcha decoder** (120/120 saved native corpus; manual saved-PNG fallback); old Tesseract OCR path removed — `docs/02-problems.md`
+- [x] **Daily Challenge/Test** (`daily show|open|solve --kind DC|DT`; lib `site.daily/open_daily/solve_daily`): map page states (gate/completed/challenge), captcha gate, generated code textarea name, Save/Run/real runs; httpx-only because the page watches blur (`mp1`) and fullscreen — `docs/03-daily-challenge.md`
 
 ## Next to implement
 
@@ -67,5 +68,4 @@ mapping/fallback only.
 
 ## Blocked / later
 
-- Daily Challenge: server gate at 600 solved; revisit when account qualifies.
 - InfyTQ Save/Run + failure paths: untested; needs approval before real runs.

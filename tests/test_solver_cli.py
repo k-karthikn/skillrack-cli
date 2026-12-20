@@ -39,7 +39,7 @@ class SaveOnlyGuardTests(unittest.TestCase):
         with unittest.mock.patch.object(
             solver, "save_solution"
         ) as save, redirect_stderr(err):
-            code = solver_cmds._submit(
+            code = solver_cmds.submit(
                 object(), editor, args, language="C", inputs=(None, None, None)
             )
         self.assertEqual(code, 2)

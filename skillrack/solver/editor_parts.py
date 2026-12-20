@@ -19,25 +19,34 @@ _SNAP_RE = re.compile(
 
 
 class _TextareaFinder(HTMLParser):
+    """Collect textareas; track whether each sits inside #codediv."""
+
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
-        self.code: str | None = None
-        self._inside = False
-        self._buf: list[str] = []
+        self.found: list[tuple[str, str, bool]] = []
+        self._divs: list[str] = []
+        self._current: tuple[str, list[str], bool] | None = None
 
     def handle_starttag(self, tag, attrs) -> None:
-        if tag == "textarea" and dict(attrs).get("name") == "txtCode":
-            self._inside = True
-            self._buf = []
+        attr_map = dict(attrs)
+        if tag == "div":
+            self._divs.append(attr_map.get("id", ""))
+        elif tag == "textarea" and self._current is None:
+            name = attr_map.get("name") or attr_map.get("id") or ""
+            if name:
+                self._current = (name, [], "codediv" in self._divs)
 
     def handle_data(self, data) -> None:
-        if self._inside:
-            self._buf.append(data)
+        if self._current is not None:
+            self._current[1].append(data)
 
     def handle_endtag(self, tag) -> None:
-        if tag == "textarea" and self._inside:
-            self._inside = False
-            self.code = "".join(self._buf)
+        if tag == "textarea" and self._current is not None:
+            name, buf, in_codediv = self._current
+            self.found.append((name, "".join(buf), in_codediv))
+            self._current = None
+        elif tag == "div" and self._divs:
+            self._divs.pop()
 
 
 def snapshot_config(html: str) -> tuple[str, str, str] | None:
@@ -84,7 +93,29 @@ def solutions_of(root) -> dict[str, str]:
 def find_txtcode(html: str) -> str | None:
     finder = _TextareaFinder()
     finder.feed(html)
-    return finder.code
+    for name, code, _in_codediv in finder.found:
+        if name == "txtCode":
+            return code
+    return None
+
+
+def find_code_field(html: str) -> tuple[str, str] | None:
+    """(field name, initial code) of the free-editor textarea.
+
+    Most tracks name it ``txtCode``; the daily challenge/test pages use a
+    generated name (e.g. ``nzqydny1797758772869``) inside ``#codediv``.
+    """
+    finder = _TextareaFinder()
+    finder.feed(html)
+    if not finder.found:
+        return None
+    for name, code, _in_codediv in finder.found:
+        if name == "txtCode":
+            return name, code
+    for name, code, in_codediv in finder.found:
+        if in_codediv:
+            return name, code
+    return None
 
 
 def multifib_template(root) -> tuple[str, list[str]]:

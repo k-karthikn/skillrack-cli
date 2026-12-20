@@ -18,7 +18,12 @@ import re
 from ..htmltext import text_of
 from ..htmlutil import iter_nodes, parse_html
 from ..session import find_form_with_field, form_view_state
-from .editor_parts import find_txtcode, multifib_template, snapshot_config, solutions_of
+from .editor_parts import (
+    find_code_field,
+    multifib_template,
+    snapshot_config,
+    solutions_of,
+)
 from .models import Editor, Language, SolverError
 
 
@@ -116,10 +121,11 @@ def parse_editor(html: str) -> Editor:
         "solutions": solutions_of(root),
     }
 
-    code = find_txtcode(html)
-    if "txtCode" in form.field_names() or code is not None:
+    code_field = find_code_field(html)
+    if "txtCode" in form.field_names() or code_field is not None:
+        name, code = code_field if code_field is not None else ("txtCode", "")
         return Editor(
-            kind="free", code_field="txtCode", initial_code=code or "", **common
+            kind="free", code_field=name, initial_code=code or "", **common
         )
 
     template, blanks = multifib_template(root)

@@ -30,11 +30,12 @@ def save_solution(
     if editor.kind != "free" or not editor.save_button:
         raise SolverError("this editor has no Save button")
     post_snapshot(client, editor, code, language)
+    code_field = editor.code_field or "txtCode"
     data = form_values(
         editor,
         {
             editor.save_button: editor.save_button,
-            "txtCode": code,
+            code_field: code,
             "langs_input": language or editor.selected_language or "",
         },
     )
@@ -43,7 +44,7 @@ def save_solution(
             "jakarta.faces.partial.ajax": "true",
             "jakarta.faces.source": editor.save_button,
             "jakarta.faces.partial.execute": pf_list(
-                editor.save_execute or f"txtCode {editor.save_button}"
+                editor.save_execute or f"{code_field} {editor.save_button}"
             ),
             "jakarta.faces.partial.render": "srmsg",
         }

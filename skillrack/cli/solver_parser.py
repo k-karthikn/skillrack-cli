@@ -27,13 +27,13 @@ def _add_target(parser: argparse.ArgumentParser, program_id_help: str) -> None:
     target.add_argument("--program-id", type=int, help=program_id_help)
 
 
-def _add_captcha(parser: argparse.ArgumentParser) -> None:
+def add_captcha(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--captcha", type=int, help="captcha answer (else auto-decode)")
     parser.add_argument("--captcha-out", help=CAPTCHA_OUT_HELP)
     parser.add_argument("--captcha-dir", help=CAPTCHA_DIR_HELP)
 
 
-def _add_watch(parser: argparse.ArgumentParser) -> None:
+def add_watch(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--watch", action="store_true", help="mirror in a headed browser (best-effort)"
     )
@@ -42,7 +42,7 @@ def _add_watch(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def _add_solve_options(p_solve) -> None:
+def add_solve_options(p_solve, *, watch: bool = True) -> None:
     p_solve.add_argument("--file", help="solution source file (free editors)")
     p_solve.add_argument("--code", help="solution source text (free editors)")
     p_solve.add_argument(
@@ -52,7 +52,7 @@ def _add_solve_options(p_solve) -> None:
         "--blanks-file", help="JSON list of blank answers (multifib editors)"
     )
     p_solve.add_argument("--lang", help="language label or value, e.g. C or 2")
-    _add_captcha(p_solve)
+    add_captcha(p_solve)
     p_solve.add_argument("--custom-input", help="custom test input text")
     p_solve.add_argument("--custom-input-file", help="custom test input file")
     p_solve.add_argument("--custom-expected", help="custom expected output text")
@@ -63,8 +63,8 @@ def _add_solve_options(p_solve) -> None:
     p_solve.add_argument(
         "--timeout", type=int, default=180, help="run poll timeout seconds"
     )
-    _add_watch(p_solve)
-    p_solve.set_defaults(func=cmd_problems_solve)
+    if watch:
+        add_watch(p_solve)
 
 
 def add_solve_subparser(problems_sub) -> None:
@@ -74,7 +74,8 @@ def add_solve_subparser(problems_sub) -> None:
         "(a successful real run marks the problem solved)",
     )
     _add_target(p_solve, "ProgramID, e.g. 9862")
-    _add_solve_options(p_solve)
+    add_solve_options(p_solve)
+    p_solve.set_defaults(func=cmd_problems_solve)
 
     p_solution = problems_sub.add_parser(
         "solution",
@@ -85,8 +86,8 @@ def add_solve_subparser(problems_sub) -> None:
     p_solution.add_argument(
         "--lang", help="solution language: C/Java/Python3/CPP23"
     )
-    _add_captcha(p_solution)
-    _add_watch(p_solution)
+    add_captcha(p_solution)
+    add_watch(p_solution)
     p_solution.set_defaults(func=cmd_problems_solution)
 
     p_editor = problems_sub.add_parser(
@@ -95,6 +96,6 @@ def add_solve_subparser(problems_sub) -> None:
         "(saves and runs nothing)",
     )
     _add_target(p_editor, "ProgramID, e.g. 9862")
-    _add_captcha(p_editor)
-    _add_watch(p_editor)
+    add_captcha(p_editor)
+    add_watch(p_editor)
     p_editor.set_defaults(func=cmd_problems_editor)

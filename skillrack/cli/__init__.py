@@ -9,6 +9,7 @@ from .account_cmds import cmd_profile_show, cmd_status, cmd_whoami
 from .auth_cmds import cmd_login, cmd_logout
 from .context import PROG
 from .crawl_cmds import cmd_problems_crawl
+from .daily_cmds import cmd_daily_open, cmd_daily_show, cmd_daily_solve
 from .editor_cmds import cmd_problems_editor
 from .leaderboard_cmds import cmd_leaderboards
 from .main import main
@@ -31,6 +32,9 @@ from .units_cmds import cmd_problems_units
 __all__ = [
     "PROG",
     "build_parser",
+    "cmd_daily_open",
+    "cmd_daily_show",
+    "cmd_daily_solve",
     "cmd_leaderboards",
     "cmd_login",
     "cmd_logout",

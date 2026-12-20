@@ -11,7 +11,7 @@ Evidence captured with Playwright (`playwright-cli -s=skillrack --headed --persi
 | 1. Login + session | [01-login.md](01-login.md) | mapped (works) |
 | 2. Problems / practice (list → detail → solver) | [02-problems.md](02-problems.md) | browsing + pagination + crawl + solver implemented (httpx); multifib solver verified live (9862 custom+real); free-editor solver implemented, live verification pending; InfyTQ editor mapped, Run untested |
 | 3. Code run/submit/results | covered inside [02-problems.md](02-problems.md#solver-editor--run) | mapped (Run = evaluate; no separate Submit in this track) |
-| 4. Daily challenge | [03-daily-challenge.md](03-daily-challenge.md) | mapped (server-side eligibility gate: 512/600 solved; no bypass) |
+| 4. Daily challenge/test | [03-daily-challenge.md](03-daily-challenge.md) | mapped + implemented (`daily show\|open\|solve`, httpx only; DC/DT live-verified 2026-12-20; one-shot per day; blur watcher never sent) |
 | 5. Contests/tests | [04-contests-tests.md](04-contests-tests.md) | partially mapped (no live test; lists/reports read-only) |
 | 6. Profile/stats/leaderboard/certificates | [05-profile-stats.md](05-profile-stats.md) | mapped (read-only; print/cert-claim actions unexecuted) |
 | 7. Programs/courses (full crawl) | [06-programs-courses.md](06-programs-courses.md) | mapped; marker audit and three approved Java tutorial runs complete; two sequential `Proceed Next` cycles verified |
@@ -36,6 +36,7 @@ Evidence captured with Playwright (`playwright-cli -s=skillrack --headed --persi
 
 `skillrack-cli login | logout | whoami | status | profile show`
 `skillrack-cli problems levels|categories|tracks|sets|list|show|solve|solution|editor|crawl|solved|units`
+`skillrack-cli daily show|open|solve [--kind DC|DT]` (httpx only; never mirrored)
 
 Credentials: OS keyring (service `skillrack-cli`) when usable, else private 0600
 `credentials.json` fallback in the platform config dir; session cookies in the same
