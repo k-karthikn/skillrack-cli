@@ -27,10 +27,15 @@ def _add_target(parser: argparse.ArgumentParser, program_id_help: str) -> None:
     target.add_argument("--program-id", type=int, help=program_id_help)
 
 
-def add_captcha(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--captcha", type=int, help="captcha answer (else auto-decode)")
+def add_captcha_save(parser: argparse.ArgumentParser) -> None:
+    """Fallback image location options (shared by every captcha-gated command)."""
     parser.add_argument("--captcha-out", help=CAPTCHA_OUT_HELP)
     parser.add_argument("--captcha-dir", help=CAPTCHA_DIR_HELP)
+
+
+def add_captcha(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--captcha", type=int, help="captcha answer (else auto-decode)")
+    add_captcha_save(parser)
 
 
 def add_watch(parser: argparse.ArgumentParser) -> None:

@@ -11,7 +11,8 @@ from .watch_mirror_cmds import mirror_after
 
 
 def cmd_problems_solution(args: argparse.Namespace) -> int:
-    with watch_session(require_client(), enabled=args.watch,
+    with watch_session(require_client() if args.watch else None,
+                       enabled=args.watch,
                        shot_dir=args.watch_dir) as watcher:
         code = _solution_inner(args)
         mirror_after(

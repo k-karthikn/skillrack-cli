@@ -18,7 +18,7 @@ class ActionMethods:
     client: httpx.Client
 
     def _mirror(self, watcher, **kwargs) -> None:
-        mirror_after(self, watcher, **kwargs)
+        mirror_after(self.client, watcher, **kwargs)
 
     def mirror(self, watcher, level: int, category: int, track: int,
                set_index: int, *, problem_index=None, program_id=None,

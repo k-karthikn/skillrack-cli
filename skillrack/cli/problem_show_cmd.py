@@ -14,7 +14,8 @@ from .watch_mirror_cmds import mirror_after
 
 
 def cmd_problems_show(args: argparse.Namespace) -> int:
-    with watch_session(require_client(), enabled=args.watch,
+    with watch_session(require_client() if args.watch else None,
+                       enabled=args.watch,
                        shot_dir=args.watch_dir) as watcher:
         code = _show_inner(args)
         mirror_after(
@@ -42,9 +43,10 @@ def save_captcha_arg(detail, args: argparse.Namespace) -> tuple[object | None, i
         return None, fail(f"cannot write captcha image: {exc}")
 
 
-def _print_detail(detail, saved) -> None:
+def print_detail(detail, saved, *, show_set: bool = True) -> None:
+    """Shared detail block for `problems show` and `daily show`."""
     print(f"ProgramID: {detail.program_id}")
-    if detail.set_title:
+    if show_set and detail.set_title:
         print(f"Set:       {detail.set_title}")
     print(f"Title:     {detail.title}")
     if detail.time_limit_ms is not None:
@@ -82,5 +84,5 @@ def _show_inner(args: argparse.Namespace) -> int:
     saved, code = save_captcha_arg(detail, args)
     if code:
         return code
-    _print_detail(detail, saved)
+    print_detail(detail, saved)
     return 0

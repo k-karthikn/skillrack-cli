@@ -14,7 +14,7 @@ from .problems_cmds import (
     cmd_problems_tracks,
 )
 from .solved_cmds import cmd_problems_solved
-from .solver_parser import add_solve_subparser
+from .solver_parser import add_captcha_save, add_solve_subparser
 from .units_cmds import cmd_problems_units
 
 
@@ -73,14 +73,7 @@ def _add_show_parser(problems_sub) -> None:
         "--problem", type=int, help="problem index within the set list"
     )
     show_target.add_argument("--program-id", type=int, help="ProgramID, e.g. 9866")
-    p_show.add_argument(
-        "--captcha-out",
-        help="save the captcha PNG to this exact path",
-    )
-    p_show.add_argument(
-        "--captcha-dir",
-        help="save the captcha PNG into this folder (default: captcha-shots)",
-    )
+    add_captcha_save(p_show)
     p_show.add_argument("--watch", action="store_true",
                         help="mirror in a headed browser (best-effort)")
     p_show.add_argument("--watch-dir", default="watch-shots")

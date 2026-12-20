@@ -10,9 +10,10 @@ from pathlib import Path
 import httpx
 
 from .. import problems, session, solver
+from ..site_mirror import final_button
 from ..watch import watch_session
 from .context import fail, open_editor_guarded, require_client, save_session
-from .watch_mirror_cmds import _final_button, mirror_after
+from .watch_mirror_cmds import mirror_after
 
 
 def _read_text(literal: str | None, file_arg: str | None, what: str) -> str:
@@ -36,7 +37,10 @@ def resolve_language(editor: solver.Editor, lang: str | None) -> str | None:
 
 
 def cmd_problems_solve(args: argparse.Namespace) -> int:
-    with watch_session(require_client(), enabled=args.watch,
+    # Only establish the session when the mirror is actually requested;
+    # watch_session ignores the client otherwise.
+    with watch_session(require_client() if args.watch else None,
+                       enabled=args.watch,
                        shot_dir=args.watch_dir) as watcher:
         if watcher is not None:
             # Live-mirror BEFORE the run: afterwards a solved problem has
@@ -45,7 +49,7 @@ def cmd_problems_solve(args: argparse.Namespace) -> int:
             try:
                 client = require_client()
                 if client is not None:
-                    final = _final_button(
+                    final = final_button(
                         client, level=args.level, category=args.category,
                         track=args.track, set_index=args.set_index,
                         problem_index=args.problem,

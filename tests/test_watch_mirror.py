@@ -57,7 +57,7 @@ class MirrorAfterTests(unittest.TestCase):
         with unittest.mock.patch(
                 "skillrack.site_mirror.final_button",
                 side_effect=AssertionError("must not look up")):
-            mirror_after(site, watcher, level=2, category=0, track=0,
+            mirror_after(site.client, watcher, level=2, category=0, track=0,
                          set_index=0, problem_index=None, program_id=7870,
                          editor=True, final_button_id="btn-7870")
         self.assertEqual(calls["editor"]["final_button_id"], "btn-7870")
@@ -71,7 +71,7 @@ class MirrorAfterTests(unittest.TestCase):
                 "skillrack.site_mirror.final_button",
                 side_effect=RuntimeError("gone from list")), \
                 redirect_stderr(err):
-            mirror_after(site, watcher, level=2, category=0, track=0,
+            mirror_after(site.client, watcher, level=2, category=0, track=0,
                          set_index=0, problem_index=None, program_id=7870,
                          editor=True)
         self.assertIn("watch mirror failed", err.getvalue())

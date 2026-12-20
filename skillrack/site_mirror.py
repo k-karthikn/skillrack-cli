@@ -55,14 +55,14 @@ def warn_failure(exc: Exception) -> None:
     print(f"watch mirror failed (continuing without it): {exc}", file=sys.stderr)
 
 
-def mirror_after(site, watcher, *, level, category, track, set_index,
+def mirror_after(client, watcher, *, level, category, track, set_index,
                  problem_index, program_id, editor: bool,
                  final_button_id: str | None = None) -> None:
     if watcher is None:
         return
     try:
         final = final_button_id or final_button(
-            site.client, level=level, category=category, track=track,
+            client, level=level, category=category, track=track,
             set_index=set_index, problem_index=problem_index,
             program_id=program_id)
         replay(watcher, final, level=level, category=category, track=track,

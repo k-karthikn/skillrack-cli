@@ -7,25 +7,13 @@ import argparse
 from .. import daily
 from .captcha_prompt import prompt_for_captcha
 from .context import guarded, open_editor_guarded, require_client
-from .problem_show_cmd import save_captcha_arg
+from .problem_show_cmd import print_detail, save_captcha_arg
 from .solver_cmds import print_editor, solve_inner
 
 
 def _print_program(program: daily.DailyProgram, saved) -> None:
     print(f"{program.label} ({program.kind})")
-    print(f"ProgramID: {program.program_id}")
-    print(f"Title:     {program.title}")
-    if program.time_limit_ms is not None:
-        print(f"Time limit: {program.time_limit_ms} millisecs")
-    if program.statement:
-        print()
-        print(program.statement)
-    if saved is not None:
-        print(f"\ncaptcha image saved to {saved}")
-    elif program.captcha_present:
-        print("\ncaptcha: present (use --captcha-out/--captcha-dir to save the image)")
-    else:
-        print("\ncaptcha: none")
+    print_detail(program.detail, saved, show_set=False)
 
 
 def cmd_daily_show(args: argparse.Namespace) -> int:

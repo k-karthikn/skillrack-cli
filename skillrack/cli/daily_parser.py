@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from .daily_cmds import cmd_daily_open, cmd_daily_show, cmd_daily_solve
-from .solver_parser import add_captcha, add_solve_options
+from .solver_parser import add_captcha, add_captcha_save, add_solve_options
 
 KIND_HELP = "DC = Daily Challenge (code), DT = Daily Test (default: DC)"
 KIND_CHOICES = ["DC", "DT"]
@@ -22,10 +22,7 @@ def add_daily_subparser(sub) -> None:
     )
     p_show.add_argument("--kind", choices=KIND_CHOICES, default="DC",
                         help=KIND_HELP)
-    p_show.add_argument("--captcha-out",
-                        help="save the captcha PNG to this exact path")
-    p_show.add_argument("--captcha-dir",
-                        help="save the captcha PNG into this folder")
+    add_captcha_save(p_show)
     p_show.set_defaults(func=cmd_daily_show)
 
     p_open = daily_sub.add_parser(
