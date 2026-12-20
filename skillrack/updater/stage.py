@@ -64,6 +64,35 @@ def smoke_test(exe: Path, expected_version: str) -> None:
         raise UpdateError(f"staged binary failed its --version smoke test: {output!r}")
 
 
+def _verify_download(part: Path, artifact: Artifact) -> None:
+    try:
+        if artifact.size is not None and part.stat().st_size != artifact.size:
+            raise UpdateError("downloaded size does not match the manifest")
+        if sha256_file(part) != artifact.sha256:
+            raise UpdateError("SHA-256 mismatch -- refusing to install")
+    except OSError as exc:
+        raise UpdateError(f"could not verify download: {exc}") from exc
+
+
+def _stage_binary(part: Path, staging: Path, version: str) -> None:
+    """Extract the verified artifact and smoke-test the staged binary."""
+    try:
+        extract_archive(part, staging)
+    except ArchiveError as exc:
+        raise UpdateError(str(exc)) from exc
+    exe = staging / layout.EXE_NAME
+    if not exe.is_file():
+        raise UpdateError(f"archive has no {layout.EXE_NAME} at its root")
+    if os.name != "nt":
+        try:
+            exe.chmod(exe.stat().st_mode | 0o111)
+        except OSError as exc:
+            raise UpdateError(
+                f"could not mark staged binary executable: {exc}"
+            ) from exc
+    smoke_test(exe, version)
+
+
 def install_artifact(
     *,
     artifact: Artifact,
@@ -87,28 +116,8 @@ def install_artifact(
             raise
         except Exception as exc:  # network errors from the fetcher
             raise UpdateError(f"download failed: {exc}") from exc
-        try:
-            if artifact.size is not None and part.stat().st_size != artifact.size:
-                raise UpdateError("downloaded size does not match the manifest")
-            if sha256_file(part) != artifact.sha256:
-                raise UpdateError("SHA-256 mismatch -- refusing to install")
-        except OSError as exc:
-            raise UpdateError(f"could not verify download: {exc}") from exc
-        try:
-            extract_archive(part, staging)
-        except ArchiveError as exc:
-            raise UpdateError(str(exc)) from exc
-        exe = staging / layout.EXE_NAME
-        if not exe.is_file():
-            raise UpdateError(f"archive has no {layout.EXE_NAME} at its root")
-        if os.name != "nt":
-            try:
-                exe.chmod(exe.stat().st_mode | 0o111)
-            except OSError as exc:
-                raise UpdateError(
-                    f"could not mark staged binary executable: {exc}"
-                ) from exc
-        smoke_test(exe, version)
+        _verify_download(part, artifact)
+        _stage_binary(part, staging, version)
         try:
             os.rename(staging, target)
         except OSError as exc:
