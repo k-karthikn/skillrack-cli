@@ -42,9 +42,13 @@ class WatchOps:
         except Exception as exc:  # noqa: BLE001 - screenshots are diagnostics
             logger.debug("watch screenshot failed: %s", exc)
 
-    def goto(self, url: str, label: str = "page") -> None:
+    def _require_page(self):
         if self._page is None:
             raise WatchError("watch browser not started")
+        return self._page
+
+    def goto(self, url: str, label: str = "page") -> None:
+        self._require_page()
         if url.startswith("/"):
             url = str(self._client.base_url).rstrip("/") + url
         try:
@@ -67,11 +71,13 @@ class WatchOps:
         self.screenshot(label)
 
     def click_id(self, element_id: str, label: str = "click") -> None:
-        clicked = self._page.evaluate(CLICK_ID_JS, element_id)
+        clicked = self._require_page().evaluate(CLICK_ID_JS, element_id)
         self._after_click(clicked, f"watch click target not found: #{element_id}", label)
 
     def click_nth(self, prefix: str, suffix: str, index: int, label: str) -> None:
-        clicked = self._page.evaluate(CLICK_NTH_JS, [prefix, suffix, index])
+        clicked = self._require_page().evaluate(
+            CLICK_NTH_JS, [prefix, suffix, index]
+        )
         self._after_click(
             clicked,
             f"watch click target not found: {prefix}*{suffix}[{index}]",
@@ -79,7 +85,7 @@ class WatchOps:
         )
 
     def click_level(self, level: int, label: str = "level") -> None:
-        clicked = self._page.evaluate(CLICK_LEVEL_JS, level)
+        clicked = self._require_page().evaluate(CLICK_LEVEL_JS, level)
         self._after_click(clicked, f"watch level link not found: {level}", label)
 
     def fill_captcha(self) -> None:

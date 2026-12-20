@@ -11,14 +11,12 @@ import contextlib
 import logging
 import queue
 import threading
-from concurrent.futures import Future
-from concurrent.futures import TimeoutError as FutureTimeout
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Self
 
 import httpx
 
+from .calls import WorkerCalls
 from .ops import WatchError
 
 logger = logging.getLogger(__name__)
@@ -28,16 +26,7 @@ CALL_TIMEOUT_S = 300
 STOP_TIMEOUT_S = 30
 
 
-@dataclass
-class _Command:
-    name: str
-    args: tuple
-    kwargs: dict
-    future: Future
-    cancelled: bool = False
-
-
-class BrowserWatch:
+class BrowserWatch(WorkerCalls):
     def __init__(
         self, client: httpx.Client, *, shot_dir: str | Path = "watch-shots",
         headed: bool = True, pause_s: float = 2.5,
@@ -53,6 +42,8 @@ class BrowserWatch:
     # -- lifecycle --
 
     def start(self) -> Self:
+        if self._thread is not None and self._thread.is_alive():
+            raise WatchError("watch browser already started")
         ready: queue.Queue = queue.Queue()
         self._stop_requested = False
         self._thread = threading.Thread(
@@ -67,6 +58,9 @@ class BrowserWatch:
                 f"watch browser did not start within {START_TIMEOUT_S}s"
             ) from exc
         if isinstance(outcome, Exception):
+            # The worker already exited; clear the stale reference so a
+            # later _call() fails fast instead of queueing forever.
+            self.stop()
             raise outcome
         return self
 
@@ -119,49 +113,3 @@ class BrowserWatch:
 
     def __exit__(self, *exc) -> None:
         self.stop()
-
-    # -- proxied session calls (executed on the worker thread) --
-
-    def _call(self, name: str, *args, **kwargs):
-        if self._thread is None:
-            raise WatchError("watch browser not started")
-        future: Future = Future()
-        command = _Command(name, args, kwargs, future)
-        self._queue.put(command)
-        try:
-            return future.result(timeout=CALL_TIMEOUT_S)
-        except FutureTimeout as exc:
-            command.cancelled = True
-            raise WatchError(
-                f"watch call {name!r} timed out after {CALL_TIMEOUT_S}s"
-            ) from exc
-
-    def screenshot(self, label: str) -> None:
-        self._call("screenshot", label)
-
-    def goto(self, url: str, label: str = "page") -> None:
-        self._call("goto", url, label)
-
-    def click_id(self, element_id: str, label: str = "click") -> None:
-        self._call("click_id", element_id, label)
-
-    def click_nth(self, prefix: str, suffix: str, index: int, label: str) -> None:
-        self._call("click_nth", prefix, suffix, index, label)
-
-    def click_level(self, level: int, label: str = "level") -> None:
-        self._call("click_level", level, label)
-
-    def fill_captcha(self) -> None:
-        self._call("fill_captcha")
-
-    def show_code(self, code: str) -> None:
-        self._call("show_code", code)
-
-    def show_blanks(self, values) -> None:
-        self._call("show_blanks", list(values))
-
-    def mirror_to_gate(self, **kwargs) -> None:
-        self._call("mirror_to_gate", **kwargs)
-
-    def mirror_to_editor(self, **kwargs) -> None:
-        self._call("mirror_to_editor", **kwargs)

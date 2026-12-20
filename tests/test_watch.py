@@ -14,6 +14,7 @@ import httpx
 
 from skillrack.watch import BrowserWatch, WatchError, watch_session
 from skillrack.watch import browser as watch_browser
+from skillrack.watch import calls as watch_calls
 from skillrack.watch import facade as watch_facade
 from skillrack.watch import worker as watch_worker
 from skillrack.watch.captcha import playwright_cookies
@@ -83,7 +84,7 @@ class WatchFacadeTests(unittest.TestCase):
     def test_call_timeout_raises_watch_error(self) -> None:
         watch = self._watch()
         watch._thread = object()
-        with unittest.mock.patch.object(watch_facade, "CALL_TIMEOUT_S", 0.01), \
+        with unittest.mock.patch.object(watch_calls, "CALL_TIMEOUT_S", 0.01), \
                 self.assertRaises(WatchError) as ctx:
             watch.screenshot("editor")
         self.assertIn("timed out", str(ctx.exception))
@@ -108,11 +109,36 @@ class WatchFacadeTests(unittest.TestCase):
     def test_timed_out_queued_call_is_skipped_by_worker(self) -> None:
         watch = self._watch()
         watch._thread = object()
-        with unittest.mock.patch.object(watch_facade, "CALL_TIMEOUT_S", 0.01), \
+        with unittest.mock.patch.object(watch_calls, "CALL_TIMEOUT_S", 0.01), \
                 self.assertRaises(WatchError):
             watch.screenshot("editor")
         item = watch._queue.get_nowait()
         self.assertTrue(item.cancelled)
+
+    def test_start_failure_leaves_facade_callable(self) -> None:
+        watch = self._watch()
+
+        def failing_worker(ready: queue.Queue) -> None:
+            ready.put(RuntimeError("no browser"))
+
+        with unittest.mock.patch.object(watch, "_worker_main", failing_worker), \
+                self.assertRaises(RuntimeError):
+            watch.start()
+        self.assertIsNone(watch._thread)
+        with self.assertRaises(WatchError) as ctx:
+            watch.screenshot("x")
+        self.assertIn("not started", str(ctx.exception))
+
+    def test_start_twice_raises(self) -> None:
+        class _AliveThread:
+            def is_alive(self) -> bool:
+                return True
+
+        watch = self._watch()
+        watch._thread = _AliveThread()
+        with self.assertRaises(WatchError) as ctx:
+            watch.start()
+        self.assertIn("already started", str(ctx.exception))
 
     def test_worker_start_failure_cleans_up_session(self) -> None:
         class _FailingSession:
