@@ -10,7 +10,12 @@ import httpx
 
 from skillrack import cli, leaderboards
 from skillrack.leaderboards import board as leaderboard_board
-from tests.fixtures_leaderboard import BOARD_PAGE2_FRAGMENT, BOARD_PAGE_HTML
+from tests.fixtures_leaderboard import (
+    BOARD_PAGE2_FRAGMENT,
+    BOARD_PAGE_HTML,
+    DAILY_BOARD_PAGE2_FRAGMENT,
+    DAILY_BOARD_PAGE_HTML,
+)
 from tests.support import make_client, partial_fragment
 
 
@@ -19,8 +24,13 @@ def _partial(fragment: str) -> str:
 
 
 class LeaderboardTests(unittest.TestCase):
+    def _fetch_small(self, client, board, rows=2):
+        """fetch_board with the live 100-row page size patched down."""
+        with unittest.mock.patch.object(leaderboard_board, "BOARD_ROWS", rows):
+            return leaderboards.fetch_board(client, board, rows_per_page=rows)
+
     def test_parse_first_page_ranks(self) -> None:
-        entries = leaderboards.parse_rows(BOARD_PAGE_HTML, first=0)
+        entries = leaderboards.parse_rows(BOARD_PAGE_HTML)
         self.assertEqual([e.rank for e in entries], [1, 2])
         self.assertEqual(entries[0].name, "USER ONE")
         self.assertEqual(entries[1].score, 38)
@@ -38,9 +48,7 @@ class LeaderboardTests(unittest.TestCase):
                 return httpx.Response(200, text=_partial(BOARD_PAGE2_FRAGMENT))
             return httpx.Response(200, text=_partial(""))
 
-        result = leaderboards.fetch_board(
-            make_client(handler), "code", rows_per_page=2
-        )
+        result = self._fetch_small(make_client(handler), "code")
         self.assertEqual([e.rank for e in result.entries], [1, 2, 3])
         self.assertEqual(seen[0]["statustbl_pagination"], ["true"])
         self.assertEqual(seen[0]["statustbl_first"], ["2"])
@@ -49,9 +57,9 @@ class LeaderboardTests(unittest.TestCase):
     def test_repeated_page_stops_pagination(self) -> None:
         posts: list[str] = []
         fragment = (
-            '<tr data-ri="0"><td>USER THREE</td><td>CSE</td><td>333</td>'
+            '<tr data-ri="2"><td>USER THREE</td><td>CSE</td><td>333</td>'
             "<td>5</td></tr>"
-            '<tr data-ri="1"><td>USER FOUR</td><td>CSE</td><td>444</td>'
+            '<tr data-ri="3"><td>USER FOUR</td><td>CSE</td><td>444</td>'
             "<td>4</td></tr>"
         )
 
@@ -62,9 +70,7 @@ class LeaderboardTests(unittest.TestCase):
             posts.append(body["statustbl_first"][0])
             return httpx.Response(200, text=_partial(fragment))
 
-        result = leaderboards.fetch_board(
-            make_client(handler), "code", rows_per_page=2
-        )
+        result = self._fetch_small(make_client(handler), "code")
         self.assertEqual([e.name for e in result.entries], [
             "USER ONE", "USER TWO", "USER THREE", "USER FOUR",
         ])
@@ -81,15 +87,13 @@ class LeaderboardTests(unittest.TestCase):
             first = body["statustbl_first"][0]
             posts.append(first)
             fragment = (
-                f'<tr data-ri="0"><td>USER {first}</td><td>IT</td>'
+                f'<tr data-ri="{first}"><td>USER {first}</td><td>IT</td>'
                 f"<td>{first}</td><td>1</td></tr>"
             )
             return httpx.Response(200, text=_partial(fragment))
 
         with unittest.mock.patch.object(leaderboard_board, "MAX_BOARD_PAGES", 2):
-            result = leaderboards.fetch_board(
-                make_client(handler), "code", rows_per_page=2
-            )
+            result = self._fetch_small(make_client(handler), "code")
         self.assertEqual(result.pages_fetched, 2)
         self.assertEqual(posts, ["2"])
         self.assertEqual(
@@ -122,12 +126,45 @@ class LeaderboardTests(unittest.TestCase):
         text = leaderboards.format_board(result, own_roll="222")
         self.assertIn("<- you", text)
 
+    def test_parse_daily_rows(self) -> None:
+        entries = leaderboards.parse_rows(
+            DAILY_BOARD_PAGE_HTML, daily=True
+        )
+        self.assertEqual([e.rank for e in entries], [1, 2])
+        self.assertEqual([e.name for e in entries], ["USER ONE", "USER TWO"])
+        self.assertEqual([e.score for e in entries], [56, 38])
+        self.assertEqual(entries[0].branch, "IT")
+        self.assertEqual(entries[0].registration, "St.Joseph's Institute of Technology, Chennai")
+
+    def test_daily_board_posts_use_daily_table_id(self) -> None:
+        seen: list[dict] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET":
+                return httpx.Response(200, text=DAILY_BOARD_PAGE_HTML)
+            body = parse_qs(request.read().decode())
+            seen.append(body)
+            first = body["j_id_40:statustbl_first"][0]
+            fragment = DAILY_BOARD_PAGE2_FRAGMENT if first == "2" else ""
+            partial = partial_fragment("j_id_40:statustbl", fragment)
+            return httpx.Response(200, text=partial)
+
+        result = self._fetch_small(make_client(handler), "dailychallenge")
+        self.assertEqual([e.name for e in result.entries], [
+            "USER ONE", "USER TWO", "USER THREE",
+        ])
+        self.assertIn("j_id_40:statustbl_pagination", seen[0])
+        self.assertEqual(seen[0]["j_id_40:statustbl_first"][0], "2")
+
     def test_cli_parser(self) -> None:
         args = cli.build_parser().parse_args(
             ["leaderboards", "--type", "mcq", "--all"]
         )
         self.assertEqual(args.func, cli.cmd_leaderboards)
         self.assertTrue(args.all)
+        for board in ("code", "mcq", "dailychallenge", "dailytest"):
+            args = cli.build_parser().parse_args(["leaderboards", "--type", board])
+            self.assertEqual(args.type, board)
 
 
 if __name__ == "__main__":

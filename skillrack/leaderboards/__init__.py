@@ -1,8 +1,9 @@
 """Read-only leaderboards: fetch a board and format it for the terminal."""
 
-from .board import LeaderboardError, fetch_board
+from .board import fetch_board
 from .format import BoardResult, LeaderEntry, format_board
 from .parse import parse_rows
+from .registry import LeaderboardError
 
 __all__ = [
     "BoardResult",

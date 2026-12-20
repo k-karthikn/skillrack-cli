@@ -32,7 +32,10 @@ def _solved_menu(client, prompter) -> bool:
 
 
 def _leaderboards_menu(client, prompter) -> bool:
-    board = prompter.fuzzy("Leaderboard:", choices=["code", "mcq", "Back"])
+    board = prompter.fuzzy(
+        "Leaderboard:",
+        choices=["code", "mcq", "dailychallenge", "dailytest", "Back"],
+    )
     if board == "Back":
         return False
     with ui.spinner('Loading leaderboard (all pages)...'):
@@ -124,6 +127,9 @@ def _medals_menu(client, prompter) -> bool:
         return False
     if mode == "Students":
         labels = [medals.format_student(s, own) for s in result.students]
+        if not labels:
+            print("no student medals")
+            return False
         prompter.fuzzy("Student Medals:", choices=labels)
         return False
     print(medals.format_medals(result, own_roll=own))

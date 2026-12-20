@@ -27,6 +27,10 @@ def partial_updates(xml_text: str) -> dict[str, str]:
     try:
         root = ET.fromstring(xml_text)
     except ET.ParseError as exc:
+        if "<redirect" in xml_text:
+            raise PartialResponseError(
+                "the site expired the view (redirect) -- retry the command"
+            ) from exc
         snippet = xml_text[:200].replace("\n", " ")
         raise PartialResponseError(
             f"malformed partial response ({exc}); payload starts: {snippet!r}"

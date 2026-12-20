@@ -1,4 +1,4 @@
-"""Leaderboard lists (code/MCQ) -- read-only paged scans (docs/05).
+"""Leaderboard lists (code/MCQ/daily) -- read-only paged scans (docs/05).
 
 Scheduling/joining tests is out of scope (AGENTS.md rule 7).
 """
@@ -12,30 +12,12 @@ from ..httputil import check_response
 from ..session import find_form_with_field, form_view_state
 from .format import BoardResult, LeaderEntry, format_board
 from .parse import note_from_html, parse_rows
+from .registry import FORM_MARKER, LeaderboardError, board_config
 
-BOARDS = {
-    "code": "/faces/candidate/leaderboardtest.xhtml?RT=codetest",
-    "mcq": "/faces/candidate/leaderboardmcq.xhtml?RT=CUMULATIVESCORE",
-}
-
-# JSF component ids (live-verified; docs/05).
-TABLE_ID = "statustbl"
-FORM_MARKER = "status_SUBMIT"
-
+# The datatable's configured page size; any other _rows value makes the
+# server answer with an empty update + viewexpire redirect (live-verified).
+BOARD_ROWS = 100
 MAX_BOARD_PAGES = 200
-
-
-class LeaderboardError(RuntimeError):
-    pass
-
-
-def _page_url(board: str) -> str:
-    try:
-        return BOARDS[board]
-    except KeyError:
-        raise LeaderboardError(
-            f"unknown board {board!r} (expected one of {sorted(BOARDS)})"
-        ) from None
 
 
 def _fetch_page(
@@ -45,13 +27,14 @@ def _fetch_page(
     view_state: str,
     first: int,
     rows_per_page: int,
+    table_id: str,
+    daily: bool,
 ) -> tuple[list[LeaderEntry], str]:
     if first == 0:
-        # Initial GET already renders page 0 (100 rows); slice if the
-        # caller asked for a smaller page size.
-        return parse_rows(first_html, 0)[:rows_per_page], view_state
+        # Initial GET renders page 0; slice if a smaller page was asked.
+        return parse_rows(first_html, daily=daily)[:rows_per_page], view_state
     data = page_payload(
-        TABLE_ID,
+        table_id,
         view_state=view_state,
         form_marker=FORM_MARKER,
         first=first,
@@ -61,9 +44,9 @@ def _fetch_page(
     )
     fragment, new_vs = post_page(
         client, url, data,
-        table_id=TABLE_ID, error=LeaderboardError, what="leaderboard page",
+        table_id=table_id, error=LeaderboardError, what="leaderboard page",
     )
-    return parse_rows(fragment, first), new_vs
+    return parse_rows(fragment, daily=daily), new_vs
 
 
 def _fetch_all_pages(
@@ -72,6 +55,8 @@ def _fetch_all_pages(
     first_html: str,
     view_state: str,
     rows_per_page: int,
+    table_id: str,
+    daily: bool,
 ) -> tuple[list[LeaderEntry], int]:
     entries: list[LeaderEntry] = []
     seen: set[tuple[str, str, str, int]] = set()
@@ -79,7 +64,8 @@ def _fetch_all_pages(
     first = 0
     while pages < MAX_BOARD_PAGES:
         page_entries, view_state = _fetch_page(
-            client, url, first_html, view_state, first, rows_per_page
+            client, url, first_html, view_state,
+            first, rows_per_page, table_id, daily,
         )
         if not page_entries:
             break
@@ -94,8 +80,8 @@ def _fetch_all_pages(
         pages += 1
         entries.extend(new_entries)
         first += rows_per_page
-        # A short page is the last one; an exact multiple needs one
-        # extra empty fetch to confirm (handled by the loop guard).
+        # A short page is the last one (exact multiples need one
+        # extra fetch to confirm).
         if len(page_entries) < rows_per_page:
             break
     return entries, pages
@@ -113,7 +99,11 @@ def fetch_board(
     ``page=None`` fetches every page (stops on an empty update);
     ``page=N`` fetches just page N in one Ajax post.
     """
-    url = _page_url(board)
+    url, table_id, daily = board_config(board)
+    if rows_per_page != BOARD_ROWS:
+        raise LeaderboardError(
+            f"rows must be {BOARD_ROWS} for board {board!r} (got {rows_per_page})"
+        )
     first_html = check_response(
         client.get(url), f"leaderboard {board}", LeaderboardError
     )
@@ -124,18 +114,19 @@ def fetch_board(
     result = BoardResult(board=board, note=note_from_html(first_html))
     if page is not None:
         result.entries, _ = _fetch_page(
-            client, url, first_html, view_state, page * rows_per_page, rows_per_page
+            client, url, first_html, view_state,
+            page * rows_per_page, rows_per_page, table_id, daily,
         )
         result.pages_fetched = 1
         return result
     result.entries, result.pages_fetched = _fetch_all_pages(
-        client, url, first_html, view_state, rows_per_page
+        client, url, first_html, view_state,
+        rows_per_page, table_id, daily,
     )
     return result
 
 
 __all__ = [
-    "BOARDS",
     "BoardResult",
     "LeaderEntry",
     "LeaderboardError",
