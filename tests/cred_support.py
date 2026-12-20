@@ -58,9 +58,6 @@ class CredentialStoreBase(unittest.TestCase):
         credentials_keyring._keyring = boom  # type: ignore[assignment]
 
 
-class _DummyClient:
-    pass
-
 
 def _login_args():
     import argparse
