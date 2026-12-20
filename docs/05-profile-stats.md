@@ -136,6 +136,15 @@ View
 <NAME>  Total Challenges: 5  Solved: 5  Points: 50  Resume Count: 1
 ```
 
+The `<row>` is the datatable's **global** row index, not the page slot: at
+`tbl_first=1` the button is `tbl:1:j_id_3y` (verified 2026-12-20), so a fixed
+`tbl:0:j_id_3y` only works for the first row. `Total Challenges` is a
+comma-joined list of per-set counts (`2,4`, `1,1,1,1`); the real challenge
+count is their sum (e.g. `4,2` with Solved 6 / Points 60). The pagination
+partial renders `reportpanel` as an empty placeholder, so the summary exists
+only after pressing `View`; the full-page View response carries a fresh
+ViewState that the next pagination POST can use.
+
 No per-challenge list, no code, no answers — the code report detail is only this summary row. The list is Ajax-paginated at **one row per page** (`tbl_rows=1`):
 
 ```
@@ -413,7 +422,7 @@ Read-only commands are all cheap and implementable now:
 - `skillrack leaderboard mcq|code [--page N] [--all]` — Ajax pager above; rank = `first + row index + 1`.
 - `skillrack medals [--students] [--filter <first-name>]` — reputation page; document the first-name-only filter.
 - `skillrack certificates [--pending]` — parse `cttbl` / `pendingtbl` cards; never call claim.
-- `skillrack report mcq [--view <row>]`, `skillrack report code [--view <row>]` — list + detail.
+- `skillrack stats mcq [--view <row>]`, `skillrack stats code [--view <row>]` — list + detail. `stats code` also presses every row's `View` while scanning, so each row prints its Total Challenges/Solved/Points/Resume Count (live-verified 2026-12-20); `--view N` uses the row's real global button id.
 - `skillrack report score` — snapshot text (no `Analyse Now`).
 - `skillrack report time --mins N --secs N --tests N` — POST and parse `report:timeconsumingqnstbl`; results are ephemeral, re-POST each time.
 

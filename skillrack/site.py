@@ -130,8 +130,8 @@ class Skillrack(ActionMethods):
     def mcq_detail(self, row_index: int):
         return stats.fetch_mcq_detail(self.client, row_index)
 
-    def code_reports(self):
-        return stats.fetch_code_reports(self.client)
+    def code_reports(self, with_summaries: bool = False):
+        return stats.fetch_code_reports(self.client, with_summaries=with_summaries)
 
     def code_summary(self, row_index: int):
         return stats.fetch_code_summary(self.client, row_index)

@@ -13,7 +13,7 @@ Earlier 2026-12-16: code-quality pass, CTS “missing 34” diagnosed, medals CL
 | 2 | Problems → solver → Run/Save | works; multifib + free-code both live-verified incl. approved real runs (9862, 7866) | `02-problems.md` |
 | 3 | Daily Challenge/Test (DC/DT) | works; `daily show\|open\|solve`, httpx only (blur watcher `mp1`), gate/completed states handled; DC 8400 + DT 8482 real runs passed 2026-12-20 | `03-daily-challenge.md` |
 | 4 | Contests/tests | read-only mapped; out of scope to implement (AGENTS rule 7) | `04-contests-tests.md` |
-| 5 | Profile/stats/leaderboards | mapped read-only; claim/analyse unexecuted; code/MCQ + daily DC/DT leaderboards implemented | `05-profile-stats.md` |
+| 5 | Profile/stats/leaderboards | mapped read-only; claim/analyse unexecuted; code/MCQ + daily DC/DT leaderboards implemented; code report list now carries per-test summary (points) | `05-profile-stats.md` |
 | 6 | Programs/courses + View Solved | mapped; tutorial runs done in browser | `06-programs-courses.md` |
 | 7 | Endpoint/action map | consolidated | `07-action-map.md` |
 | 9 | Cross-platform hardening | merged `master` @ `55bd046`; real-device checklist pending | `09-platforms.md` |

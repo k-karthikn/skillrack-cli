@@ -23,14 +23,38 @@ MCQ_DETAIL_HTML = """
 </tbody></table>
 """
 
-CODE_PAGE_HTML = """
+CODE_FORM_HTML = """
 <form id="j_id_3i" method="post" action="/faces/candidate/codereportcenter.xhtml">
 <input type="hidden" name="j_id_3i_SUBMIT" value="1">
 <input type="hidden" name="jakarta.faces.ViewState" value="VS-CODE">
 </form>
+"""
+
+CODE_PAGE_HTML = (
+    CODE_FORM_HTML
+    + """
 <div>FAKE CODE TEST (ScheduleId- 123)(Id-456)</div>
 <div>1-Jan-2026 08:00</div><div>to</div><div>1-Jan-2026 16:00</div>
 <button id="tbl:0:j_id_3y" name="tbl:0:j_id_3y" type="submit">View</button>
+"""
+)
+
+CODE_SUMMARY_HTML = """
+<div id="j_id_47" class="ui-outputpanel ui-widget"><table class="ui-noborder">
+<tbody><tr><td>FAKE NAME</td>
+<td>Total Challenges: <span>5</span></td>
+<td>Solved: <span>5</span></td>
+<td>Points: <span>50</span></td>
+<td>Resume Count: <span>1</span></td></tr></tbody></table></div>
+"""
+
+CODE_SUMMARY_COMMA_HTML = """
+<div id="j_id_47" class="ui-outputpanel ui-widget"><table class="ui-noborder">
+<tbody><tr><td>FAKE NAME</td>
+<td>Total Challenges: <span>2,4</span></td>
+<td>Solved: <span>1</span></td>
+<td>Points: <span>18</span></td>
+<td>Resume Count: <span>1</span></td></tr></tbody></table></div>
 """
 
 SCORE_HTML = """

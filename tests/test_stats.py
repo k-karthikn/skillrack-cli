@@ -11,9 +11,13 @@ import httpx
 from skillrack import cli, stats
 from skillrack.cli import stats_cmds
 from skillrack.stats import code as stats_code
+from skillrack.stats import code_parse as stats_code_parse
 from skillrack.stats import score as stats_score
 from tests.fixtures_stats import (
+    CODE_FORM_HTML,
     CODE_PAGE_HTML,
+    CODE_SUMMARY_COMMA_HTML,
+    CODE_SUMMARY_HTML,
     MCQ_DETAIL_HTML,
     MCQ_LIST_HTML,
     SCORE_HTML,
@@ -61,14 +65,9 @@ class CodeTests(unittest.TestCase):
         def handler(request: httpx.Request) -> httpx.Response:
             if request.method == "GET":
                 return httpx.Response(200, text=CODE_PAGE_HTML)
-            return httpx.Response(
-                200,
-                text=(
-                    CODE_PAGE_HTML
-                    + "<div>FAKE CODE TEST Total Challenges: 5 Solved: 5 "
-                    "Points: 50 Resume Count: 1</div>"
-                ),
-            )
+            body = parse_qs(request.read().decode())
+            self.assertIn("tbl:0:j_id_3y", body)
+            return httpx.Response(200, text=CODE_PAGE_HTML + CODE_SUMMARY_HTML)
 
         summary = stats.fetch_code_summary(make_client(handler), 0)
         self.assertEqual(
@@ -76,6 +75,72 @@ class CodeTests(unittest.TestCase):
             (5, 5, "50", 1),
         )
         self.assertIn("Solved: 5", stats_cmds.format_code_summary(summary))
+
+    def test_comma_challenge_total_parses(self) -> None:
+        summary = stats_code_parse.parse_code_summary(CODE_SUMMARY_COMMA_HTML)
+        self.assertEqual((summary.challenges, summary.total), ("2,4", 6))
+        self.assertEqual(
+            stats_cmds.format_code_summary(summary),
+            "Total Challenges: 6  Solved: 1  Points: 18  Resume Count: 1",
+        )
+
+    def test_summary_row_one_uses_global_button(self) -> None:
+        seen: list[dict] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET":
+                return httpx.Response(200, text=CODE_PAGE_HTML)
+            body = parse_qs(request.read().decode())
+            if "tbl_pagination" in body:
+                fragment = (
+                    "<div>FAKE CODE TEST TWO (ScheduleId- 789)(Id- 101)</div>"
+                    "<div>2-Jan-2026 08:00</div><div>to</div>"
+                    "<div>2-Jan-2026 16:00</div>"
+                    '<button id="tbl:1:j_id_3y" name="tbl:1:j_id_3y" '
+                    'type="submit">View</button>'
+                )
+                return httpx.Response(200, text=partial_fragment("tbl", fragment))
+            seen.append(body)
+            return httpx.Response(200, text=CODE_FORM_HTML + CODE_SUMMARY_COMMA_HTML)
+
+        summary = stats.fetch_code_summary(make_client(handler), 1)
+        self.assertIn("tbl:1:j_id_3y", seen[0])
+        self.assertEqual(summary.total, 6)
+
+    def test_summary_out_of_range_raises(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET":
+                return httpx.Response(200, text=CODE_PAGE_HTML)
+            return httpx.Response(200, text=partial_fragment("tbl", ""))
+
+        with self.assertRaises(stats.StatsError) as ctx:
+            stats.fetch_code_summary(make_client(handler), 1)
+        self.assertIn("out of range", str(ctx.exception))
+
+    def test_code_report_with_summaries(self) -> None:
+        page_two = (
+            "<div>FAKE CODE TEST TWO (ScheduleId- 789)(Id- 101)</div>"
+            "<div>2-Jan-2026 08:00</div><div>to</div><div>2-Jan-2026 16:00</div>"
+            '<button id="tbl:1:j_id_3y" name="tbl:1:j_id_3y" '
+            'type="submit">View</button>'
+        )
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET":
+                return httpx.Response(200, text=CODE_PAGE_HTML)
+            body = parse_qs(request.read().decode())
+            if "tbl_pagination" in body:
+                fragment = page_two if body["tbl_first"] == ["1"] else ""
+                return httpx.Response(200, text=partial_fragment("tbl", fragment))
+            if "tbl:0:j_id_3y" in body:
+                return httpx.Response(200, text=CODE_PAGE_HTML + CODE_SUMMARY_HTML)
+            self.assertIn("tbl:1:j_id_3y", body)
+            return httpx.Response(200, text=CODE_FORM_HTML + CODE_SUMMARY_COMMA_HTML)
+
+        rows = stats.fetch_code_reports(make_client(handler), with_summaries=True)
+        self.assertEqual([row.index for row in rows], [0, 1])
+        self.assertEqual(rows[0].summary.total, 5)
+        self.assertEqual(rows[1].summary.points, "18")
 
     def test_code_report_repeated_page_stops(self) -> None:
         posts = 0

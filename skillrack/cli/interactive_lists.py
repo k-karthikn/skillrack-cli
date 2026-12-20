@@ -65,15 +65,25 @@ def _stats_menu(client, prompter) -> bool:
         return True
     if section == "code":
         with ui.spinner('Loading code reports...'):
-            rows = stats.fetch_code_reports(client)
-        pick = prompter.fuzzy(
-            "Code tests:", choices=[f"{r.name} — {r.window}" for r in rows]
-        )
+            rows = stats.fetch_code_reports(client, with_summaries=True)
+        labels = [
+            f"{r.name} — {r.window}"
+            + (
+                f" [{r.summary.solved}/{r.summary.total}, {r.summary.points} pts]"
+                if r.summary
+                else ""
+            )
+            for r in rows
+        ]
+        pick = prompter.fuzzy("Code tests:", choices=labels)
         if not pick:
             return False
         idx = next(i for i, r in enumerate(rows) if pick.startswith(r.name))
-        with ui.spinner('Loading summary...'):
-            print(format_code_summary(stats.fetch_code_summary(client, idx)))
+        summary = rows[idx].summary
+        if summary is None:
+            with ui.spinner('Loading summary...'):
+                summary = stats.fetch_code_summary(client, idx)
+        print(format_code_summary(summary))
         return True
     if section == "score":
         with ui.spinner('Loading score analysis...'):

@@ -32,6 +32,7 @@ def print_time(rows) -> None:
 
 
 def format_code_summary(summary: stats.CodeSummary) -> str:
+    # The site joins per-set counts with commas ("2,4"); show their sum.
     return (
         f"Total Challenges: {summary.total}  Solved: {summary.solved}  "
         f"Points: {summary.points}  Resume Count: {summary.resume_count}"
@@ -64,7 +65,10 @@ def cmd_stats_code(args: argparse.Namespace) -> int:
             return code
         print(format_code_summary(summary))
         return 0
-    rows, code = guarded(stats.fetch_code_reports, (stats.StatsError,))
+    rows, code = guarded(
+        lambda c: stats.fetch_code_reports(c, with_summaries=True),
+        (stats.StatsError,),
+    )
     if code:
         return code
     for row in rows:
@@ -72,6 +76,8 @@ def cmd_stats_code(args: argparse.Namespace) -> int:
             f"{row.index}  {row.name} (ScheduleId-{row.schedule_id}, "
             f"Id-{row.test_id}) — {row.window}"
         )
+        if row.summary is not None:
+            print(f"   {format_code_summary(row.summary)}")
     return 0
 
 
