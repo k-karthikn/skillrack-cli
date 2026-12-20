@@ -70,13 +70,20 @@ def course_html(
 
 
 def open_chapter(
-    client: httpx.Client, category_index: int, track_index: int, chapter_index: int
+    client: httpx.Client, category_index: int, track_index: int, chapter_index: int,
+    *, html: str | None = None,
 ) -> tuple[Chapter, str]:
-    """Open a chapter; return (chapter, lesson/summary HTML)."""
-    html = course_html(client, category_index, track_index)
-    chapter = pick(parse_chapters(html), chapter_index, "chapter")
+    """Open a chapter; return (chapter, lesson/summary HTML).
+
+    ``html`` reuses an already-fetched course page (callers that had to
+    parse it anyway), saving a duplicate GET.
+    """
+    page = html if html is not None else course_html(
+        client, category_index, track_index
+    )
+    chapter = pick(parse_chapters(page), chapter_index, "chapter")
     lesson_html = post_button(
-        client, html, chapter.button_id, TUTORPROGRAM_PATH,
+        client, page, chapter.button_id, TUTORPROGRAM_PATH,
         f"chapter {chapter_index}",
     )
     return chapter, lesson_html

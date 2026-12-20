@@ -71,7 +71,7 @@ def iter_problem_pages(
             return  # repeated/empty page: stop (eiga-style guard)
         seen_ids.update(new_ids)
         if on_page:
-            on_page(first // rows + 1 if rows else 1, total)
+            on_page(first // rows + 1, total)
         yield ProblemPage(first=first, items=items, view_state=view_state)
         first += rows
         if first >= total:

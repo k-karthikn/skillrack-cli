@@ -31,16 +31,18 @@ def list_levels(client: httpx.Client) -> list[Level]:
     html = get_html(client, TRACKS_HOME_PATH, "programming levels")
     return parse_levels(html)
 
+
 def list_categories(client: httpx.Client, level: int) -> list[Category]:
     return parse_categories(category_html(client, level))
+
 
 def list_tracks(
     client: httpx.Client, level: int, category_index: int
 ) -> list[Track]:
     return parse_tracks(track_page_html(client, level, category_index))
 
-def _level1_chapters(client, category_index: int, track_index: int) -> bool:
-    return bool(parse_chapters(course_html(client, category_index, track_index)))
+
+
 
 def list_sets(
     client: httpx.Client, level: int, category_index: int, track_index: int
@@ -56,6 +58,7 @@ def list_sets(
         return parse_sets(html)
     return parse_sets(set_page_html(client, level, category_index, track_index))
 
+
 def list_problems(
     client: httpx.Client,
     level: int,
@@ -69,11 +72,14 @@ def list_problems(
     Level 1 chapters: ``set_index`` is a chapter; returns the lesson row.
     Level 1 practice tracks fall through to the generic paging flow.
     """
-    if level == 1 and _level1_chapters(client, category_index, track_index):
+    course_page = (
+        course_html(client, category_index, track_index) if level == 1 else ""
+    )
+    if level == 1 and parse_chapters(course_page):
         if page not in (None, 0):
             raise ProblemsError(f"page {page} out of range for a lesson")
         _chapter, lesson_html = open_chapter(
-            client, category_index, track_index, set_index
+            client, category_index, track_index, set_index, html=course_page
         )
         detail = lesson_detail(lesson_html, _chapter)
         return [
@@ -96,6 +102,7 @@ def list_problems(
             return current.items
     raise ProblemsError(f"page {page} out of range")
 
+
 def get_problem_detail(
     client: httpx.Client,
     level: int,
@@ -110,13 +117,16 @@ def get_problem_detail(
     Level 1 chapters: ``set_index`` is a chapter; lesson gate/summary
     is returned. Level 1 practice tracks use the generic flow.
     """
-    if level == 1 and _level1_chapters(client, category_index, track_index):
+    course_page = (
+        course_html(client, category_index, track_index) if level == 1 else ""
+    )
+    if level == 1 and parse_chapters(course_page):
         if (problem_index is None) == (program_id is None):
             raise ProblemsError("give exactly one of problem_index / program_id")
         if problem_index not in (None, 0):
             raise ProblemsError("Level 1 lessons are single-unit; use --problem 0")
         chapter, lesson_html = open_chapter(
-            client, category_index, track_index, set_index
+            client, category_index, track_index, set_index, html=course_page
         )
         detail = lesson_detail(lesson_html, chapter)
         if program_id is not None and detail.program_id not in (None, program_id):
