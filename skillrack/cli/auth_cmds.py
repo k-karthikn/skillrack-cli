@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import argparse
 import getpass
-import shutil
 import sys
 
 import httpx
 
 from .. import credentials, session
-from ..config import config_dir, cookies_path
+from ..config import cookies_path
 from .context import fail
 
 
@@ -109,6 +108,11 @@ def cmd_login(args: argparse.Namespace) -> int:
 
     who = account.name if account else username
     login_id = account.login_id if account and account.login_id else username
+    return _store_login(who, username, password, login_id)
+
+
+def _store_login(who: str, username: str, password: str, login_id: str) -> int:
+    """Persist the password (both id forms) and report where it went."""
     try:
         stored_in = credentials.store_password(username, password)
         # Also file the secret under the canonical "roll@college" id, so later
@@ -129,23 +133,4 @@ def cmd_login(args: argparse.Namespace) -> int:
     print(f"logged in as {who} ({login_id})")
     print(f"session cached in {cookies_path()} (host: {session.saved_base_url()})")
     print(f"password stored in {stored_in}")
-    return 0
-
-
-def cmd_logout(_: argparse.Namespace) -> int:
-    try:
-        removed_password = credentials.forget_password()
-        removed_cookies = session.clear_cookies()
-        removed_username = credentials.forget_username()
-    except OSError as exc:
-        return fail(f"could not clear stored session data: {exc}")
-    profile = config_dir() / "watch-profile"
-    had_profile = profile.exists()
-    if had_profile:
-        shutil.rmtree(profile, ignore_errors=True)
-    print("removed stored password" if removed_password else "no stored password")
-    print("removed cached session" if removed_cookies else "no cached session")
-    print("removed stored login id" if removed_username else "no stored login id")
-    if had_profile and not profile.exists():
-        print("removed watch browser profile")
     return 0

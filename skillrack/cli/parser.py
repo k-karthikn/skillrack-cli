@@ -5,8 +5,13 @@ from __future__ import annotations
 import argparse
 
 from ..version import __version__
-from .account_cmds import cmd_profile_show, cmd_status, cmd_whoami
-from .auth_cmds import cmd_login, cmd_logout
+from .account_cmds import (
+    cmd_logout,
+    cmd_profile_show,
+    cmd_status,
+    cmd_whoami,
+)
+from .auth_cmds import cmd_login
 from .context import PROG
 from .daily_parser import add_daily_subparser
 from .leaderboard_cmds import cmd_leaderboards
@@ -81,11 +86,12 @@ def _add_profile_parser(sub) -> None:
 def _add_leaderboards_parser(sub) -> None:
     boards = sub.add_parser(
         "leaderboards",
-        help="leaderboard lists (code/MCQ boards, read-only; "
+        help="leaderboard lists (code/MCQ/daily boards, read-only; "
         "test scheduling/joining is out of scope)",
     )
     boards.add_argument(
-        "--type", choices=["code", "mcq"], default="code",
+        "--type", choices=["code", "mcq", "dailychallenge", "dailytest"],
+        default="code",
         help="board to show (default: code)",
     )
     boards.add_argument("--page", type=int, default=0, help="0-based page")

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import shutil
 
 import httpx
 
@@ -101,4 +102,23 @@ def cmd_status(_: argparse.Namespace) -> int:
             "\nsession cookies are cached, so `whoami` works, but commands that lift a\n"
             "password gate (`profile show`) need the password: run `login` once."
         )
+    return 0
+
+
+def cmd_logout(_: argparse.Namespace) -> int:
+    try:
+        removed_password = credentials.forget_password()
+        removed_cookies = session.clear_cookies()
+        removed_username = credentials.forget_username()
+    except OSError as exc:
+        return fail(f"could not clear stored session data: {exc}")
+    profile = config_dir() / "watch-profile"
+    had_profile = profile.exists()
+    if had_profile:
+        shutil.rmtree(profile, ignore_errors=True)
+    print("removed stored password" if removed_password else "no stored password")
+    print("removed cached session" if removed_cookies else "no cached session")
+    print("removed stored login id" if removed_username else "no stored login id")
+    if had_profile and not profile.exists():
+        print("removed watch browser profile")
     return 0
