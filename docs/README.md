@@ -13,7 +13,7 @@ Evidence captured with Playwright (`playwright-cli -s=skillrack --headed --persi
 | 3. Code run/submit/results | covered inside [02-problems.md](02-problems.md#solver-editor--run) | mapped (Run = evaluate; no separate Submit in this track) |
 | 4. Daily challenge/test | [03-daily-challenge.md](03-daily-challenge.md) | mapped + implemented (`daily show\|open\|solve`, httpx only; DC/DT live-verified 2026-12-20; one-shot per day; blur watcher never sent) |
 | 5. Contests/tests | [04-contests-tests.md](04-contests-tests.md) | partially mapped (no live test; lists/reports read-only) |
-| 6. Profile/stats/leaderboard/certificates | [05-profile-stats.md](05-profile-stats.md) | mapped (read-only; print/cert-claim actions unexecuted) |
+| 6. Profile/stats/leaderboard/certificates | [05-profile-stats.md](05-profile-stats.md) | mapped (read-only; print/cert-claim unexecuted); code/MCQ + daily DC/DT leaderboards implemented |
 | 7. Programs/courses (full crawl) | [06-programs-courses.md](06-programs-courses.md) | mapped; marker audit and three approved Java tutorial runs complete; two sequential `Proceed Next` cycles verified |
 | 8. Endpoint/action map | [07-action-map.md](07-action-map.md) | consolidated documented routes and actions; live gaps remain explicit |
 | 9. Answer/editor formats | [08-answer-formats.md](08-answer-formats.md) | surveyed 6 free-code contracts + multifib; read-only, nothing solved |

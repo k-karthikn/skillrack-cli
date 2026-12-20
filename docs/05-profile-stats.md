@@ -17,6 +17,8 @@ Status: **mapped (read-only)**. Every page below was opened, inspected, and (whe
 | Time analysis | `/faces/candidate/timeanalysis.xhtml` | form → time-consuming questions |
 | MCQ leaderboard | `/faces/candidate/leaderboardmcq.xhtml?RT=CUMULATIVESCORE` | 968 rows |
 | Code leaderboard | `/faces/candidate/leaderboardtest.xhtml?RT=codetest` | 974 rows |
+| Daily Challenge leaderboard | `/faces/candidate/leaderboarddailychallenge.xhtml?RT=DAILYCHALLENGE` | 1000 rows |
+| Daily Test leaderboard | `/faces/candidate/leaderboarddailychallenge.xhtml?RT=DAILYTEST` | 1000 rows |
 | Medals / reputation | `/faces/ui/reputation.xhtml` | own medals, branch ranking, team ranking, student table |
 | Certificates | `/faces/candidate/certificates.xhtml` | obtained (print) + pending (details/claim) |
 
@@ -174,7 +176,7 @@ Submitting renders datatable **`report:timeconsumingqnstbl`** (10 pages), column
 
 ## Leaderboards
 
-Both use the **same** datatable contract: id `statustbl`, form `status`, each page numbered from `data-ri="0"`, so **rank = `first + data_ri + 1`** on a descending-sorted board.
+The code/MCQ boards use the **same** datatable contract: id `statustbl`, form `status`, and `data-ri` is the **global** row index (it continues across Ajax pages: `first=100` returns `data-ri="100"…199`), so **rank = `data_ri + 1`** on a descending-sorted board.
 
 ### MCQ (`leaderboardmcq.xhtml?RT=CUMULATIVESCORE`)
 
@@ -189,6 +191,26 @@ Both use the **same** datatable contract: id `statustbl`, form `status`, each pa
 - 100 rows/page, **10 pages, 974 rows total**, sorted desc.
 - `Last updated on: 13-Dec-2026 00:01`
 - Own entry: **rank 12, 38 solved** (the tail of the list contains 0-solved rows).
+
+### Daily Challenge / Daily Test (`leaderboarddailychallenge.xhtml?RT=DAILYCHALLENGE|DAILYTEST`)
+
+Same fetch contract as the code board, but the ranking datatable id is
+`j_id_40:statustbl` (the daily board renders its ranking table inside a
+tabview, so the id is `j_id_40`-prefixed). Form `status`, form marker
+`status_SUBMIT`.
+
+- URL: `/faces/candidate/leaderboarddailychallenge.xhtml?RT=DAILYCHALLENGE`
+  (DC) and `...?RT=DAILYTEST` (DT).
+- Columns: `#` (profile pic), `Name`, `Challenges Solved`, `College`,
+  `Branch`. Rows: 100/page, **10 pages, 1000 rows total**, sorted desc by
+  solved count.
+- Row shape (differs from the code boards): `[profile pic, name, solved
+  count, college, branch]`. Rank rule is the same: `first + data-ri + 1`.
+- The page also shows a "Recent Daily Challenges" list (datatable
+  `progsoltbl`, program name + "Solved Count", View Solutions buttons).
+  It is not part of the CLI leaderboard (no rank column).
+- Own entry: the daily ranking rows carry no registration/roll number,
+  so the `own_roll` "you" marker cannot match.
 
 ### Direct Ajax page fetch (what the CLI should use)
 
@@ -220,9 +242,9 @@ Response is a `<partial-response>` whose payload is:
 <update id="statustbl"><![CDATA[ <tr data-ri="N"> … </tr> … ]]></update>
 ```
 
-Paging stops when the update contains 0 rows. At 100 rows/page the final page holds the remainder (68 / 74), so use the row count, not the paginator label, for totals. `statustbl_rows=50` also works; keep one page size per scan.
+Paging stops when the update contains 0 rows. At 100 rows/page the final page holds the remainder (68 / 74), so use the row count, not the paginator label, for totals. The `_rows` value must equal the datatable's configured page size (100 on all four boards, live-verified 2026-12-20): any other value returns an empty update plus a viewexpire redirect.
 
-The initial `GET` must be authenticated; the ViewState only has to be the newest one from the rendered page. Same POST works for `leaderboardtest.xhtml?RT=codetest` (identical param names, same `status` form).
+The initial `GET` must be authenticated; the ViewState only has to be the newest one from the rendered page. Same POST works for `leaderboardtest.xhtml?RT=codetest` (identical param names, same `status` form). The daily boards swap the table id to `j_id_40:statustbl` in every Ajax param (`jakarta.faces.source`, `..._execute`, `..._render`, `<id>=<id>`, `<id>_pagination`, …).
 
 ## Medals / reputation (`/faces/ui/reputation.xhtml`)
 
