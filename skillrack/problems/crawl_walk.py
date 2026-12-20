@@ -78,7 +78,9 @@ def crawl_track(
     except CRAWL_ERRORS as exc:
         state.failures.append(f"track {track.title}: {exc}")
         return
-    track_row: dict = {"title": track.title, "sets": []}
+    track_row: dict = {
+        "index": track.index, "title": track.title, "sets": [],
+    }
     cat_row["tracks"].append(track_row)
     for program_set in sets:
         if state.check_cap():
@@ -102,6 +104,7 @@ def crawl_category(
         state.failures.append(f"level {level}/{category.title}: {exc}")
         return
     cat_row: dict = {
+        "index": category.index,
         "title": category.title,
         "label": category.label,
         "tracks": [],
