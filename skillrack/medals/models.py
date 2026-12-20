@@ -5,6 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 
+class MedalsError(RuntimeError):
+    """Reputation page fetch or parse failed."""
+
+
 @dataclass
 class MedalCounts:
     gold: int = 0

@@ -5,8 +5,9 @@ from __future__ import annotations
 import httpx
 
 from ..datatable import page_payload, post_page
+from ..httputil import check_response
 from ..session import find_form_with_field, form_view_state
-from .models import MedalsResult
+from .models import MedalsError, MedalsResult
 from .parse import (
     FORM_MARKER,
     REPUTE_PATH,
@@ -14,13 +15,8 @@ from .parse import (
     find_filter_field,
     parse_student_rows,
     parse_summary,
-    row_count_of,
-    rows_per_page_of,
 )
-
-
-class MedalsError(RuntimeError):
-    pass
+from .students import fetch_students, row_count_of, rows_per_page_of, student_page
 
 
 def _view_state(html: str) -> str:
@@ -30,54 +26,47 @@ def _view_state(html: str) -> str:
     return form_view_state(form, MedalsError)
 
 
-def _student_page(
+def _filter_students(
     client: httpx.Client,
-    url: str,
     view_state: str,
     filter_id: str,
-    first: int,
-    rows: int,
-) -> tuple[list, str]:
-    """One read-only page request; returns (parsed rows, latest ViewState)."""
+    filter_text: str,
+    result: MedalsResult,
+) -> MedalsResult:
     data = page_payload(
         TABLE_ID,
         view_state=view_state,
         form_marker=FORM_MARKER,
-        first=first,
-        rows=rows,
         table_value=True,
         encode_feature=True,
-        extra={filter_id: ""},
+        extra={filter_id: filter_text, "rptbl_filtering": "true"},
     )
-    fragment, new_view_state = post_page(
-        client, url, data,
-        table_id=TABLE_ID, error=MedalsError, what="medals student page",
+    fragment, _ = post_page(
+        client, REPUTE_PATH, data,
+        table_id=TABLE_ID, error=MedalsError, what="medals filter",
     )
-    return parse_student_rows(fragment), new_view_state
+    result.students = parse_student_rows(fragment)
+    result.filter_text = filter_text
+    return result
 
 
-def _fetch_students(
+def _students_page(
     client: httpx.Client,
-    url: str,
     view_state: str,
     filter_id: str,
-    *,
-    first: int,
-    rows: int,
-    total: int,
-) -> list:
-    entries: list = []
-    offset = first
-    while offset < total:
-        page_rows, view_state = _student_page(
-            client, url, view_state, filter_id, first=offset, rows=rows
-        )
-        if not page_rows or len(page_rows) < rows:
-            entries.extend(page_rows)
-            break
-        entries.extend(page_rows)
-        offset += len(page_rows)
-    return entries
+    page: int,
+    page_size: int,
+    result: MedalsResult,
+) -> MedalsResult:
+    first, last = page * page_size, (page + 1) * page_size
+    if first >= last:
+        result.students = []
+        return result
+    result.students, _ = student_page(
+        client, REPUTE_PATH, view_state, filter_id,
+        first=first, rows=last - first,
+    )
+    return result
 
 
 def fetch_medals(
@@ -96,49 +85,25 @@ def fetch_medals(
     (with ``rows``) selects one page, otherwise all matching
     students are fetched.
     """
-    html = client.get(REPUTE_PATH).text
+    html = check_response(client.get(REPUTE_PATH), "reputation", MedalsError)
     result = parse_summary(html)
     view_state = _view_state(html)
     filter_id = find_filter_field(html)
 
     if filter_text is not None:
-        data = page_payload(
-            TABLE_ID,
-            view_state=view_state,
-            form_marker=FORM_MARKER,
-            table_value=True,
-            encode_feature=True,
-            extra={filter_id: filter_text, "rptbl_filtering": "true"},
-        )
-        fragment, _ = post_page(
-            client, REPUTE_PATH, data,
-            table_id=TABLE_ID, error=MedalsError, what="medals filter",
-        )
-        result.students = parse_student_rows(fragment)
-        result.filter_text = filter_text
-        return result
-
+        return _filter_students(client, view_state, filter_id, filter_text, result)
     if not students:
         return result
 
     page_size = rows_per_page_of(html)
-    if rows is not None and rows != page_size:
+    if rows != page_size:
         raise MedalsError(
             f"rows must be {page_size} for the medals table (got {rows})"
         )
-    total = row_count_of(html)
     if page is not None:
-        first, last = page * page_size, (page + 1) * page_size
-        if first >= last:
-            result.students = []
-            return result
-        result.students, _ = _student_page(
-            client, REPUTE_PATH, view_state, filter_id,
-            first=first, rows=last - first,
-        )
-        return result
-
-    result.students = _fetch_students(
+        return _students_page(client, view_state, filter_id, page, page_size, result)
+    total = row_count_of(html)
+    result.students = fetch_students(
         client, REPUTE_PATH, view_state, filter_id,
         first=0, rows=page_size, total=total,
     )

@@ -35,7 +35,8 @@ MEDALS_PAGE_HTML = """
 <div class="brown statistic"><div class="value">7</div><div class="label">Bronze</div></div></div>
 </div>
 </div>
-<div>PrimeFaces.cw("DataTable","widget_rptbl",{id:"rptbl",paginator:{id:['rptbl_paginator_top'],rows:50,rowCount:962}})</div>
+<script id="ssform:ssresulttbl_s">PrimeFaces.cw("DataTable","widget_ssform_ssresulttbl",{id:"ssform:ssresulttbl",paginator:{rows:5,rowCount:0}});</script>
+<script id="rptbl_s">PrimeFaces.cw("DataTable","widget_rptbl",{id:"rptbl",paginator:{id:['rptbl_paginator_top'],rows:50,rowCount:962}});</script>
 <input id="rptbl:j_id_44:filter" type="search">
 <table id="rptbl"><tbody id="rptbl_data">
 <tr data-ri="0"><td>NAME ONE

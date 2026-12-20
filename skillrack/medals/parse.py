@@ -12,9 +12,6 @@ REPUTE_PATH = "/faces/ui/reputation.xhtml"
 FORM_MARKER = "repute_SUBMIT"
 TABLE_ID = "rptbl"
 
-_ROWCOUNT_RE = re.compile(r"rowCount:(\d+)")
-
-
 def _int(text: str | None) -> int:
     digits = "".join(ch for ch in text or "" if ch.isdigit())
     return int(digits) if digits else 0
@@ -134,15 +131,3 @@ def find_filter_field(html: str) -> str:
     """Discover the rptbl column filter input id (JSF generated id)."""
     match = re.search(r'id="(rptbl:[^"]*:filter)"', html)
     return match.group(1) if match else "rptbl:j_id_44:filter"
-
-
-def row_count_of(html: str) -> int:
-    """Total row count from paginator config, else 0."""
-    match = _ROWCOUNT_RE.search(html)
-    return int(match.group(1)) if match else 0
-
-
-def rows_per_page_of(html: str) -> int:
-    """Rows per page from the paginator config, else 50."""
-    match = re.search(r"rows:(\d+)", html)
-    return int(match.group(1)) if match else 50
