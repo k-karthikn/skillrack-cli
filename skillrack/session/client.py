@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 
 import httpx
 
@@ -28,13 +29,45 @@ USER_AGENT = (
 )
 
 
-def new_client(base_url: str | None = None) -> httpx.Client:
+def new_client(
+    base_url: str | None = None,
+    *,
+    transport: httpx.BaseTransport | None = None,
+) -> httpx.Client:
     return httpx.Client(
         base_url=base_url or BASE_URL,
         timeout=httpx.Timeout(45.0, connect=15.0),
         headers={"User-Agent": USER_AGENT, "Accept-Language": "en-US,en;q=0.9"},
         follow_redirects=True,
+        transport=transport,
     )
+
+
+def clone_factory(template: httpx.Client) -> Callable[[], httpx.Client]:
+    """Snapshot URL/cookies/transport, then build independent clients.
+
+    Parallel JSF branches need their own session view (a command post's
+    ViewState is single-use), so each worker drills on its own client
+    with a copy of the cookie jar. The transport is shared so mocked
+    tests stay hermetic and production keeps its connection settings.
+    """
+    base_url = str(template.base_url)
+    current = template._transport
+    # A real HTTPTransport owns sockets and must not be shared between
+    # threads: closing one clone would close every other clone's pool.
+    # Test transports (MockTransport) are stateless, so share those.
+    transport = None if isinstance(current, httpx.HTTPTransport) else current
+    cookies = [
+        (c.name, c.value, c.domain, c.path) for c in template.cookies.jar
+    ]
+
+    def make() -> httpx.Client:
+        client = new_client(base_url, transport=transport)
+        for name, value, domain, path in cookies:
+            client.cookies.set(name, value, domain=domain, path=path)
+        return client
+
+    return make
 
 
 # --------------------------------------------------------------------------- #
