@@ -66,6 +66,68 @@ class EnsureSessionTests(unittest.TestCase):
         )
         self.assertIsNone(session.ensure_session(client))
 
+    def test_valid_cookies_check_identity_in_one_request(self) -> None:
+        seed = make_client(lambda r: httpx.Response(200))
+        seed.cookies.set("JSESSIONID", "live", domain="www.skillrack.com", path="/")
+        session.save_cookies(seed, "https://www.skillrack.com")
+        hits: list[httpx.Request] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            hits.append(request)
+            return httpx.Response(
+                200, text="<a>Logout</a> TEST USER-123456789012@vec"
+            )
+
+        account = session.ensure_session(make_client(handler))
+        assert account is not None
+        self.assertEqual(account.login_id, "123456789012@vec")
+        self.assertEqual(len(hits), 1)
+
+
+class CloneFactoryTests(unittest.TestCase):
+    def test_clone_copies_cookies_and_keeps_template_isolated(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, text="Logout")
+
+        template = make_client(handler)
+        template.cookies.set(
+            "JSESSIONID", "live", domain="www.skillrack.com", path="/"
+        )
+        factory = session.clone_factory(template)
+        first, second = factory(), factory()
+        try:
+            self.assertEqual(
+                [(c.name, c.value) for c in first.cookies.jar],
+                [(c.name, c.value) for c in second.cookies.jar],
+            )
+            self.assertEqual(str(first.base_url).rstrip("/"), "https://www.skillrack.com")
+            first.cookies.set(
+                "extra", "1", domain="www.skillrack.com", path="/"
+            )
+            self.assertNotIn(
+                "extra", {c.name for c in template.cookies.jar}
+            )
+            self.assertNotIn(
+                "extra", {c.name for c in second.cookies.jar}
+            )
+            response = first.get("/faces/ui/profile.xhtml")
+            self.assertEqual(response.status_code, 200)
+        finally:
+            first.close()
+            second.close()
+
+    def test_real_transport_is_per_clone(self) -> None:
+        template = session.new_client()
+        clones = session.clone_factory(template)
+        first, second = clones(), clones()
+        try:
+            self.assertIsNot(first._transport, template._transport)
+            self.assertIsNot(first._transport, second._transport)
+        finally:
+            first.close()
+            second.close()
+            template.close()
+
 
 if __name__ == "__main__":
     unittest.main()
