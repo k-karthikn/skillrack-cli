@@ -24,6 +24,10 @@ Both kinds are ordinary free-code programming programs (ProgramID e.g. 8400 /
    `ProgramID- <id>`, title, statement, time limit; base64 captcha PNG
    `<img id="j_id_4y">` + input `capval` + `proceedbtn` (`Proceed to Solve the
    Program`, Ajax `s=proceedbtn f=code p=proceedbtn,capval u=programgrid,ptosolve`).
+   It also has the `LeaderBoard & Prev Day Solution` link to
+   `/faces/candidate/leaderboarddailychallenge.xhtml?RT=DAILYCHALLENGE` (or
+   `RT=DAILYTEST`) — the daily leaderboard is readable before completing
+   (two ranking tabs incl. Past 7*24 Hours; see `05-profile-stats.md`).
 3. **Unlocked editor** (after correct captcha; same URL, form `code`, no
    `capval`): see editor table below.
 4. **Completed card**: after a real Run succeeds, later GETs return only

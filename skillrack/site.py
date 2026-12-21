@@ -91,8 +91,11 @@ class Skillrack(ActionMethods):
     def solved(self, kind: str = "tracks"):
         return fetch_solved(self.client, kind)
 
-    def leaderboard(self, board: str = "code", *, page: int | None = 0):
-        return leaderboards.fetch_board(self.client, board, page=page)
+    def leaderboard(self, board: str = "code", *, page: int | None = 0,
+                    ranking: str = "all"):
+        return leaderboards.fetch_board(
+            self.client, board, page=page, ranking=ranking
+        )
 
     # -- Daily Challenge / Daily Test (httpx only; never mirrored) --
 

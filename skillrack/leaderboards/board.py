@@ -12,6 +12,7 @@ from ..httputil import check_response
 from ..session import find_form_with_field, form_view_state
 from .format import BoardResult, LeaderEntry, format_board
 from .parse import note_from_html, parse_rows
+from .recent import activate_recent
 from .registry import FORM_MARKER, LeaderboardError, board_config
 
 # The datatable's configured page size; any other _rows value makes the
@@ -93,13 +94,16 @@ def fetch_board(
     *,
     page: int | None = None,
     rows_per_page: int = 100,
+    ranking: str = "all",
 ) -> BoardResult:
     """One board: first page by default, a 0-based page, or all pages.
 
     ``page=None`` fetches every page (stops on an empty update);
-    ``page=N`` fetches just page N in one Ajax post.
+    ``page=N`` fetches just page N in one Ajax post. ``ranking='recent'``
+    selects the daily Past 7*24 Hours tab (daily boards only).
     """
-    url, table_id, daily = board_config(board)
+    spec = board_config(board, ranking)
+    url, daily = spec.url, spec.daily
     if rows_per_page != BOARD_ROWS:
         raise LeaderboardError(
             f"rows must be {BOARD_ROWS} for board {board!r} (got {rows_per_page})"
@@ -111,7 +115,19 @@ def fetch_board(
     if form is None:
         raise LeaderboardError("leaderboard form not found")
     view_state = form_view_state(form, LeaderboardError)
-    result = BoardResult(board=board, note=note_from_html(first_html))
+    result = BoardResult(
+        board=board, note=note_from_html(first_html), ranking=ranking
+    )
+    table_id = spec.table_id
+    if ranking == "recent":
+        tab = spec.recent
+        if tab is None:
+            raise LeaderboardError(
+                f"ranking 'recent' is only supported for daily boards "
+                f"(got {board!r})"
+            )
+        first_html, view_state = activate_recent(client, url, tab, view_state)
+        table_id = tab.table_id
     if page is not None:
         result.entries, _ = _fetch_page(
             client, url, first_html, view_state,

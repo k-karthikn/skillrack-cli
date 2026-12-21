@@ -1,8 +1,11 @@
 # HANDOFF — resume here in a fresh chat
 
 Read `AGENTS.md` (rules/map) first. This file = current state only.
-Updated: 2026-12-20 (Daily Challenge/Test mapped + implemented: `daily show|open|solve`,
-dynamic code-field solver support, live DC/DT runs passed; both completed for today).
+Updated: 2026-12-21 (Daily DC/DT recent ranking tab mapped + implemented:
+`leaderboards --type dailychallenge|dailytest --ranking all|recent`; lazy tab
+switch + `j_id_40:recentstatustbl` paging live-verified 200 rows each).
+Earlier 2026-12-20: Daily Challenge/Test mapped + implemented (`daily
+show|open|solve`, dynamic code-field solver, live DC/DT runs passed).
 Earlier 2026-12-16: code-quality pass, CTS “missing 34” diagnosed, medals CLI.
 
 ## Where we are
@@ -13,7 +16,7 @@ Earlier 2026-12-16: code-quality pass, CTS “missing 34” diagnosed, medals CL
 | 2 | Problems → solver → Run/Save | works; multifib + free-code both live-verified incl. approved real runs (9862, 7866) | `02-problems.md` |
 | 3 | Daily Challenge/Test (DC/DT) | works; `daily show\|open\|solve`, httpx only (blur watcher `mp1`), gate/completed states handled; DC 8400 + DT 8482 real runs passed 2026-12-20 | `03-daily-challenge.md` |
 | 4 | Contests/tests | read-only mapped; out of scope to implement (AGENTS rule 7) | `04-contests-tests.md` |
-| 5 | Profile/stats/leaderboards | mapped read-only; claim/analyse unexecuted; code/MCQ + daily DC/DT leaderboards implemented; code report list now carries per-test summary (points) | `05-profile-stats.md` |
+| 5 | Profile/stats/leaderboards | mapped read-only; claim/analyse unexecuted; code/MCQ + daily DC/DT all-time & recent (Past 7*24h) leaderboards implemented; code report list now carries per-test summary (points) | `05-profile-stats.md` |
 | 6 | Programs/courses + View Solved | mapped; tutorial runs done in browser | `06-programs-courses.md` |
 | 7 | Endpoint/action map | consolidated | `07-action-map.md` |
 | 9 | Cross-platform hardening | merged `master` @ `55bd046`; real-device checklist pending | `09-platforms.md` |
@@ -49,7 +52,8 @@ daily pages. Protocol: `browser-protocol.md`. Idle timeout ≈82 min.
 
 Python ≥3.11, uv, `skillrack:main`; core deps
 httpx/inquirerpy/keyring/pillow/rich; optional extra `watch` (Playwright).
-302 offline tests pass; modules stay near the 150-line guideline. New package
+313 offline tests pass; new `leaderboards/recent.py` for daily recent-tab
+activation; modules stay near the 150-line guideline. New package
 `skillrack/daily/` + `cli/daily_parser.py`/`daily_cmds.py`; solver now uses
 `Editor.code_field` (generated textarea names work). Captcha uses an exact bitmap
 decoder (`solver/captcha_bitmap.py`, Pillow core): 120/120 on saved native

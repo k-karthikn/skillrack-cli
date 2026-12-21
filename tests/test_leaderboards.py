@@ -15,6 +15,8 @@ from tests.fixtures_leaderboard import (
     BOARD_PAGE_HTML,
     DAILY_BOARD_PAGE2_FRAGMENT,
     DAILY_BOARD_PAGE_HTML,
+    DAILY_RECENT_PAGE2_FRAGMENT,
+    DAILY_RECENT_PAGE_HTML,
 )
 from tests.support import make_client, partial_fragment
 
@@ -24,10 +26,12 @@ def _partial(fragment: str) -> str:
 
 
 class LeaderboardTests(unittest.TestCase):
-    def _fetch_small(self, client, board, rows=2):
+    def _fetch_small(self, client, board, rows=2, **kwargs):
         """fetch_board with the live 100-row page size patched down."""
         with unittest.mock.patch.object(leaderboard_board, "BOARD_ROWS", rows):
-            return leaderboards.fetch_board(client, board, rows_per_page=rows)
+            return leaderboards.fetch_board(
+                client, board, rows_per_page=rows, **kwargs
+            )
 
     def test_parse_first_page_ranks(self) -> None:
         entries = leaderboards.parse_rows(BOARD_PAGE_HTML)
@@ -156,15 +160,100 @@ class LeaderboardTests(unittest.TestCase):
         self.assertIn("j_id_40:statustbl_pagination", seen[0])
         self.assertEqual(seen[0]["j_id_40:statustbl_first"][0], "2")
 
+    def test_daily_recent_tab_activation_and_pagination(self) -> None:
+        seen: list[tuple[str, dict]] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET":
+                return httpx.Response(200, text=DAILY_BOARD_PAGE_HTML)
+            body = parse_qs(request.read().decode())
+            if "j_id_40_newTab" in body:
+                seen.append(("tab", body))
+                return httpx.Response(
+                    200,
+                    text=partial_fragment("j_id_40", DAILY_RECENT_PAGE_HTML),
+                )
+            seen.append(("page", body))
+            first = body["j_id_40:recentstatustbl_first"][0]
+            fragment = DAILY_RECENT_PAGE2_FRAGMENT if first == "2" else ""
+            return httpx.Response(
+                200,
+                text=partial_fragment("j_id_40:recentstatustbl", fragment),
+            )
+
+        result = self._fetch_small(
+            make_client(handler), "dailychallenge", ranking="recent"
+        )
+        self.assertEqual(result.ranking, "recent")
+        self.assertEqual(
+            [e.name for e in result.entries],
+            ["RECENT ONE", "RECENT TWO", "RECENT THREE", "RECENT FOUR"],
+        )
+        self.assertEqual(
+            [e.rank for e in result.entries], [1, 2, 3, 4]
+        )
+        self.assertEqual([k for k, _ in seen], ["tab", "page", "page"])
+        tab = seen[0][1]
+        self.assertEqual(tab["jakarta.faces.source"], ["j_id_40"])
+        self.assertEqual(tab["j_id_40_newTab"], ["j_id_40:j_id_4i"])
+        self.assertEqual(tab["j_id_40_contentLoad"], ["true"])
+        self.assertEqual(tab["j_id_40_tabindex"], ["1"])
+        self.assertEqual(tab["j_id_40_activeIndex"], ["1"])
+        self.assertEqual(seen[1][1]["j_id_40:recentstatustbl_first"], ["2"])
+        self.assertEqual(seen[2][1]["j_id_40:recentstatustbl_first"], ["4"])
+
+    def test_daily_recent_single_page(self) -> None:
+        posts: list[dict] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET":
+                return httpx.Response(200, text=DAILY_BOARD_PAGE_HTML)
+            body = parse_qs(request.read().decode())
+            posts.append(body)
+            if "j_id_40_newTab" in body:
+                return httpx.Response(
+                    200,
+                    text=partial_fragment("j_id_40", DAILY_RECENT_PAGE_HTML),
+                )
+            return httpx.Response(
+                200,
+                text=partial_fragment(
+                    "j_id_40:recentstatustbl", DAILY_RECENT_PAGE2_FRAGMENT
+                ),
+            )
+
+        result = self._fetch_small(
+            make_client(handler), "dailytest", ranking="recent", page=1
+        )
+        self.assertEqual(result.pages_fetched, 1)
+        self.assertEqual(
+            [e.name for e in result.entries], ["RECENT THREE", "RECENT FOUR"]
+        )
+        self.assertEqual(posts[1]["j_id_40:recentstatustbl_first"], ["2"])
+
+    def test_recent_ranking_rejected_for_non_daily_or_unknown(self) -> None:
+        client = make_client(lambda r: httpx.Response(500))
+        with self.assertRaises(leaderboards.LeaderboardError):
+            leaderboards.fetch_board(client, "code", ranking="recent")
+        with self.assertRaises(leaderboards.LeaderboardError):
+            leaderboards.fetch_board(
+                client, "dailychallenge", ranking="bogus"
+            )
+
     def test_cli_parser(self) -> None:
         args = cli.build_parser().parse_args(
             ["leaderboards", "--type", "mcq", "--all"]
         )
         self.assertEqual(args.func, cli.cmd_leaderboards)
         self.assertTrue(args.all)
+        self.assertEqual(args.ranking, "all")
         for board in ("code", "mcq", "dailychallenge", "dailytest"):
             args = cli.build_parser().parse_args(["leaderboards", "--type", board])
             self.assertEqual(args.type, board)
+        args = cli.build_parser().parse_args(
+            ["leaderboards", "--type", "dailychallenge", "--ranking", "recent"]
+        )
+        self.assertEqual(args.ranking, "recent")
 
 
 if __name__ == "__main__":

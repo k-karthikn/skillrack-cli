@@ -31,15 +31,28 @@ def _solved_menu(client, prompter) -> bool:
     return False
 
 
+LEADERBOARD_CHOICES = {
+    "code": ("code", "all"),
+    "mcq": ("mcq", "all"),
+    "dailychallenge": ("dailychallenge", "all"),
+    "dailytest": ("dailytest", "all"),
+    "dailychallenge (recent)": ("dailychallenge", "recent"),
+    "dailytest (recent)": ("dailytest", "recent"),
+}
+
+
 def _leaderboards_menu(client, prompter) -> bool:
-    board = prompter.fuzzy(
+    choice = prompter.fuzzy(
         "Leaderboard:",
-        choices=["code", "mcq", "dailychallenge", "dailytest", "Back"],
+        choices=[*LEADERBOARD_CHOICES, "Back"],
     )
-    if board == "Back":
+    if choice == "Back":
         return False
+    board, ranking = LEADERBOARD_CHOICES[choice]
     with ui.spinner('Loading leaderboard (all pages)...'):
-        result = leaderboards.fetch_board(client, board, page=None)
+        result = leaderboards.fetch_board(
+            client, board, page=None, ranking=ranking
+        )
     own = own_roll()
     labels = [format_entry(entry, own) for entry in result.entries]
     prompter.fuzzy(result.note or f"{board} leaderboard:", choices=labels)

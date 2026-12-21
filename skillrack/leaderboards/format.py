@@ -20,6 +20,7 @@ class BoardResult:
     note: str | None
     entries: list[LeaderEntry] = field(default_factory=list)
     pages_fetched: int = 0
+    ranking: str = "all"
 
 
 def format_entry(entry: LeaderEntry, own_roll: str | None = None) -> str:
@@ -34,6 +35,8 @@ def format_entry(entry: LeaderEntry, own_roll: str | None = None) -> str:
 def format_board(result: BoardResult, own_roll: str | None = None) -> str:
     lines = []
     header = f"{result.board} leaderboard"
+    if result.ranking == "recent":
+        header += " (Past 7*24 Hours)"
     if result.note:
         header += f" — {result.note}"
     lines.append(header)

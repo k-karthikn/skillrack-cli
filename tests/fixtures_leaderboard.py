@@ -40,3 +40,19 @@ DAILY_BOARD_PAGE2_FRAGMENT = (
     '<tr data-ri="2"><td></td><td>USER THREE</td><td><span>5</span></td>'
     "<td>Sairam Engineering College, Chennai</td><td>ECE</td></tr>"
 )
+
+DAILY_RECENT_PAGE_HTML = (
+    '<div id="j_id_40:recentstatustbl">'
+    '<tr data-ri="0"><td></td><td>RECENT ONE</td><td><span>4</span></td>'
+    "<td>Sairam Engineering College, Chennai</td><td>AI</td></tr>"
+    '<tr data-ri="1"><td></td><td>RECENT TWO</td><td><span>3</span></td>'
+    "<td>National Engineering College, Kovilpatti</td><td>CSE</td></tr>"
+    "</div>"
+)
+
+DAILY_RECENT_PAGE2_FRAGMENT = (
+    '<tr data-ri="2"><td></td><td>RECENT THREE</td><td><span>2</span></td>'
+    "<td>National Engineering College, Kovilpatti</td><td>CSE</td></tr>"
+    '<tr data-ri="3"><td></td><td>RECENT FOUR</td><td><span>1</span></td>'
+    "<td>National Engineering College, Kovilpatti</td><td>IT</td></tr>"
+)

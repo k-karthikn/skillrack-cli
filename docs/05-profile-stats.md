@@ -209,7 +209,8 @@ tabview, so the id is `j_id_40`-prefixed). Form `status`, form marker
 `status_SUBMIT`.
 
 - URL: `/faces/candidate/leaderboarddailychallenge.xhtml?RT=DAILYCHALLENGE`
-  (DC) and `...?RT=DAILYTEST` (DT).
+  (DC) and `...?RT=DAILYTEST` (DT). Reached before completing DC/DT from the
+  challenge page link `LeaderBoard & Prev Day Solution`.
 - Columns: `#` (profile pic), `Name`, `Challenges Solved`, `College`,
   `Branch`. Rows: 100/page, **10 pages, 1000 rows total**, sorted desc by
   solved count.
@@ -217,9 +218,39 @@ tabview, so the id is `j_id_40`-prefixed). Form `status`, form marker
   count, college, branch]`. Rank rule is the same: `first + data-ri + 1`.
 - The page also shows a "Recent Daily Challenges" list (datatable
   `progsoltbl`, program name + "Solved Count", View Solutions buttons).
-  It is not part of the CLI leaderboard (no rank column).
+  It is not part of the CLI leaderboard (no rank column). Its `View
+  Solutions` buttons POST `progsoltbl:<row>:j_id_3w=+View+Solutions` on
+  form `status`, returning a per-program solutions page at the same URL
+  (form `j_id_4z`, datatable `j_id_4z:j_id_51`, 10 pages) — solutions,
+  not a rank; not scraped.
 - Own entry: the daily ranking rows carry no registration/roll number,
   so the `own_roll` "you" marker cannot match.
+
+#### Two ranking tabs (live 2026-12-21)
+
+The daily tabview `j_id_40` contains two ranking datatables:
+
+| Tab | Datatable id | Rows (2026-12-21) |
+|---|---|---|
+| `Ranking - All Time` | `j_id_40:statustbl` | 10 pages / 1000 rows |
+| `Ranking - Past 7*24 Hours` | `j_id_40:recentstatustbl` | 2 pages / 200 rows (DC & DT) |
+
+- Same URL, form `status`, `status_SUBMIT` marker, row shape and
+  `parse_rows(daily=True)`; no second parser.
+- Only All Time is in the initial GET HTML; the recent tab is lazy-rendered.
+  Before paginating it, POST a tab-switch Ajax on form `status` with:
+  `jakarta.faces.partial.ajax=true`, `jakarta.faces.source=j_id_40`,
+  `primefaces.ignoreautoupdate=true`, `jakarta.faces.partial.execute=j_id_40`,
+  `jakarta.faces.partial.render=j_id_40`, `j_id_40=j_id_40`,
+  `j_id_40_contentLoad=true`, `j_id_40_newTab=j_id_40:j_id_4i`,
+  `j_id_40_tabindex=1`, `j_id_40_activeIndex=1`, `status_SUBMIT=1`,
+  ViewState. The `j_id_40` update holds page 1 (100 rows) + fresh ViewState.
+- Then paginate with the normal datatable payload using table id
+  `j_id_40:recentstatustbl` (`first=100` -> ranks 101-200; `first=200` ->
+  empty update).
+- CLI: `leaderboards --type dailychallenge|dailytest --ranking all|recent`
+  (library `fetch_board(..., ranking="recent")`; interactive menu adds
+  `dailychallenge (recent)` / `dailytest (recent)`). Default `all` unchanged.
 
 ### Direct Ajax page fetch (what the CLI should use)
 
@@ -253,7 +284,7 @@ Response is a `<partial-response>` whose payload is:
 
 Paging stops when the update contains 0 rows. At 100 rows/page the final page holds the remainder (68 / 74), so use the row count, not the paginator label, for totals. The `_rows` value must equal the datatable's configured page size (100 on all four boards, live-verified 2026-12-20): any other value returns an empty update plus a viewexpire redirect.
 
-The initial `GET` must be authenticated; the ViewState only has to be the newest one from the rendered page. Same POST works for `leaderboardtest.xhtml?RT=codetest` (identical param names, same `status` form). The daily boards swap the table id to `j_id_40:statustbl` in every Ajax param (`jakarta.faces.source`, `..._execute`, `..._render`, `<id>=<id>`, `<id>_pagination`, …).
+The initial `GET` must be authenticated; the ViewState only has to be the newest one from the rendered page. Same POST works for `leaderboardtest.xhtml?RT=codetest` (identical param names, same `status` form). The daily boards swap the table id to `j_id_40:statustbl` in every Ajax param (`jakarta.faces.source`, `..._execute`, `..._render`, `<id>=<id>`, `<id>_pagination`, …); the recent daily tab uses `j_id_40:recentstatustbl` after its tab-switch POST.
 
 ## Medals / reputation (`/faces/ui/reputation.xhtml`)
 

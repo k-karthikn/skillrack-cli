@@ -96,6 +96,11 @@ def _add_leaderboards_parser(sub) -> None:
     )
     boards.add_argument("--page", type=int, default=0, help="0-based page")
     boards.add_argument(
+        "--ranking", choices=["all", "recent"], default="all",
+        help="ranking scope: all time, or recent (Past 7*24 Hours; daily "
+        "boards only; default: all)",
+    )
+    boards.add_argument(
         "--all", action="store_true", help="fetch every page (~10 posts)"
     )
     boards.add_argument(

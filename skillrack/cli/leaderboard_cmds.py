@@ -15,6 +15,7 @@ def cmd_leaderboards(args: argparse.Namespace) -> int:
             args.type,
             page=None if args.all else (args.page or 0),
             rows_per_page=args.rows,
+            ranking=args.ranking,
         ),
         (leaderboards.LeaderboardError,),
     )

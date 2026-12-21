@@ -36,6 +36,7 @@ Evidence captured with Playwright (`playwright-cli -s=skillrack --headed --persi
 
 `skillrack-cli login | logout | whoami | status | profile show`
 `skillrack-cli problems levels|categories|tracks|sets|list|show|solve|solution|editor|crawl|solved|units`
+`skillrack-cli leaderboards --type code|mcq|dailychallenge|dailytest [--ranking all|recent]`
 `skillrack-cli daily show|open|solve [--kind DC|DT]` (httpx only; never mirrored)
 
 Credentials: OS keyring (service `skillrack-cli`) when usable, else private 0600
