@@ -111,6 +111,21 @@ class LoginTests(unittest.TestCase):
         self.assertEqual(account.name, "TEST USER")
         self.assertEqual(account.login_id, "123456789012@vec")
 
+    def test_probe_session_is_one_request(self) -> None:
+        hits: list[httpx.Request] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            hits.append(request)
+            return httpx.Response(
+                200, text="<a>Logout</a> TEST USER-123456789012@vec"
+            )
+
+        ok, account = session.probe_session(make_client(handler))
+        self.assertTrue(ok)
+        assert account is not None
+        self.assertEqual(account.login_id, "123456789012@vec")
+        self.assertEqual(len(hits), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
