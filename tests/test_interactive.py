@@ -48,7 +48,7 @@ class ProgrammingFlowTests(unittest.TestCase):
              unittest.mock.patch.object(problems, "list_categories", return_value=[CATEGORY]), \
              unittest.mock.patch.object(problems, "list_tracks", return_value=[TRACK]), \
              unittest.mock.patch.object(problems, "list_sets", return_value=[PROGRAM_SET]), \
-             unittest.mock.patch.object(problems, "list_problems", return_value=[PROBLEM]), \
+             unittest.mock.patch.object(problems, "list_problems_cached", return_value=[PROBLEM]), \
              unittest.mock.patch.object(problems, "get_problem_detail", return_value=DETAIL), \
              redirect_stdout(out):
             interactive_problems.programming_flow(object(), prompter)
