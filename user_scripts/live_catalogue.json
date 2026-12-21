@@ -1,0 +1,364 @@
+{
+  "levels": [
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "complete": true,
+  "failures": [],
+  "problems": [
+    {
+      "program_id": 8854,
+      "title": "Pronic Integers in N",
+      "level": 3,
+      "category_index": 0,
+      "track_index": 1,
+      "set_index": 0,
+      "set_title": "InfyTQ SET 001"
+    },
+    {
+      "program_id": 10569,
+      "title": "Submatrices - Sum of Digits",
+      "level": 3,
+      "category_index": 0,
+      "track_index": 1,
+      "set_index": 1,
+      "set_title": "InfyTQ SET 003"
+    },
+    {
+      "program_id": 12058,
+      "title": "function findSequence",
+      "level": 3,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 0,
+      "set_title": "MNC COMPANIES - SET 001"
+    },
+    {
+      "program_id": 12235,
+      "title": "Chocolate Vending Machine",
+      "level": 3,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 1,
+      "set_title": "MNC COMPANIES - SET 002"
+    },
+    {
+      "program_id": 12373,
+      "title": "Count Submatrices - Product K",
+      "level": 3,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 2,
+      "set_title": "MNC COMPANIES - SET 004"
+    },
+    {
+      "program_id": 12502,
+      "title": "Smart Undercover Agent",
+      "level": 3,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 1,
+      "set_title": "MNC COMPANIES - SET 005"
+    },
+    {
+      "program_id": 14235,
+      "title": "Picnic - Maximum Groups",
+      "level": 3,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 4,
+      "set_title": "MNC COMPANIES - SET 007"
+    },
+    {
+      "program_id": 14369,
+      "title": "Efficient Carry Weight Bags",
+      "level": 3,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 5,
+      "set_title": "MNC COMPANIES - SET 009"
+    },
+    {
+      "program_id": 14377,
+      "title": "Nth Special Number",
+      "level": 3,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 5,
+      "set_title": "MNC COMPANIES - SET 009"
+    },
+    {
+      "program_id": 14387,
+      "title": "Multiples with Happy and Coding",
+      "level": 3,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 6,
+      "set_title": "MNC COMPANIES - SET 010"
+    },
+    {
+      "program_id": 14390,
+      "title": "function findNextGreater",
+      "level": 3,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 2,
+      "set_title": "MNC COMPANIES - SET 010"
+    },
+    {
+      "program_id": 14504,
+      "title": "Gift Hamper",
+      "level": 3,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 7,
+      "set_title": "MNC COMPANIES - SET 015"
+    },
+    {
+      "program_id": 14508,
+      "title": "Count Potatoes Used",
+      "level": 3,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 3,
+      "set_title": "MNC COMPANIES - SET 018"
+    },
+    {
+      "program_id": 14509,
+      "title": "First & Last Occurrences of First",
+      "level": 3,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 8,
+      "set_title": "MNC COMPANIES - SET 018"
+    },
+    {
+      "program_id": 14527,
+      "title": "Triangular Number - Factors Sum",
+      "level": 3,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 3,
+      "set_title": "MNC COMPANIES - SET 018"
+    },
+    {
+      "program_id": 15153,
+      "title": "function getMinimumDeletions",
+      "level": 3,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 9,
+      "set_title": "MNC COMPANIES - SET 020"
+    },
+    {
+      "program_id": 8804,
+      "title": "Queue - N servers in Round Robin",
+      "level": 4,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 0,
+      "set_title": "Data Structures - Queue - Part 001"
+    },
+    {
+      "program_id": 8812,
+      "title": "Queue - Railway Station",
+      "level": 4,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 0,
+      "set_title": "Data Structures - Queue - Part 001"
+    },
+    {
+      "program_id": 8820,
+      "title": "Queue - Senior Citizen & Non Senior Citizen",
+      "level": 4,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 0,
+      "set_title": "Data Structures - Queue - Part 001"
+    },
+    {
+      "program_id": 9700,
+      "title": "Rabbit Carrot Maze",
+      "level": 4,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 0,
+      "set_title": "Data Structures - Queue - Part 001"
+    },
+    {
+      "program_id": 8512,
+      "title": "In-Order Traversal Nth Node",
+      "level": 4,
+      "category_index": 0,
+      "track_index": 3,
+      "set_index": 0,
+      "set_title": "Data Structures - Binary Tree - Part 001"
+    },
+    {
+      "program_id": 3171,
+      "title": "Robot No Movement Count",
+      "level": 5,
+      "category_index": 0,
+      "track_index": 1,
+      "set_index": 0,
+      "set_title": "PRODUCT COMPANIES PROGRAMS - SET 002"
+    },
+    {
+      "program_id": 4192,
+      "title": "First & Last X Digits",
+      "level": 5,
+      "category_index": 0,
+      "track_index": 4,
+      "set_index": 0,
+      "set_title": "PRODUCT COMPANIES PROGRAMS - SET 005"
+    },
+    {
+      "program_id": 10523,
+      "title": "Number of Subsets - Divisible by X",
+      "level": 5,
+      "category_index": 0,
+      "track_index": 5,
+      "set_index": 0,
+      "set_title": "PRODUCT COMPANIES PROGRAMS - SET 006"
+    },
+    {
+      "program_id": 12586,
+      "title": "Old Book & Lazy Readers",
+      "level": 5,
+      "category_index": 0,
+      "track_index": 5,
+      "set_index": 0,
+      "set_title": "PRODUCT COMPANIES PROGRAMS - SET 006"
+    },
+    {
+      "program_id": 12543,
+      "title": "K-Countdown Sequence",
+      "level": 5,
+      "category_index": 0,
+      "track_index": 5,
+      "set_index": 0,
+      "set_title": "PRODUCT COMPANIES PROGRAMS - SET 006"
+    },
+    {
+      "program_id": 14350,
+      "title": "Minimum Count A to B",
+      "level": 5,
+      "category_index": 0,
+      "track_index": 8,
+      "set_index": 0,
+      "set_title": "PRODUCT COMPANIES PROGRAMS - SET 009"
+    },
+    {
+      "program_id": 15168,
+      "title": "Linked List - interlaceTwoHalves",
+      "level": 5,
+      "category_index": 0,
+      "track_index": 8,
+      "set_index": 0,
+      "set_title": "PRODUCT COMPANIES PROGRAMS - SET 009"
+    },
+    {
+      "program_id": 15171,
+      "title": "Cycle Detection - Robot Path",
+      "level": 5,
+      "category_index": 0,
+      "track_index": 9,
+      "set_index": 0,
+      "set_title": "PRODUCT COMPANIES PROGRAMS - SET 010"
+    },
+    {
+      "program_id": 15173,
+      "title": "Binary Tree - containsLinkedList",
+      "level": 5,
+      "category_index": 0,
+      "track_index": 9,
+      "set_index": 0,
+      "set_title": "PRODUCT COMPANIES PROGRAMS - SET 010"
+    },
+    {
+      "program_id": 15175,
+      "title": "Binary Tree - findMaximumWidth",
+      "level": 5,
+      "category_index": 0,
+      "track_index": 9,
+      "set_index": 0,
+      "set_title": "PRODUCT COMPANIES PROGRAMS - SET 010"
+    },
+    {
+      "program_id": 15176,
+      "title": "Linked List - reverseEveryKNodes",
+      "level": 5,
+      "category_index": 0,
+      "track_index": 9,
+      "set_index": 0,
+      "set_title": "PRODUCT COMPANIES PROGRAMS - SET 010"
+    },
+    {
+      "program_id": 15177,
+      "title": "Binary Tree - convertBinaryTreeToDLL",
+      "level": 5,
+      "category_index": 0,
+      "track_index": 9,
+      "set_index": 0,
+      "set_title": "PRODUCT COMPANIES PROGRAMS - SET 010"
+    },
+    {
+      "program_id": 8709,
+      "title": "Sub-strings at least K vowels",
+      "level": 6,
+      "category_index": 0,
+      "track_index": 2,
+      "set_index": 0,
+      "set_title": "COMBINATION Algorithms- Set 001"
+    },
+    {
+      "program_id": 9743,
+      "title": "Solve Sudoku",
+      "level": 6,
+      "category_index": 0,
+      "track_index": 3,
+      "set_index": 0,
+      "set_title": "Backtracking SET - 001"
+    },
+    {
+      "program_id": 7728,
+      "title": "Maximum Non-adjacent Sum",
+      "level": 6,
+      "category_index": 0,
+      "track_index": 4,
+      "set_index": 0,
+      "set_title": "Dynamic Programming Set 002"
+    },
+    {
+      "program_id": 9702,
+      "title": "Spending Salary",
+      "level": 6,
+      "category_index": 0,
+      "track_index": 4,
+      "set_index": 0,
+      "set_title": "Dynamic Programming Set 003"
+    },
+    {
+      "program_id": 8795,
+      "title": "Alien Alphabet - Sorted Alphabets",
+      "level": 6,
+      "category_index": 0,
+      "track_index": 5,
+      "set_index": 0,
+      "set_title": "GRAPH THEORY SET - 001"
+    },
+    {
+      "program_id": 9373,
+      "title": "Call Taxi Booking - Mini Project",
+      "level": 6,
+      "category_index": 1,
+      "track_index": 0,
+      "set_index": 0,
+      "set_title": "Call Taxi Booking - Mini Project"
+    }
+  ]
+}
