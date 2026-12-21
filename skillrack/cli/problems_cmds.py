@@ -62,7 +62,7 @@ def cmd_problems_sets(args: argparse.Namespace) -> int:
 
 def cmd_problems_list(args: argparse.Namespace) -> int:
     items, code = guarded(
-        lambda c: problems.list_problems(
+        lambda c: problems.list_problems_cached(
             c, args.level, args.category, args.track, args.set_index,
             page=args.page,
         )
