@@ -69,7 +69,7 @@ def _problem_flow(
     preset_solution, preset_blanks,
 ) -> None:
     items = _fetch(
-        "Loading problems...", problems.list_problems,
+        "Loading problems...", problems.list_problems_cached,
         client, level, category, track, set_index,
     )
     labels = [f"[{item.program_id}] {item.title}" for item in items]
