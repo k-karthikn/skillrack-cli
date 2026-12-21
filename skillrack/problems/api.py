@@ -22,7 +22,8 @@ from .models import (
     Track,
 )
 from .nav import category_html, check_response, get_html, set_page_html, track_page_html
-from .paging import find_problem, iter_problem_pages, list_all_problems
+from .paging import list_all_problems
+from .paging_find import find_problem, list_page
 from .parsers_detail import parse_problem_detail
 from .parsers_lists import parse_categories, parse_levels, parse_sets, parse_tracks
 
@@ -95,12 +96,7 @@ def list_problems(
         return list_all_problems(
             client, level, category_index, track_index, set_index
         )
-    for number, current in enumerate(
-        iter_problem_pages(client, level, category_index, track_index, set_index)
-    ):
-        if number == page:
-            return current.items
-    raise ProblemsError(f"page {page} out of range")
+    return list_page(client, level, category_index, track_index, set_index, page)
 
 
 def get_problem_detail(
