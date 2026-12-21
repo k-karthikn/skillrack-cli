@@ -93,6 +93,10 @@ def _add_crawl_parser(problems_sub) -> None:
     p_crawl.add_argument("--max-sets", type=int, help="stop after N sets")
     p_crawl.add_argument("--max-problems", type=int, help="stop after N problems")
     p_crawl.add_argument(
+        "--workers", type=int, default=4,
+        help="parallel set fetches per track (default: 4; 1 = sequential)",
+    )
+    p_crawl.add_argument(
         "--force", action="store_true", help="ignore the catalogue cache"
     )
     p_crawl.set_defaults(func=cmd_problems_crawl)
