@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import httpx
 
-from .account import Account, AuthError, RejectedLogin, identify, is_authenticated
+from .account import (
+    Account,
+    AuthError,
+    RejectedLogin,
+    probe_session,
+)
 from .client import (
     BASE_URLS,
     HOME_PATH,
@@ -54,8 +59,8 @@ def authenticate(
             if debug is not None:
                 debug.extend(trace)
             continue
-        if is_authenticated(client):
-            account = identify(client)
+        authenticated, account = probe_session(client)
+        if authenticated:
             save_cookies(client, base)
             if debug is not None:
                 debug.extend(trace)
@@ -81,8 +86,9 @@ def ensure_session(
 ) -> Account | None:
     """Reuse persisted cookies; fall back to a fresh login when they expired."""
     load_cookies(client)
-    if is_authenticated(client):
-        return identify(client)
+    authenticated, account = probe_session(client)
+    if authenticated:
+        return account
     if username and password:
         account = authenticate(username, password)
         adopt_saved_session(client)
