@@ -45,6 +45,7 @@ def _load_catalogue(
             max_sets=args.max_sets,
             max_problems=args.max_problems,
             on_progress=lambda msg: print(f"  {msg} ...", file=sys.stderr),
+            workers=args.workers,
         ),
         (problems.ProblemsError,),
     )
