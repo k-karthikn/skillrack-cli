@@ -90,6 +90,80 @@ class CrawlTests(unittest.TestCase):
         )
         self.assertFalse(result.complete)
 
+    def test_workers_below_one_rejected(self) -> None:
+        with self.assertRaises(problems.ProblemsError):
+            problems.crawl_catalogue(make_client(_handler()), [2], workers=0)
+
+
+TWO_SETS_HTML = """
+<form id="codetracks" method="post" action="/faces/candidate/codeprogram.xhtml">
+<div id="cttbl:0:j_id_4s" class="ui-card ui-widget">
+  <b>SET ZERO</b><br>Language: <span>C</span><br>Challenges Count: <span>2</span><br>
+  <button id="cttbl:0:j_id_4u" name="cttbl:0:j_id_4u" type="submit"><span>View</span></button>
+</div>
+<div id="cttbl:1:j_id_4s" class="ui-card ui-widget">
+  <b>SET ONE</b><br>Language: <span>C</span><br>Challenges Count: <span>1</span><br>
+  <button id="cttbl:1:j_id_4u" name="cttbl:1:j_id_4u" type="submit"><span>View</span></button>
+</div>
+<input type="hidden" name="codetracks_SUBMIT" value="1">
+<input type="hidden" name="jakarta.faces.ViewState" value="VS-SET">
+</form>
+"""
+
+SET_ONE_LIST = LIST_HTML.replace("(Id-9862)", "(Id-9868)").replace(
+    "(Id-9863)", "(Id-9869)"
+)
+
+
+def _two_sets_handler(fail_set_one: bool = False):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, text=CATS_HTML)
+        keys = set(parse_qs(request.read().decode()))
+        if "pkglistform:cttbl:1:j_id_41" in keys:
+            return httpx.Response(200, text=TRACKS_HTML)
+        if "pkglistform:cttbl:0:j_id_41" in keys:
+            return httpx.Response(200, text=TRACKS_HTML)
+        if any(k.startswith("pkglistform:j_id_49:") for k in keys):
+            return httpx.Response(200, text=TWO_SETS_HTML)
+        if "cttbl:0:j_id_4u" in keys:
+            return httpx.Response(200, text=LIST_HTML)
+        if "cttbl:1:j_id_4u" in keys:
+            if fail_set_one:
+                return httpx.Response(500, text="boom")
+            return httpx.Response(200, text=SET_ONE_LIST)
+        return httpx.Response(500, text="unexpected")
+
+    return handler
+
+
+class ParallelCrawlTests(unittest.TestCase):
+    def test_parallel_matches_sequential_result_and_order(self) -> None:
+        seq = problems.crawl_catalogue(
+            make_client(_two_sets_handler()), [2], workers=1
+        )
+        par = problems.crawl_catalogue(
+            make_client(_two_sets_handler()), [2], workers=4
+        )
+        self.assertTrue(seq.complete and par.complete)
+        self.assertEqual(par.data["levels"], seq.data["levels"])
+        sets = par.data["levels"][0]["categories"][0]["tracks"][0]["sets"]
+        self.assertEqual(
+            [[p["program_id"] for p in s["problems"]] for s in sets],
+            [[9862, 9863], [9868, 9869]],
+        )
+
+    def test_parallel_set_failure_is_recorded_not_fatal(self) -> None:
+        result = problems.crawl_catalogue(
+            make_client(_two_sets_handler(fail_set_one=True)),
+            [2], max_sets=2, workers=4,
+        )
+        self.assertFalse(result.complete)
+        self.assertEqual(len(result.failures), 1)
+        self.assertIn("SET ONE", result.failures[0])
+        sets = result.data["levels"][0]["categories"][0]["tracks"][0]["sets"]
+        self.assertEqual([s["title"] for s in sets], ["SET ZERO"])
+
 
 class CacheTests(unittest.TestCase):
     def test_roundtrip_and_ttl(self) -> None:
