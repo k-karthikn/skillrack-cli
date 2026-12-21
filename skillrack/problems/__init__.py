@@ -25,6 +25,7 @@ from .api import (
 )
 from .crawl import CrawlResult, crawl_catalogue
 from .learn import Chapter, course_html, lesson_detail, open_chapter, parse_chapters
+from .list_cache import clear_problem_list_cache, list_problems_cached
 from .models import (
     CODE_PROGRAM_PATH,
     GROUP_PATH,
@@ -49,7 +50,8 @@ from .nav import (
     set_page_html,
     track_page_html,
 )
-from .paging import find_problem, iter_problem_pages, list_all_problems, paginator_info
+from .paging import iter_problem_pages, list_all_problems, paginator_info
+from .paging_find import find_problem, list_page
 from .parsers_detail import parse_problem_detail
 from .parsers_lists import (
     parse_categories,
@@ -78,6 +80,7 @@ __all__ = [
     "Track",
     "category_html",
     "check_response",
+    "clear_problem_list_cache",
     "course_html",
     "crawl_catalogue",
     "fetch_solved",
@@ -90,7 +93,9 @@ __all__ = [
     "list_all_problems",
     "list_categories",
     "list_levels",
+    "list_page",
     "list_problems",
+    "list_problems_cached",
     "list_sets",
     "list_tracks",
     "open_chapter",
