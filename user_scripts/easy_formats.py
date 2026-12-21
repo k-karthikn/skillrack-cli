@@ -49,6 +49,19 @@ ENTRY_PATTERNS = (
 )
 
 
+def _function_name(signature: str) -> str | None:
+    """Function name preceding the parameter list in a signature line."""
+    before = signature.split("(", 1)[0].strip()
+    match = re.search(r"([A-Za-z_]\w*)\s*$", before)
+    return match.group(1) if match else None
+
+
+def _defines_function(code: str, name: str) -> bool:
+    """True when ``code`` contains a full definition of function ``name``."""
+    pattern = rf"\b{re.escape(name)}\s*\([^;{{}}]*\)\s*\{{"
+    return re.search(pattern, code) is not None
+
+
 class FormatRefused(RuntimeError):
     """The payload cannot be submitted safely into this editor as-is."""
 
@@ -82,16 +95,21 @@ def compose(initial: str, code: str, *, allow_replace: bool = False) -> tuple[st
     # A payload that restates the editor's own signature is already a complete
     # function/class -- replacing is right; inserting would nest it in its braces.
     signature = first_signature(initial)
-    if signature and _norm(signature) in _norm(code):
+    compact = lambda text: "".join(text.split())
+    if signature and compact(signature) in compact(code):
         return code, "payload carries the editor's signature (as-is)"
+    if signature:
+        editor_name = _function_name(signature)
+        if editor_name and _defines_function(code, editor_name):
+            return code, "payload defines the editor's function (as-is)"
+    if has_entry_point(code):
+        return code, f"replaced the pre-filled {kind} (payload is a whole program)"
     if kind == "marker":
         return insert_at_marker(initial, code), "inserted at the 'your code' marker"
     if kind == "skeleton":
         merged = inject_body(initial, code)
         if merged is not None:
             return merged, "merged the payload into the skeleton body"
-    if has_entry_point(code):
-        return code, f"replaced the pre-filled {kind} (payload is a whole program)"
     if allow_replace:
         return code, f"overwrote the pre-filled {kind} (--allow-replace)"
     raise FormatRefused(
