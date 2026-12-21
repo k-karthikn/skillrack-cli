@@ -8,6 +8,7 @@ from collections.abc import Callable
 import httpx
 
 from ..partial import DEFAULT_POLL_ID, find_poll_id, is_success, is_terminal
+from ..problems.list_cache import clear_problem_list_cache
 from .models import Editor, RunResult, SolverError
 from .payload import pf_list, post_snapshot
 from .run_payload import post_run, run_overrides
@@ -117,16 +118,28 @@ def run_solution(
         client, editor, overrides, code=code, language=language
     )
     if is_terminal(text):
-        return RunResult(text, is_success(text), custom=custom is not None)
+        return _run_result(
+            RunResult(text, is_success(text), custom=custom is not None),
+            custom,
+        )
     poll_id = find_poll_id(xml_text) or DEFAULT_POLL_ID
-    return _poll_run(
-        client,
-        editor,
-        overrides,
-        poll_id,
-        text,
-        timeout_s=timeout_s,
-        poll_interval_s=poll_interval_s,
-        sleep=sleep,
-        custom=custom is not None,
+    return _run_result(
+        _poll_run(
+            client,
+            editor,
+            overrides,
+            poll_id,
+            text,
+            timeout_s=timeout_s,
+            poll_interval_s=poll_interval_s,
+            sleep=sleep,
+            custom=custom is not None,
+        ),
+        custom,
     )
+
+
+def _run_result(result: RunResult, custom: tuple[str, str] | None) -> RunResult:
+    if custom is None and result.success:
+        clear_problem_list_cache()  # solved problem leaves every cached list
+    return result
