@@ -15,7 +15,14 @@ Layout: ``forms`` (HTML scraping), ``client`` (constants + cookies),
 (host fallback / reuse), ``profile`` (re-auth gate + text rendering).
 """
 
-from .account import Account, AuthError, RejectedLogin, identify, is_authenticated
+from .account import (
+    Account,
+    AuthError,
+    RejectedLogin,
+    identify,
+    is_authenticated,
+    probe_session,
+)
 from .client import (
     BASE_URL,
     BASE_URLS,
@@ -26,6 +33,7 @@ from .client import (
     PROFILE_PATH,
     USER_AGENT,
     clear_cookies,
+    clone_factory,
     has_saved_cookies,
     load_cookies,
     new_client,
@@ -69,6 +77,7 @@ __all__ = [
     "ResumeInfo",
     "authenticate",
     "clear_cookies",
+    "clone_factory",
     "ensure_session",
     "fetch_resume",
     "find_form_with_field",
@@ -84,6 +93,7 @@ __all__ = [
     "parse_forms",
     "parse_profile",
     "parse_resume",
+    "probe_session",
     "profile_info",
     "save_cookies",
     "saved_base_url",
