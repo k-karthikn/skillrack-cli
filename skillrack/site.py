@@ -73,7 +73,7 @@ class Skillrack(ActionMethods):
 
     def problems_list(self, level: int, category: int, track: int,
                       set_index: int, *, page=None):
-        return problems.list_problems(
+        return problems.list_problems_cached(
             self.client, level, category, track, set_index, page=page)
 
     def problem(self, level: int, category: int, track: int, set_index: int,
