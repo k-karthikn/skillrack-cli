@@ -57,6 +57,29 @@ class Skillrack(ActionMethods):
         self.save()
         return info, resume
 
+    def change_password(self, new_password: str) -> str:
+        password = credentials.get_password()
+        if not password:
+            raise RuntimeError("no stored password -- run login first")
+        message = session.change_password(self.client, password, new_password)
+        self.save()
+        account = self._account
+        try:
+            credentials.update_password(
+                new_password,
+                login_id=account.login_id if account else None,
+            )
+        except (
+            credentials.CredentialStoreError,
+            credentials.KeyringUnavailable,
+            OSError,
+        ) as exc:
+            raise RuntimeError(
+                "password changed on the site, but the stored password was "
+                f"not updated: {exc}"
+            ) from exc
+        return message
+
     # -- read-only browsing and reports --
 
     def levels(self):

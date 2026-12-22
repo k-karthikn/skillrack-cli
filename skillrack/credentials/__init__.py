@@ -21,6 +21,7 @@ from .store import (
     remember_username,
     saved_username,
     store_password,
+    update_password,
 )
 
 __all__ = [
@@ -39,4 +40,5 @@ __all__ = [
     "remember_username",
     "saved_username",
     "store_password",
+    "update_password",
 ]

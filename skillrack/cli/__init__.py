@@ -15,6 +15,7 @@ from .leaderboard_cmds import cmd_leaderboards
 from .main import main
 from .medals_cmds import cmd_medals
 from .parser import build_parser
+from .password_cmds import cmd_profile_change_password
 from .problem_show_cmd import cmd_problems_show
 from .problems_cmds import (
     cmd_problems_categories,
@@ -51,6 +52,7 @@ __all__ = [
     "cmd_problems_solved",
     "cmd_problems_tracks",
     "cmd_problems_units",
+    "cmd_profile_change_password",
     "cmd_profile_show",
     "cmd_stats_code",
     "cmd_stats_mcq",

@@ -1,6 +1,6 @@
 # Step 5 — Profile / stats / leaderboards / certificates
 
-Status: **mapped (read-only)**. Every page below was opened, inspected, and (where it is a datatable) paged through end-to-end. The only things deliberately not executed are the state-changing actions (**Check & Claim**, **Analyse Now**) and the password re-auth gate on the profile editor.
+Status: **mapped (read-only)**. Every page below was opened, inspected, and (where it is a datatable) paged through end-to-end. State-changing actions (**Check & Claim**, **Analyse Now**, profile form submits) were not executed; the profile re-auth gate and change-password form are mapped and `profile change-password` is implemented with offline tests (live submit awaits explicit approval).
 
 ## URLs
 
@@ -8,7 +8,7 @@ Status: **mapped (read-only)**. Every page below was opened, inspected, and (whe
 |---|---|---|
 | Home | `/faces/ui/profile.xhtml` | notices + previous login only |
 | Header stats | every authenticated page | 6-cell table, first `<table>` on the page |
-| My profile | `/faces/candidate/manageprofile.xhtml` | **password re-auth gate**; content behind it unmapped |
+| My profile | `/faces/candidate/manageprofile.xhtml` | **password re-auth gate**; unlocked change-password form mapped |
 | Public resume | `/faces/resume.xhtml?id=<uid>&key=<token>` | reached from `http://www.skillrack.com/profile/<uid>/<token>` (302 → resume) |
 | Reports hub | `/faces/candidate/reporthome.xhtml` | links to the 4 reports below |
 | MCQ report list | `/faces/candidate/reportcenter.xhtml` | scored exams + per-exam detail |
@@ -62,7 +62,37 @@ Immediately renders a password re-authentication gate:
 - password field `j_id_3i:j_id_3l`
 - submit `j_id_3i:j_id_3m` (`Proceed`)
 
-The profile editor is **not** rendered until that password is submitted. No password was entered (no credentials in this workflow), so the editor fields, save payload, and whether it is a full POST or Ajax are **unmapped**. Treat profile *editing* as out of scope / do not automate.
+The profile editor is **not** rendered until that password is submitted (see `01-login.md` for the confirmed gate payload). After unlocking (probed read-only 2026-12-22) the page renders several independent forms: change password `j_id_3u`, password recovery email `j_id_42`, a select form `j_id_4g`, and `j_id_67`. Only the change-password form is mapped; the rest of profile *editing* remains out of scope / do not automate.
+
+### Change password (unlocked page)
+
+Live-verified form structure (2026-12-22):
+
+- form `j_id_3u`, action `/faces/candidate/manageprofile.xhtml`, own ViewState
+- `j_id_3u:j_id_3x` password, placeholder `New Password`, maxlength 25
+- `j_id_3u:j_id_3y` password, placeholder `Repeat New Password`, maxlength 25
+- `j_id_3u:j_id_3z` submit button `Change Password`
+- hidden `j_id_3u_SUBMIT=1`, message div `j_id_3u:msg` (`ui-messages ui-widget`)
+
+Button onclick (live): `PrimeFaces.ab({s:"j_id_3u:j_id_3z",f:"j_id_3u",u:"j_id_3u:msg"});return false;`
+
+The browser submit is therefore an Ajax partial POST to the same URL on form `j_id_3u`:
+
+```
+jakarta.faces.partial.ajax=true
+jakarta.faces.source=j_id_3u:j_id_3z
+jakarta.faces.partial.execute=j_id_3u
+jakarta.faces.partial.render=j_id_3u:msg
+j_id_3u:j_id_3x=<new password>
+j_id_3u:j_id_3y=<repeat new password>
+j_id_3u:j_id_3z=
+j_id_3u_SUBMIT=1
+jakarta.faces.ViewState=<from j_id_3u>
+```
+
+The component ids are JSF-generated, so the CLI discovers the form and fields by the two placeholders and reads source/execute/render from the button onclick, using the ids above only as fallbacks. The response update for `j_id_3u:msg` carries the message: `ui-messages-error`/fatal (or failure wording such as mismatch/invalid) is a rejection, while info/wording success means the password changed. **The submit itself was not executed live** (state-changing); the payload is derived from the live form markup + PrimeFaces Ajax contract and covered by mocked-transport tests.
+
+CLI/lab: `skillrack-cli profile change-password [--ask-password]` — uses the stored password for the gate, prompts twice for the new password with `getpass`, saves the session, then updates the stored password (`credentials.update_password`, both the remembered login id and canonical `login_id`); library `Skillrack.change_password(new_password)`. Validation: non-empty, ≤ 25 characters, repeated value must match (also checked client-side before submitting).
 
 ## Public resume (`/faces/resume.xhtml`)
 
@@ -440,6 +470,7 @@ Response updates `pendingtbl:<row>:detailsPanel` with the description text (e.g.
 | Time analysis | full POST | `report:j_id_3p_input`, `report:j_id_3w_input`, `report:j_id_4a_input`, `report:j_id_4l` |
 | Certificate print | full POST | `cttbl:<row>:j_id_4b` + ViewState |
 | Certificate details | Ajax POST | `pendingtbl:<row>:detailsPanel_contentLoad=true`, render `…detailsPanel` |
+| Change password | Ajax POST (live submit not executed) | source `j_id_3u:j_id_3z`, execute `j_id_3u`, render `j_id_3u:msg`, password fields + ViewState from `j_id_3u` |
 | Certificate claim | full POST (unverified) | `pendingtbl:<row>:j_id_4i` — **do not call** |
 
 All POSTs carry the newest `jakarta.faces.ViewState` and are form-encoded.
@@ -456,8 +487,9 @@ Read-only commands are all cheap and implementable now:
 - `skillrack stats mcq [--view <row>]`, `skillrack stats code [--view <row>]` — list + detail. `stats code` also presses every row's `View` while scanning, so each row prints its Total Challenges/Solved/Points/Resume Count (live-verified 2026-12-20); `--view N` uses the row's real global button id.
 - `skillrack report score` — snapshot text (no `Analyse Now`).
 - `skillrack report time --mins N --secs N --tests N` — POST and parse `report:timeconsumingqnstbl`; results are ephemeral, re-POST each time.
+- `skillrack profile change-password [--ask-password]` — change the account password (unlocks the gate first, updates the stored password).
 
-Keep `manageprofile` editing and `Check & Claim` out of the CLI until explicitly approved.
+Keep the rest of `manageprofile` editing and `Check & Claim` out of the CLI until explicitly approved.
 
 ## Gotchas
 
@@ -477,4 +509,5 @@ Keep `manageprofile` editing and `Check & Claim` out of the CLI until explicitly
 - Session `-s=skillrack` (headed + persistent profile), authenticated account (personal details removed), on 2026-12-13.
 - Pages probed: `ui/profile`, `ui/reputation`, `candidate/manageprofile` (gate only), `candidate/certificates` (+ details overlay), `candidate/reporthome`, `reportcenter` (+ detail), `codereportcenter` (+ detail), `scoreanalysis`, `timeanalysis` (+ result), both leaderboards, plus the public `resume.xhtml` and `free/certificate.xhtml`.
 - Ajax payloads captured from live `XMLHttpRequest.send` bodies; totals confirmed by paging to an empty response (968 / 974 / 962).
-- Raw traces: `.playwright-cli/` (git-ignored). No certificate claim, no analysis recompute, no profile edit.
+- 2026-12-22: unlocked `manageprofile.xhtml` read-only via stored session; change-password form/ids/onclick parsed live (no change submitted).
+- Raw traces: `.playwright-cli/` (git-ignored). No certificate claim, no analysis recompute, no profile edit, no live password change.

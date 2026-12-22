@@ -12,7 +12,8 @@ keyring. Nothing in this module prints or logs a secret.
 
 Layout: ``forms`` (HTML scraping), ``client`` (constants + cookies),
 ``account`` (auth models + identity), ``login`` (FORM auth), ``flow``
-(host fallback / reuse), ``profile`` (re-auth gate + text rendering).
+(host fallback / reuse), ``profile`` (re-auth gate + text rendering),
+``password`` (change-password form).
 """
 
 from .account import (
@@ -49,6 +50,8 @@ from .forms import (
     parse_forms,
 )
 from .login import login
+from .password import change_password
+from .password_form import MAX_PASSWORD_LENGTH, PasswordChangeError
 from .profile import (
     fetch_resume,
     load_profile,
@@ -65,6 +68,7 @@ __all__ = [
     "HOME_PATH",
     "LOGIN_PAGE_PATH",
     "LOGIN_PATH",
+    "MAX_PASSWORD_LENGTH",
     "PROFILE_PATH",
     "USER_AGENT",
     "Account",
@@ -72,10 +76,12 @@ __all__ = [
     "Certificate",
     "Form",
     "FormError",
+    "PasswordChangeError",
     "ProfileInfo",
     "RejectedLogin",
     "ResumeInfo",
     "authenticate",
+    "change_password",
     "clear_cookies",
     "clone_factory",
     "ensure_session",

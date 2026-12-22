@@ -5,18 +5,14 @@ from __future__ import annotations
 import argparse
 
 from ..version import __version__
-from .account_cmds import (
-    cmd_logout,
-    cmd_profile_show,
-    cmd_status,
-    cmd_whoami,
-)
+from .account_cmds import cmd_logout, cmd_status, cmd_whoami
 from .auth_cmds import cmd_login
 from .context import PROG
 from .daily_parser import add_daily_subparser
 from .leaderboard_cmds import cmd_leaderboards
 from .medals_parser import add_medals_parser
 from .problems_parser import add_problems_subparser
+from .profile_parser import add_profile_subparser
 from .stats_parser import add_stats_subparser
 from .update_cmds import cmd_update
 
@@ -60,27 +56,6 @@ def _add_account_parsers(sub) -> None:
         "status", help="show credential/session storage state"
     )
     status.set_defaults(func=cmd_status)
-
-
-def _add_profile_parser(sub) -> None:
-    profile = sub.add_parser("profile", help="profile commands (default: show)")
-    profile_sub = profile.add_subparsers(dest="profile_command")
-    show = profile_sub.add_parser(
-        "show",
-        help="unlock the profile editor gate with the stored password and print it",
-    )
-    show.add_argument(
-        "--ask-password",
-        action="store_true",
-        help="prompt if no password is stored (needed for one-off runs)",
-    )
-    show.add_argument("--raw", action="store_true", help="print raw HTML")
-    profile.set_defaults(
-        func=cmd_profile_show,
-        profile_command="show",
-        ask_password=False,
-        raw=False,
-    )
 
 
 def _add_leaderboards_parser(sub) -> None:
@@ -137,7 +112,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     _add_login_parser(sub)
     _add_account_parsers(sub)
-    _add_profile_parser(sub)
+    add_profile_subparser(sub)
     _add_leaderboards_parser(sub)
     add_daily_subparser(sub)
     add_medals_parser(sub)

@@ -109,6 +109,19 @@ def store_password(username: str, password: str) -> str:
     return f"file ({_file.path()}, mode 0600)"
 
 
+def update_password(new_password: str, login_id: str | None = None) -> str:
+    """Update the stored password after a successful site password change."""
+    username = saved_username() or login_id
+    if not username:
+        raise CredentialStoreError(
+            "no stored login id to update -- run 'login' to store the new password"
+        )
+    stored = store_password(username, new_password)
+    if login_id and login_id != username:
+        stored = store_password(login_id, new_password)
+    return stored
+
+
 def _key_variants(user: str) -> list[str]:
     """The same account may be stored as ``123456789012`` or ``123456789012@vec``."""
     variants = [user]
