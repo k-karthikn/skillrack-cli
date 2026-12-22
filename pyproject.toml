@@ -1,6 +1,6 @@
 [project]
 name = "skillrack"
-version = "0.2.5"
+version = "0.2.6"
 description = "Drive skillrack.com from the terminal (auth, browsing, solver)"
 readme = "README.md"
 authors = [
