@@ -1,0 +1,38 @@
+name: Build CLI binaries
+
+# Builds the standalone PyInstaller binary (packaging/skillrack.spec)
+# for Linux and Windows and uploads the onedir output.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-cli-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: PyInstaller (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Build standalone binary (PyInstaller)
+        run: uv run --with pyinstaller python -m PyInstaller --noconfirm --clean packaging/skillrack.spec
+      - name: Smoke-check the binary (Linux only)
+        if: matrix.os == 'ubuntu-latest'
+        run: dist/skillrack-cli/skillrack-cli --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skillrack-cli-${{ matrix.os }}
+          path: dist/skillrack-cli
+          if-no-files-found: error
