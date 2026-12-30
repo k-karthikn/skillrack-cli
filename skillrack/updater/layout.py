@@ -23,6 +23,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from .manifest import is_version_string
+
 APP = "skillrack-cli"
 EXE_NAME = "skillrack-cli.exe" if os.name == "nt" else "skillrack-cli"
 
@@ -50,6 +52,10 @@ def versions_dir(root: Path) -> Path:
 
 
 def version_dir(version: str, root: Path) -> Path:
+    # Defense in depth: manifest versions are already validated, but
+    # version strings are also used to build install paths.
+    if not is_version_string(version):
+        raise LayoutError(f"unsafe version: {version!r}")
     return versions_dir(root) / version
 
 

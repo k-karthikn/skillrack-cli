@@ -45,14 +45,21 @@ def platform_key(system: str | None = None, machine: str | None = None) -> str:
     raise ManifestError(f"unsupported platform: {system!r}/{machine!r}")
 
 
-_VERSION_RE = re.compile(r"^v?(\d+(?:\.\d+){0,3})")
+# The version is used to build install paths, so it must be a bare
+# dotted-numeric string (an optional leading "v"). Anything else is
+# rejected -- separators/".." would escape the install root.
+_VERSION_RE = re.compile(r"^v?(\d+(?:\.\d+){0,3})$")
+
+
+def is_version_string(version: object) -> bool:
+    """True when ``version`` is a safe dotted-numeric version string."""
+    return isinstance(version, str) and bool(_VERSION_RE.match(version.strip()))
 
 
 def parse_version(version: str) -> tuple[int, ...]:
-    match = _VERSION_RE.match(version.strip())
-    if not match:
+    if not is_version_string(version):
         raise ManifestError(f"unparseable version: {version!r}")
-    return tuple(int(part) for part in match.group(1).split("."))
+    return tuple(int(part) for part in version.strip().lstrip("v").split("."))
 
 
 def is_newer(candidate: str, current: str) -> bool:
@@ -68,7 +75,7 @@ def parse_manifest(data: object) -> Manifest:
         raise ManifestError("manifest is not a JSON object")
     version = data.get("version")
     raw_artifacts = data.get("artifacts")
-    if not isinstance(version, str) or not isinstance(raw_artifacts, dict):
+    if not is_version_string(version) or not isinstance(raw_artifacts, dict):
         raise ManifestError("manifest missing version/artifacts")
     parse_version(version)  # validates; raises ManifestError
     artifacts: dict[str, Artifact] = {}

@@ -80,6 +80,22 @@ class TestParsing(unittest.TestCase):
         with self.assertRaises(ManifestError):
             parse_manifest(bad)
 
+    def test_manifest_rejects_unsafe_version(self) -> None:
+        for version in ("../../evil", "1.0.0/../../x", "..", "v1.0.0/.."):
+            with self.subTest(version=version):
+                bad = {"version": version, "artifacts": {KEY: {
+                    "file": "skillrack-cli.tar.gz", "sha256": "0" * 64}}}
+                with self.assertRaises(ManifestError):
+                    parse_manifest(bad)
+
+    def test_layout_version_dir_rejects_unsafe_version(self) -> None:
+        root = Path(tempfile.mkdtemp())
+        for version in ("../../evil", "..", "1.0.0/x"):
+            with self.subTest(version=version), self.assertRaises(
+                layout.LayoutError
+            ):
+                layout.version_dir(version, root)
+
     def test_version_not_unknown(self) -> None:
         self.assertNotEqual(__version__, "0.0.0+unknown")
 
