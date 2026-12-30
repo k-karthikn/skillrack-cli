@@ -2,9 +2,10 @@
 
 Push a version tag and `.github/workflows/release.yml` does everything:
 offline tests → tag↔version check → `uv build` (sdist + wheel) → PyPI
-publish (Trusted Publishing). No GitHub Release and no standalone binary
-artifacts are published. `.github/workflows/ci.yml` runs the same test
-suite on every push/PR (Python 3.11/3.12/3.13).
+publish (Trusted Publishing), plus standalone Linux/Windows binaries
+(PyInstaller) attached to a GitHub Release.
+`.github/workflows/ci.yml` runs the same test suite on every push/PR
+(Python 3.11/3.12/3.13).
 
 ## Cutting a release
 
@@ -20,10 +21,11 @@ git tag v0.1.0
 git push origin master v0.1.0
 ```
 
-The workflow then publishes to PyPI. A manual *workflow_dispatch* run
-only tests + builds (publishes nothing). Users install with
-`uv add skillrack` / `pip install skillrack`, then `import skillrack`.
-The CLI binary stays `skillrack-cli`.
+The workflow then publishes to PyPI and creates a GitHub Release with
+the Linux/Windows onedir binaries (zipped) as assets. A manual
+*workflow_dispatch* run only tests + builds (publishes nothing).
+Users install with `uv add skillrack` / `pip install skillrack`, then
+`import skillrack`. The CLI binary stays `skillrack-cli`.
 
 ## One-time PyPI setup (Trusted Publishing, no stored token)
 
@@ -56,7 +58,7 @@ PyPI API token, store it as repo secret `PYPI_API_TOKEN`, and add
 
 ## Notes
 
-- PyPI releases only (no GitHub Release page assets, no standalone
-  binaries). Install via `pip install skillrack` / `uv add skillrack`.
+- PyPI releases (sdist + wheel) plus a GitHub Release carrying the
+  Linux/Windows standalone binaries (zipped onedirs).
 - `docs/12-binary-install-update.md` is retained as historical design
-  notes for the retired binary/GitHub-release channel.
+  notes for the earlier binary-only channel.

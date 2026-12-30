@@ -1,9 +1,10 @@
 name: Release
 
-# Tag-driven PyPI release: push a tag like v0.1.0 (must match
+# Tag-driven release: push a tag like v0.1.0 (must match
 # pyproject.toml version) and this workflow tests, builds the
-# sdist+wheel, and publishes to PyPI via Trusted Publishing (OIDC -- no
-# stored token). No GitHub Release / binary artifacts are published.
+# sdist+wheel (PyPI publish via Trusted Publishing), builds the
+# standalone Linux/Windows binaries (PyInstaller), attaches the
+# binaries to a GitHub Release, and publishes to PyPI.
 # See docs/11-releasing.md (setup + cut a release).
 on:
   push:
@@ -60,6 +61,47 @@ jobs:
           name: dist
           path: dist/
 
+  build-binaries:
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Build standalone binary (PyInstaller)
+        run: uv run --with pyinstaller python -m PyInstaller --noconfirm --clean packaging/skillrack.spec
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skillrack-cli-${{ matrix.os }}
+          path: dist/skillrack-cli
+          if-no-files-found: error
+
+  github-release:
+    needs: build-binaries
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: binaries
+          pattern: skillrack-cli-*
+      - name: Zip each onedir for the release assets
+        run: |
+          cd binaries
+          for d in */; do
+            (cd "$d" && zip -qr "../$(basename "$d").zip" .)
+          done
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: binaries/*.zip
+          generate_release_notes: true
+
   publish-pypi:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
@@ -68,11 +110,10 @@ jobs:
       name: pypi
       url: https://pypi.org/project/skillrack/
     permissions:
-      id-token: write    # Trusted Publishing (OIDC) -- see docs/11-releasing.md
+      id-token: write    # Trusted Publishing (OIDC -- see docs/11-releasing.md)
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: dist
           path: dist
       - uses: pypa/gh-action-pypi-publish@release/v1
-
