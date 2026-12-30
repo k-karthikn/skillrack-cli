@@ -14,7 +14,7 @@ The site uses the servlet-container FORM login mechanism, not a JSF action.
 - Auth endpoint: **`POST https://skillrack.com/j_security_check`** (site root).
 - Form fields: `j_username`, `j_password` (`application/x-www-form-urlencoded`).
 - No captcha on login.
-- Success  → `302` redirect to the originally requested protected resource; authenticated `JSESSIONID` is set.
+- Success  → `303 See Other` redirect to the originally requested protected resource; authenticated `JSESSIONID` is set (browser-captured 2026-12-25, 494 ms — see `14-network-verification.md`).
 - Failure  → `200` with the app's own page: *"Your LoginId and Password combination is Not Valid"* (no redirect).
 
 ### The 404 trap (important)
@@ -80,7 +80,7 @@ The login survives browser restarts only through the **persistent Chromium profi
   - Correct pattern: `open ... --headed --persistent` **once**, then navigate with `goto <url>` (never `open <url>` again).
   - If the profile is wiped, logging in again is unavoidable.
 
-**CLI consequence:** do not build the CLI on browser storage state. Log in directly with `POST /j_security_check` and keep the returned cookies (`JSESSIONID` + `AWSALB*`) per run, re-login on 302-to-login.
+**CLI consequence:** do not build the CLI on browser storage state. Log in directly with `POST /j_security_check` and keep the returned cookies (`JSESSIONID` + `AWSALB*`) per run, re-login on redirect-to-login.
 
 ## Authenticated navigation (top menu)
 | Label | URL |
@@ -147,7 +147,7 @@ work either way; `get_password` additionally falls back from `roll@college` to t
 2. `POST /j_security_check` with **only** `j_username` / `j_password` (no ViewState, no
    `_SUBMIT` marker — that form is plain container auth), `Referer`/`Origin` set to the login
    page. Sent with `follow_redirects=False` so the response can be classified.
-3. Walk the `Location` from the 302 by hand — the redirect may carry `;jsessionid=…`, which is
+3. Walk the `Location` from the 303 by hand — the redirect may carry `;jsessionid=…`, which is
    the only place the new session id appears.
 4. Verify `GET /faces/ui/profile.xhtml` shows `Logout`.
 
@@ -156,7 +156,7 @@ Failure signatures:
 | Response | Meaning |
 |---|---|
 | 200 with *"Your LoginId and Password combination is Not Valid"* (and still `name="j_password"`) | credentials rejected — **no retry, no lockout risk taken** |
-| 302, but the follow-up page is still the login form | accepted, session did not stick (host/domain problem) |
+| 303, but the follow-up page is still the login form | accepted, session did not stick (host/domain problem) |
 
 `JSESSIONID` is **host-scoped**: `skillrack.com` and `www.skillrack.com` each have their own, and
 the browser jar carries both. A login POSTed to `www` can leave the authenticated id on the apex

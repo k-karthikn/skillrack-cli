@@ -19,8 +19,14 @@ this file is the cross-cutting model. Do not re-derive; verify against it.
   `<id>_first`, `<id>_rows`; page size/total in the paginator script config.
 - AWS ALB: keep `AWSALB*` cookies together with `JSESSIONID`.
 - Auth: container FORM `POST /j_security_check` (`j_username`/`j_password`),
-  httpx-able, no captcha. Hosts `www.`/apex are separate sessions — try www
-  first, remember which host authenticated (`session/` package).
+  httpx-able, no captcha. Success is `303` (not 302). Hosts `www.`/apex are
+  separate sessions — try www first, remember which host authenticated
+  (`session/` package).
+- Edge (live-verified 2026-12-25, detail: `14-network-verification.md`):
+  Cloudflare-fronted, **HTTP/1.1-only ALPN** (no h2/h3), `br`/`gzip`;
+  unauthenticated protected GETs return the login body with **200** (judge
+  session validity by body markers); browser JSF POSTs drop the page query
+  string (`?gt=&lev=`, `?RT=` survive only in `Referer`/ViewState).
 
 ## Entry points / key ids (detail in area docs)
 

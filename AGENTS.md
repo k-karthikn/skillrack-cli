@@ -21,11 +21,14 @@ captcha decoder (Pillow); Playwright optional for mapping/watch fallback.
 5. Ask before destructive/irreversible actions (closing browser, submitting
    a solution that marks it solved, changing account state).
 6. Small honest docs; include payloads/ids needed to redo the work.
-7. **Out of scope — do not test/analyze/implement** (user, 2026-12-13):
-   Code/MCQ implementations, Prime content, paid events, live assisted
-   coding sessions (LACS), Telegram group, buy plans, CTC indicator,
-   articles, Help — incl. homepage `profile.xhtml` cards: “PLEASE JOIN New
-   SkillRack Telegram Group … solve the CAPTCHA challenge by Rose …
+7. **Out of scope — do not test/analyze/implement** (user, 2026-12-13;
+   Code/MCQ tests lifted 2026-12-25 — scheduled code/MCQ test scheduling
+   and solving are now in scope with explicit user approval per run;
+   detail in `docs/04-contests-tests.md`):
+   Prime content, paid events, live assisted coding sessions (LACS),
+   Telegram group, buy plans, CTC indicator, articles, Help — incl.
+   homepage `profile.xhtml` cards: “PLEASE JOIN New SkillRack Telegram
+   Group … solve the CAPTCHA challenge by Rose …
    https://telegram.me/joinchat/e1fAGsrU76I2YmVl” and “SkillRack YouTube -
    Swap using XOR … https://youtu.be/TtVvGrth6h0”.
 8. **Don't dump everything in AGENTS.md.** This file = rules + pointers only.
@@ -59,7 +62,8 @@ ALB sticky cookies + `JSESSIONID`; FORM auth at `/j_security_check`.
 - Never swallow exceptions silently — warn/log with context (best-effort code
   may continue). Import at top (TYPE_CHECKING if needed), ≤ ~100 cols, one
   statement per line, `zip(strict=True)`, no `l` names.
-- Verify: tests + `uvx ruff check skillrack tests scripts` + `uvx vulture`.
+- Verify: tests + `uvx ruff check skillrack tests scripts` + `uvx vulture skillrack --min-confidence 80`.
+- Tests: bare `pytest` (pyproject `testpaths=["tests"]`); the venv has no pytest — use `uvx --with httpx --with keyring --with rich --with pillow --with inquirerpy pytest -q`.
 
 ## Working loop (per area)
 
@@ -106,10 +110,11 @@ commit: `.auth/`, `.playwright-cli/`, `traces/`, `dumps/`, `logs/`, `lab/`.
 | Login/session/profile CLI | `docs/01-login.md` |
 | Problems → solver → crawl | `docs/02-problems.md` |
 | Daily challenge gate | `docs/03-daily-challenge.md` |
-| Contests (read-only) | `docs/04-contests-tests.md` |
+| Contests / scheduled code-MCQ tests | `docs/04-contests-tests.md` |
 | Profile/stats/leaderboards | `docs/05-profile-stats.md` |
 | Programs/courses + View Solved | `docs/06-programs-courses.md` |
 | All routes/actions index | `docs/07-action-map.md` |
 | Platforms, credential/captcha fallback, device checklist | `docs/09-platforms.md` |
 | Binary releases, install layout, self-update | `docs/12-binary-install-update.md` |
 | Code quality rules (audit fixes) | `docs/13-code-quality.md` |
+| Network/transport verification | `docs/14-network-verification.md` |

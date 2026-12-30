@@ -12,7 +12,7 @@ Evidence captured with Playwright (`playwright-cli -s=skillrack --headed --persi
 | 2. Problems / practice (list → detail → solver) | [02-problems.md](02-problems.md) | browsing + pagination + crawl + solver implemented (httpx); multifib solver verified live (9862 custom+real); free-editor solver implemented, live verification pending; InfyTQ editor mapped, Run untested |
 | 3. Code run/submit/results | covered inside [02-problems.md](02-problems.md#solver-editor--run) | mapped (Run = evaluate; no separate Submit in this track) |
 | 4. Daily challenge/test | [03-daily-challenge.md](03-daily-challenge.md) | mapped + implemented (`daily show\|open\|solve`, httpx only; DC/DT live-verified 2026-12-20; one-shot per day; blur watcher never sent) |
-| 5. Contests/tests | [04-contests-tests.md](04-contests-tests.md) | partially mapped (no live test; lists/reports read-only) |
+| 5. Contests/tests | [04-contests-tests.md](04-contests-tests.md) | live code test mapped+completed (2/2) and MCQ scheduled+taken end-to-end mapped (2026-12-25); MCQ catalogue 205 tests; code-test CLI MVP implemented (`codetest list\|solve`, live full run pending); MCQ CLI pending |
 | 6. Profile/stats/leaderboard/certificates | [05-profile-stats.md](05-profile-stats.md) | mapped (read-only; print/cert-claim unexecuted); code/MCQ + daily DC/DT leaderboards implemented |
 | 7. Programs/courses (full crawl) | [06-programs-courses.md](06-programs-courses.md) | mapped; marker audit and three approved Java tutorial runs complete; two sequential `Proceed Next` cycles verified |
 | 8. Endpoint/action map | [07-action-map.md](07-action-map.md) | consolidated documented routes and actions; live gaps remain explicit |
@@ -22,6 +22,7 @@ Evidence captured with Playwright (`playwright-cli -s=skillrack --headed --persi
 | 11. Releasing | [11-releasing.md](11-releasing.md) | tag → tests → build → PyPI (Trusted Publishing); PyPI-only (no GitHub Release/binaries) |
 | 12. Binary install/update | [12-binary-install-update.md](12-binary-install-update.md) | RETIRED as release channel (historical design notes) |
 | 13. Code quality | [13-code-quality.md](13-code-quality.md) | audit rules: dead code, dedupe, constants, error logging, style, verification |
+| 14. Network verification | [14-network-verification.md](14-network-verification.md) | live transport evidence (2026-12-25): Cloudflare edge, HTTP/1.1-only ALPN, cookie set, 303 login, query-dropping POSTs, Ajax paging, missing security headers, mixed-content logo |
 | — | [harvest-prompt.md](harvest-prompt.md) | reusable task brief for harvesting Level-N programs into the solutions repo |
 | — | [audit/](audit/README.md) | read-only architecture/logic audit (2026-12-17): 2 high, 4 medium, 14 low; 267 tests pass |
 | — | [browser-protocol.md](browser-protocol.md) · [site-model.md](site-model.md) · [ROADMAP.md](ROADMAP.md) | browser session rules · JSF/PF model + solver rules · done/next/blocked list |

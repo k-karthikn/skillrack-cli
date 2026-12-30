@@ -92,7 +92,7 @@ jakarta.faces.ViewState=<from j_id_3u>
 
 The component ids are JSF-generated, so the CLI discovers the form and fields by the two placeholders and reads source/execute/render from the button onclick, using the ids above only as fallbacks. The response update for `j_id_3u:msg` carries the message: `ui-messages-error`/fatal (or failure wording such as mismatch/invalid) is a rejection, while info/wording success means the password changed. **The submit itself was not executed live** (state-changing); the payload is derived from the live form markup + PrimeFaces Ajax contract and covered by mocked-transport tests.
 
-CLI/lab: `skillrack-cli profile change-password [--ask-password]` — uses the stored password for the gate, prompts twice for the new password with `getpass`, saves the session, then updates the stored password (`credentials.update_password`, both the remembered login id and canonical `login_id`); library `Skillrack.change_password(new_password)`. Validation: non-empty, ≤ 25 characters, repeated value must match (also checked client-side before submitting).
+CLI/lab: `skillrack-cli profile change-password [--ask-password] [--yes]` — uses the stored password for the gate, prompts twice for the new password with `getpass`, saves the session, then updates the stored password (`credentials.update_password`, both the remembered login id and canonical `login_id`); library `Skillrack.change_password(new_password)`. Validation: non-empty, ≤ 25 characters, repeated value must match (also checked client-side before submitting). `--yes` is required to confirm the state-changing submit (no `--yes` fails before any request).
 
 ## Public resume (`/faces/resume.xhtml`)
 
@@ -287,7 +287,7 @@ The daily tabview `j_id_40` contains two ranking datatables:
 No filter column and no REST endpoint — page by POSTing the same URL:
 
 ```
-POST /faces/candidate/leaderboardmcq.xhtml?RT=CUMULATIVESCORE
+POST /faces/candidate/leaderboardmcq.xhtml?RT=CUMULATIVESCORE   # CLI form; the browser's own POST drops the query (see 14-network-verification.md)
 Content-Type: application/x-www-form-urlencoded; charset=UTF-8
 Faces-Request: partial/ajax
 X-Requested-With: XMLHttpRequest
@@ -487,13 +487,13 @@ Read-only commands are all cheap and implementable now:
 - `skillrack stats mcq [--view <row>]`, `skillrack stats code [--view <row>]` — list + detail. `stats code` also presses every row's `View` while scanning, so each row prints its Total Challenges/Solved/Points/Resume Count (live-verified 2026-12-20); `--view N` uses the row's real global button id.
 - `skillrack report score` — snapshot text (no `Analyse Now`).
 - `skillrack report time --mins N --secs N --tests N` — POST and parse `report:timeconsumingqnstbl`; results are ephemeral, re-POST each time.
-- `skillrack profile change-password [--ask-password]` — change the account password (unlocks the gate first, updates the stored password).
+- `skillrack profile change-password [--ask-password] --yes` — change the account password (unlocks the gate first, updates the stored password; `--yes` required to confirm).
 
 Keep the rest of `manageprofile` editing and `Check & Claim` out of the CLI until explicitly approved.
 
 ## Gotchas
 
-- The leaderboard rank is `statustbl_first + index + 1` (each page restarts at `data-ri="0"`), not `data-ri + 1` when paging past page one.
+- The leaderboard rank is `data-ri + 1`: `data-ri` is the **global** row index and continues across Ajax pages (page 2 returns `data-ri="100"`… — browser-verified 2026-12-25, see `14-network-verification.md`).
 - Totals come from scanning pages, not from the paginator text (`10` is the number of page links, not rows).
 - The `_data` id from PrimeFaces is attached to the **`<tbody>` element itself** (`.ui-datatable-reflow`), not to a `<table>`. Select rows as `#<id>_data > tr`; `querySelectorAll('tr')` also counts the nested medal table and doubles the row count.
 - Reputation filter matches the first name only; full names and roll numbers return `No records found.` even though the rows exist in the 962-row scan.
