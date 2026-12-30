@@ -7,7 +7,7 @@ from collections.abc import Callable
 import httpx
 
 from .account import AuthError, RejectedLogin
-from .client import BASE_URL, LOGIN_PAGE_PATH, LOGIN_PATH
+from .client import LOGIN_PAGE_PATH, LOGIN_PATH
 
 LOGIN_REJECTED_MARKERS = ("not valid", "invalid login", "login failed")
 
@@ -39,11 +39,17 @@ def _login_post(
 ) -> httpx.Response:
     # Do not follow the redirect automatically: we want the raw response
     # to distinguish "rejected" from "accepted".
+    # Origin/Referer must match the host the client is actually pointed at
+    # (the apex fallback authenticates on https://skillrack.com).
+    base = str(client.base_url).rstrip("/")
     try:
         response = client.post(
             LOGIN_PATH,
             data={"j_username": username, "j_password": password},
-            headers={"Referer": f"{BASE_URL}{LOGIN_PAGE_PATH}", "Origin": BASE_URL},
+            headers={
+                "Referer": f"{base}{LOGIN_PAGE_PATH}",
+                "Origin": base,
+            },
             follow_redirects=False,
         )
     except httpx.HTTPError as exc:

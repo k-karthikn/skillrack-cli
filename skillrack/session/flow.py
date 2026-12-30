@@ -85,7 +85,9 @@ def ensure_session(
     password: str | None = None,
 ) -> Account | None:
     """Reuse persisted cookies; fall back to a fresh login when they expired."""
-    load_cookies(client)
+    # Cookies are host-scoped: adopt the saved base URL before probing,
+    # otherwise a session saved on the other host is never visible.
+    adopt_saved_session(client)
     authenticated, account = probe_session(client)
     if authenticated:
         return account

@@ -50,6 +50,29 @@ class AuthenticateHostTests(unittest.TestCase):
         self.assertEqual(saved["base"], "https://skillrack.com")
         self.assertEqual(account.username, "123456789012")
 
+    def test_login_post_origin_matches_client_host(self) -> None:
+        seen: list[tuple[str | None, str | None]] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "POST" and request.url.path == session.LOGIN_PATH:
+                seen.append(
+                    (
+                        request.headers.get("Origin"),
+                        request.headers.get("Referer"),
+                    )
+                )
+                return httpx.Response(
+                    302, headers={"Location": session.HOME_PATH}
+                )
+            return httpx.Response(200, text="<html>ok</html>")
+
+        client = make_client(handler, base_url="https://skillrack.com")
+        session.login(client, "123456789012@vec", "secret")
+        self.assertEqual(
+            seen,
+            [("https://skillrack.com", f"https://skillrack.com{session.LOGIN_PAGE_PATH}")],
+        )
+
     def test_rejection_does_not_retry_another_host(self) -> None:
         seen: list[str] = []
 
