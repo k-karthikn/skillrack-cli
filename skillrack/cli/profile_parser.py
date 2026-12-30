@@ -28,10 +28,16 @@ def add_profile_subparser(sub) -> None:
         action="store_true",
         help="prompt for the current password if none is stored",
     )
+    change.add_argument(
+        "--yes",
+        action="store_true",
+        help="confirm: this changes the account password on the site",
+    )
     change.set_defaults(
         func=cmd_profile_change_password,
         profile_command="change-password",
         ask_password=False,
+        yes=False,
     )
     profile.set_defaults(
         func=cmd_profile_show,

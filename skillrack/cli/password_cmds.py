@@ -55,6 +55,12 @@ def _update_stored_password(new_password: str, login_id: str | None) -> int:
 
 
 def cmd_profile_change_password(args: argparse.Namespace) -> int:
+    if not getattr(args, "yes", False):
+        return fail(
+            "changing the account password is state-changing -- "
+            "pass --yes to confirm",
+            2,
+        )
     http_client, account = session_client()
     if account is None:
         return fail("not logged in -- run 'login' first")

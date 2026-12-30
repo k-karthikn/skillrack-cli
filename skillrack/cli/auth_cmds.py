@@ -52,7 +52,8 @@ def _resolve_username(args: argparse.Namespace) -> str | None:
 
 def _read_password(args: argparse.Namespace) -> str | None:
     if args.password_stdin:
-        return sys.stdin.readline().rstrip("\n")
+        # Strip a trailing CR too: stdin on Windows is CRLF.
+        return sys.stdin.readline().rstrip("\r\n")
     password = getpass.getpass("SkillRack password: ")
     if not args.no_confirm:
         again = getpass.getpass("Repeat password: ")
@@ -94,13 +95,6 @@ def cmd_login(args: argparse.Namespace) -> int:
         return 1
     if not password:
         return fail("an empty password is not allowed", 2)
-
-    if not credentials.available():
-        return fail(
-            "no credential store available (keyring: "
-            f"{credentials.backend_name()}): cannot write the private file "
-            "either -- check permissions on the config directory"
-        )
 
     account, error = _authenticate(args, username, password)
     if error is not None:
