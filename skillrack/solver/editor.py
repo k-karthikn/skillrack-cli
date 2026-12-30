@@ -13,10 +13,9 @@ hardcoded. Body extraction lives in ``editor_parts``.
 
 from __future__ import annotations
 
-import re
-
 from ..htmltext import text_of
-from ..htmlutil import iter_nodes, parse_html
+from ..htmlutil import find_button, iter_nodes, node_id, parse_html
+from ..partial import parse_pf_ab
 from ..session import find_form_with_field, form_view_state
 from .editor_parts import (
     find_code_field,
@@ -27,41 +26,27 @@ from .editor_parts import (
 from .models import Editor, Language, SolverError
 
 
-def _inner_text(node) -> str:
-    """All text under a node (text_of() skips buttons, so it can't be reused)."""
-    parts: list[str] = []
-
-    def walk(current) -> None:
-        for child in current.children:
-            if isinstance(child, str):
-                parts.append(child)
-            elif child.tag not in {"script", "style"}:
-                walk(child)
-
-    walk(node)
-    return " ".join(" ".join(parts).split())
-
-
 def _button_by_label(root, form_id: str, label: str):
     """(id, execute, render) for a button by visible label, or Nones."""
     form = next(
-        (n for n in iter_nodes(root) if n.tag == "form" and n.attrs.get("id") == form_id),
+        (
+            n
+            for n in iter_nodes(root)
+            if n.tag == "form" and n.attrs.get("id") == form_id
+        ),
         None,
     )
     if form is None:
         return None, None, None
-    for node in iter_nodes(form):
-        if node.tag == "button" and _inner_text(node).lower() == label.lower():
-            button_id = node.attrs.get("id") or node.attrs.get("name")
-            onclick = node.attrs.get("onclick", "")
-            exec_m = re.search(r'\bp:"([^"]*)"', onclick)
-            rend_m = re.search(r'\bu:"([^"]*)"', onclick)
-            return (
-                button_id,
-                exec_m.group(1) if exec_m else None,
-                rend_m.group(1) if rend_m else None,
-            )
-    return None, None, None
+    node = find_button(form, label)
+    if node is None or node.tag != "button":
+        return None, None, None
+    action = parse_pf_ab(node.attrs.get("onclick", ""))
+    return (
+        node_id(node),
+        action.process if action else None,
+        action.render if action else None,
+    )
 
 
 def _languages(root) -> tuple[list[Language], str | None]:
@@ -70,7 +55,10 @@ def _languages(root) -> tuple[list[Language], str | None]:
             n
             for n in iter_nodes(root)
             if n.tag == "select"
-            and (n.attrs.get("id") == "langs_input" or n.attrs.get("name") == "langs_input")
+            and (
+                n.attrs.get("id") == "langs_input"
+                or n.attrs.get("name") == "langs_input"
+            )
         ),
         None,
     )
@@ -124,13 +112,9 @@ def parse_editor(html: str) -> Editor:
     code_field = find_code_field(html)
     if "txtCode" in form.field_names() or code_field is not None:
         name, code = code_field if code_field is not None else ("txtCode", "")
-        return Editor(
-            kind="free", code_field=name, initial_code=code or "", **common
-        )
+        return Editor(kind="free", code_field=name, initial_code=code or "", **common)
 
     template, blanks = multifib_template(root)
     if not blanks:
         raise SolverError("editor page has neither txtCode nor blank fields")
-    return Editor(
-        kind="multifib", initial_code=template, blank_fields=blanks, **common
-    )
+    return Editor(kind="multifib", initial_code=template, blank_fields=blanks, **common)

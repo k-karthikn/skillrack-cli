@@ -9,12 +9,15 @@ from __future__ import annotations
 import httpx
 
 from .. import problems, session
+from ..codetests import CodeTestError
 from ..leaderboards import LeaderboardError
+from ..mcqtests import McqTestError
 from ..medals import MedalsError
 from ..stats import StatsError
 from .context import fail, save_session
 from .interactive_lists import (
     _leaderboards_menu,
+    _mcq_menu,
     _medals_menu,
     _profile_menu,
     _solved_menu,
@@ -30,6 +33,8 @@ _ERRORS = (
     LeaderboardError,
     StatsError,
     MedalsError,
+    McqTestError,
+    CodeTestError,
 )
 
 
@@ -39,7 +44,7 @@ def run_interactive(client, prompter=None, preset_solution=None, preset_blanks=N
         try:
             choice = prompter.fuzzy(
                 "SkillRack CLI — home:",
-                choices=["Programming", "View Solved", "Leaderboards",
+                choices=["Programming", "MCQ Tests", "View Solved", "Leaderboards",
                          "Team Medals", "Stats", "Profile", "Exit"],
             )
             if choice == "Exit":
@@ -48,6 +53,8 @@ def run_interactive(client, prompter=None, preset_solution=None, preset_blanks=N
             if choice == "Programming":
                 programming_flow(client, prompter, preset_solution, preset_blanks)
                 printed = True
+            elif choice == "MCQ Tests":
+                printed = _mcq_menu(client, prompter)
             elif choice == "View Solved":
                 printed = _solved_menu(client, prompter)
             elif choice == "Leaderboards":

@@ -121,6 +121,23 @@ def _profile_menu(client, prompter) -> bool:
     return True
 
 
+def _mcq_menu(client, prompter) -> bool:
+    from .mcqtests_interactive import schedule_flow, take_flow
+
+    while True:
+        choice = prompter.fuzzy(
+            "MCQ Tests:",
+            choices=["Browse/schedule MCQ test", "Take scheduled test", "Back"],
+        )
+        if choice == "Back":
+            return False
+        if choice == "Browse/schedule MCQ test":
+            schedule_flow(client, prompter)
+        elif choice == "Take scheduled test":
+            take_flow(client, prompter)
+        save_session(client)
+
+
 def _medals_menu(client, prompter) -> bool:
     mode = prompter.fuzzy(
         "Team Medals:", choices=["Summary", "Students", "Search", "Back"]

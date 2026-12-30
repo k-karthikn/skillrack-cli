@@ -72,3 +72,4 @@ class RunResult:
     success: bool | None  # None = terminal but unclassified
     custom: bool = False
     polls: int = 0
+    updates: dict[str, str] = field(default_factory=dict)

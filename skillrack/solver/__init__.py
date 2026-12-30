@@ -11,6 +11,7 @@ explicit approval before invoking a non-custom run.
 
 from .api import (
     open_editor,
+    resolve_language,
     run_solution,
     save_solution,
     solutions_for,
@@ -37,6 +38,7 @@ __all__ = [
     "SolverError",
     "open_editor",
     "parse_editor",
+    "resolve_language",
     "run_solution",
     "save_captcha_image",
     "save_solution",

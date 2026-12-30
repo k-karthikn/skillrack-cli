@@ -2,21 +2,9 @@
 
 from __future__ import annotations
 
-import base64
-import binascii
-
 from ..htmltext import raw_text, text_of
-from ..htmlutil import classes_of, first, iter_nodes, parse_html
+from ..htmlutil import classes_of, decode_png_data_uri, first, iter_nodes, parse_html
 from .models import PROGRAM_ID_RE, TIME_LIMIT_RE, ProblemDetail
-
-
-def _decode_captcha_png(src: str) -> bytes | None:
-    payload = "".join(src.split(",", 1)[1].split())
-    payload += "=" * (-len(payload) % 4)  # server omits padding sometimes
-    try:
-        return base64.b64decode(payload, validate=True)
-    except (binascii.Error, ValueError):
-        return None
 
 
 def parse_problem_detail(html: str) -> ProblemDetail:
@@ -28,10 +16,12 @@ def parse_problem_detail(html: str) -> ProblemDetail:
     card = first(root, lambda n: n.attrs.get("id") == "j_id_6l") or root
     title_node = first(
         card,
-        lambda n: n.tag == "div"
-        and classes_of(n) == {"ui", "label"}
-        and text_of(n)
-        and not text_of(n).startswith(("ProgramID", "Max Execution")),
+        lambda n: (
+            n.tag == "div"
+            and classes_of(n) == {"ui", "label"}
+            and text_of(n)
+            and not text_of(n).startswith(("ProgramID", "Max Execution"))
+        ),
     )
     paragraphs = [text_of(n) for n in iter_nodes(card) if n.tag == "p" and text_of(n)]
     pre_blocks = [
@@ -48,7 +38,7 @@ def parse_problem_detail(html: str) -> ProblemDetail:
         src = node.attrs.get("src", "")
         if src.startswith("data:image/png;base64,"):
             captcha_present = True
-            captcha_png = _decode_captcha_png(src)
+            captcha_png = decode_png_data_uri(src)
             break
 
     return ProblemDetail(

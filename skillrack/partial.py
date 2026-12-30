@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+from html import unescape
 
 from .htmltext import html_to_text
 
@@ -83,15 +85,79 @@ def is_success(text: str) -> bool | None:
     return None
 
 
+def pf_list(value: str) -> str:
+    """PrimeFaces joins execute/render ids with SPACES, not commas.
+
+    A comma-joined value is treated as one bogus component id and the
+    action silently no-ops (verified live 2026-12-13).
+    """
+    return " ".join(value.replace(",", " ").split())
+
+
+@dataclass(frozen=True)
+class PfAction:
+    """A PrimeFaces Ajax action lifted from a button's ``onclick``."""
+
+    source: str
+    form: str = ""
+    process: str = ""
+    render: str = ""
+    event: str = ""
+
+    def ajax_fields(self) -> dict[str, str]:
+        """The ``jakarta.faces.partial.*`` fields for posting this action."""
+        fields = {
+            "jakarta.faces.partial.ajax": "true",
+            "jakarta.faces.source": self.source,
+        }
+        if self.process:
+            fields["jakarta.faces.partial.execute"] = pf_list(self.process)
+        if self.render:
+            fields["jakarta.faces.partial.render"] = pf_list(self.render)
+        if self.event:
+            # ``partial.event`` is the DOM event (click/change/...), which
+            # the ab() config does not carry -- callers that know it (e.g.
+            # a valueChange toggle) add it themselves.
+            fields["jakarta.faces.behavior.event"] = self.event
+        return fields
+
+
+def parse_pf_ab(text: str) -> PfAction | None:
+    """Parse the first ``PrimeFaces.ab({s:..,f:..,p:..,u:..})`` in text.
+
+    Handles plain ``ab(...)`` and ``bcn(...)`` wrappers, ``&quot;``-escaped
+    markup, and keys in any order/subset. ``None`` when no action is present.
+    """
+    match = re.search(r"PrimeFaces\.ab\(\{([^}]*)\}?", unescape(text))
+    if match is None:
+        return None
+    body = match.group(1)
+
+    def pick(key: str) -> str:
+        found = re.search(rf'\b{key}:"([^"]*)"', body)
+        return found.group(1) if found else ""
+
+    source = pick("s")
+    if not source:
+        return None
+    return PfAction(
+        source=source,
+        form=pick("f"),
+        process=pick("p"),
+        render=pick("u"),
+        event=pick("e"),
+    )
+
+
 def find_poll_id(*texts: str) -> str | None:
     """Locate a PrimeFaces Poll widget id in page/response markup."""
     for text in texts:
         match = re.search(r'cw\("Poll",[^)]*?\{id:"([^"]+)"', text)
         if match:
             return match.group(1)
-        match = re.search(r'PrimeFaces\.ab\(\{s:"([^"]+)",f:"code",p:"\1"', text)
-        if match:
-            return match.group(1)
+        action = parse_pf_ab(text)
+        if action is not None and action.form == "code":
+            return action.source
         match = re.search(rf'id="({DEFAULT_POLL_ID})"', text)
         if match:
             return match.group(1)

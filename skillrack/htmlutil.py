@@ -2,12 +2,27 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
+import re
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 
 _VOID_TAGS = {
-    "area", "base", "br", "col", "embed", "hr", "img", "input",
-    "link", "meta", "param", "source", "track", "wbr",
+    "area",
+    "base",
+    "br",
+    "col",
+    "embed",
+    "hr",
+    "img",
+    "input",
+    "link",
+    "meta",
+    "param",
+    "source",
+    "track",
+    "wbr",
 }
 
 
@@ -97,3 +112,58 @@ def card_of(node: Node) -> Node | None:
             return current
         current = current.parent
     return None
+
+
+def control_text(node: Node) -> str:
+    """All text under a node, button subtrees included (unlike ``text_of``)."""
+    parts: list[str] = []
+
+    def walk(current: Node) -> None:
+        for child in current.children:
+            if isinstance(child, str):
+                parts.append(child)
+            elif child.tag not in {"script", "style"}:
+                walk(child)
+
+    walk(node)
+    return " ".join(" ".join(parts).split())
+
+
+def find_button(root: Node, label: str) -> Node | None:
+    """First button/input whose visible label matches (case-insensitive)."""
+    wanted = label.strip().lower()
+    for node in iter_nodes(root):
+        if node.tag == "button":
+            text = control_text(node)
+        elif node.tag == "input":
+            text = node.attrs.get("value", "")
+        else:
+            continue
+        if text.strip().lower() == wanted:
+            return node
+    return None
+
+
+def node_id(node: Node) -> str | None:
+    """Component id of a control: its ``id`` attr, else its ``name``."""
+    return node.attrs.get("id") or node.attrs.get("name") or None
+
+
+def decode_png_data_uri(src: str) -> bytes | None:
+    """Decode a ``data:image/png;base64,...`` URI (padding may be omitted)."""
+    if "," not in src:
+        return None
+    payload = "".join(src.split(",", 1)[1].split())
+    payload += "=" * (-len(payload) % 4)
+    try:
+        return base64.b64decode(payload, validate=True)
+    except (binascii.Error, ValueError):
+        return None
+
+
+def widget_id(html: str, widget: str) -> str | None:
+    """Component id from a ``PrimeFaces.cw("<widget>", ..., {id:"..."})`` config."""
+    match = re.search(
+        rf'PrimeFaces\.cw\("{re.escape(widget)}"[^)]*?\{{id:"([^"]+)"', html
+    )
+    return match.group(1) if match else None

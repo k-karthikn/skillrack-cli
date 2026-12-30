@@ -5,17 +5,10 @@ from __future__ import annotations
 import httpx
 
 from .. import problems
-from ..partial import PartialResponseError, viewstate_of_partial
+from ..partial import PartialResponseError, pf_list, viewstate_of_partial
 from .models import Editor, SolverError
 
-
-def pf_list(value: str) -> str:
-    """PrimeFaces joins execute/render ids with SPACES, not commas.
-
-    Verified live 2026-12-13 (browser capture): a comma-joined value is
-    treated as one bogus component id and the action silently no-ops.
-    """
-    return " ".join(value.replace(",", " ").split())
+__all__ = ["form_values", "pf_list", "post_partial", "post_snapshot"]
 
 
 def form_values(editor: Editor, overrides: dict[str, str]) -> dict[str, str]:

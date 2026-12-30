@@ -7,9 +7,11 @@ import argparse
 from ..version import __version__
 from .account_cmds import cmd_logout, cmd_status, cmd_whoami
 from .auth_cmds import cmd_login
+from .codetests_parser import add_codetest_subparser
 from .context import PROG
 from .daily_parser import add_daily_subparser
 from .leaderboard_cmds import cmd_leaderboards
+from .mcqtests_parser import add_mcqtest_subparser
 from .medals_parser import add_medals_parser
 from .problems_parser import add_problems_subparser
 from .profile_parser import add_profile_subparser
@@ -115,6 +117,8 @@ def build_parser() -> argparse.ArgumentParser:
     add_profile_subparser(sub)
     _add_leaderboards_parser(sub)
     add_daily_subparser(sub)
+    add_codetest_subparser(sub)
+    add_mcqtest_subparser(sub)
     add_medals_parser(sub)
     _add_update_parser(sub)
     add_problems_subparser(sub)

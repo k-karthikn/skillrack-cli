@@ -36,15 +36,17 @@ def toggle_custom(client: httpx.Client, editor: Editor) -> tuple[str, str]:
     """Enable the custom-test panel; return (input_field, expected_field)."""
     if not editor.custom_toggle:
         raise SolverError("this editor has no custom-test toggle")
-    data = {
-        "jakarta.faces.partial.ajax": "true",
-        "jakarta.faces.source": editor.custom_toggle,
-        "jakarta.faces.partial.execute": editor.custom_toggle,
-        "jakarta.faces.partial.render": "customtcpanel",
-        editor.custom_toggle + "_input": "on",
-        "code_SUBMIT": "1",
-        "jakarta.faces.ViewState": editor.view_state,
-    }
+    # Whole-form serialization (ViewState + submit markers) like every
+    # other partial post; the submit marker is discovered, not hardcoded.
+    data = form_values(editor, {editor.custom_toggle + "_input": "on"})
+    data.update(
+        {
+            "jakarta.faces.partial.ajax": "true",
+            "jakarta.faces.source": editor.custom_toggle,
+            "jakarta.faces.partial.execute": editor.custom_toggle,
+            "jakarta.faces.partial.render": "customtcpanel",
+        }
+    )
     xml_text = post_partial(client, editor, data, "custom toggle")
     apply_view_state(editor, xml_text)
     panel = parse_updates(xml_text).get("customtcpanel", "")

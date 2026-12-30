@@ -15,7 +15,19 @@ from pathlib import Path
 
 import httpx
 
-from . import credentials, daily, leaderboards, medals, problems, session, solver, stats
+from . import (
+    codetests,
+    credentials,
+    daily,
+    leaderboards,
+    mcqtests,
+    medals,
+    problems,
+    scheduled,
+    session,
+    solver,
+    stats,
+)
 from .problems.learn_harvest import harvest_completed
 from .problems.solved import fetch_solved
 from .site_actions import ActionMethods
@@ -23,8 +35,13 @@ from .watch import BrowserWatch, watch_session
 
 
 class Skillrack(ActionMethods):
-    def __init__(self, client: httpx.Client | None = None, *, watch: bool = False,
-                 watch_dir: str | Path = "watch-shots") -> None:
+    def __init__(
+        self,
+        client: httpx.Client | None = None,
+        *,
+        watch: bool = False,
+        watch_dir: str | Path = "watch-shots",
+    ) -> None:
         self.client = client or session.new_client(session.saved_base_url())
         self.watch_enabled = watch
         self.watch_dir = watch_dir
@@ -45,8 +62,9 @@ class Skillrack(ActionMethods):
 
     @contextmanager
     def watch_context(self) -> Iterator[BrowserWatch | None]:
-        with watch_session(self.client, enabled=self.watch_enabled,
-                           shot_dir=self.watch_dir) as watcher:
+        with watch_session(
+            self.client, enabled=self.watch_enabled, shot_dir=self.watch_dir
+        ) as watcher:
             yield watcher
 
     def profile(self):
@@ -94,16 +112,32 @@ class Skillrack(ActionMethods):
     def sets(self, level: int, category: int, track: int):
         return problems.list_sets(self.client, level, category, track)
 
-    def problems_list(self, level: int, category: int, track: int,
-                      set_index: int, *, page=None):
+    def problems_list(
+        self, level: int, category: int, track: int, set_index: int, *, page=None
+    ):
         return problems.list_problems_cached(
-            self.client, level, category, track, set_index, page=page)
+            self.client, level, category, track, set_index, page=page
+        )
 
-    def problem(self, level: int, category: int, track: int, set_index: int,
-                *, problem_index=None, program_id=None):
+    def problem(
+        self,
+        level: int,
+        category: int,
+        track: int,
+        set_index: int,
+        *,
+        problem_index=None,
+        program_id=None,
+    ):
         return problems.get_problem_detail(
-            self.client, level, category, track, set_index,
-            problem_index=problem_index, program_id=program_id)
+            self.client,
+            level,
+            category,
+            track,
+            set_index,
+            problem_index=problem_index,
+            program_id=program_id,
+        )
 
     def completed_units(self, category: int, track: int, chapter: int):
         return harvest_completed(self.client, category, track, chapter)
@@ -114,38 +148,84 @@ class Skillrack(ActionMethods):
     def solved(self, kind: str = "tracks"):
         return fetch_solved(self.client, kind)
 
-    def leaderboard(self, board: str = "code", *, page: int | None = 0,
-                    ranking: str = "all"):
-        return leaderboards.fetch_board(
-            self.client, board, page=page, ranking=ranking
-        )
+    def leaderboard(
+        self, board: str = "code", *, page: int | None = 0, ranking: str = "all"
+    ):
+        return leaderboards.fetch_board(self.client, board, page=page, ranking=ranking)
 
     # -- Daily Challenge / Daily Test (httpx only; never mirrored) --
 
     def daily(self, kind: str = "DC"):
         return daily.get_daily(self.client, kind)
 
-    def open_daily(self, kind: str = "DC", *, captcha_answer=None,
-                   captcha_prompt=None, captcha_out=None, captcha_dir=None):
+    def open_daily(
+        self,
+        kind: str = "DC",
+        *,
+        captcha_answer=None,
+        captcha_prompt=None,
+        captcha_out=None,
+        captcha_dir=None,
+    ):
         """Open the daily editor (captcha gate only; saves/runs nothing)."""
         editor = daily.open_daily(
-            self.client, kind, captcha_answer=captcha_answer,
-            captcha_prompt=captcha_prompt, captcha_out=captcha_out,
-            captcha_dir=captcha_dir)
+            self.client,
+            kind,
+            captcha_answer=captcha_answer,
+            captcha_prompt=captcha_prompt,
+            captcha_out=captcha_out,
+            captcha_dir=captcha_dir,
+        )
         self.save()
         return editor
 
-    def solve_daily(self, kind: str = "DC", *, code=None, custom=None,
-                    captcha_answer=None, captcha_prompt=None,
-                    captcha_out=None, captcha_dir=None):
+    def solve_daily(
+        self,
+        kind: str = "DC",
+        *,
+        code=None,
+        custom=None,
+        captcha_answer=None,
+        captcha_prompt=None,
+        captcha_out=None,
+        captcha_dir=None,
+    ):
         """Open + Save/Run (a real run submits today's attempt)."""
         editor = self.open_daily(
-            kind, captcha_answer=captcha_answer,
-            captcha_prompt=captcha_prompt, captcha_out=captcha_out,
-            captcha_dir=captcha_dir)
+            kind,
+            captcha_answer=captcha_answer,
+            captcha_prompt=captcha_prompt,
+            captcha_out=captcha_out,
+            captcha_dir=captcha_dir,
+        )
         result = solver.run_solution(self.client, editor, code=code, custom=custom)
         self.save()
         return result
+
+    # -- Scheduled code tests (httpx only; real Run submits each challenge) --
+
+    def scheduled_code_tests(self):
+        return codetests.list_scheduled(self.client)
+
+    def solve_scheduled_code_test(self, *, index=None, ref_id=None, **kwargs):
+        """Solve an already-scheduled code test (state-changing)."""
+        outcomes = codetests.solve_test(
+            self.client, index=index, ref_id=ref_id, **kwargs
+        )
+        self.save()
+        return outcomes
+
+    def mcq_catalogue(self, category: str = "f", *, page: int | None = None):
+        return mcqtests.fetch_catalogue(self.client, category, page=page)
+
+    def scheduled_mcq_tests(self):
+        return scheduled.list_scheduled(self.client, mcqtests.McqTestError)
+
+    def take_scheduled_mcq(self, *, index=None, ref_id=None):
+        """Open a scheduled MCQ test's instructions (does not start it)."""
+        info, html = mcqtests.take_mcq_test(self.client, index=index, ref_id=ref_id)
+        self.save()
+        return info, html
 
     def medals(self, **kwargs):
         return medals.fetch_medals(self.client, **kwargs)
@@ -167,4 +247,5 @@ class Skillrack(ActionMethods):
 
     def time_questions(self, mins="1", secs="30", recent="25"):
         return stats.score.fetch_time_questions(
-            self.client, mins=mins, secs=secs, recent=recent)
+            self.client, mins=mins, secs=secs, recent=recent
+        )

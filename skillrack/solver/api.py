@@ -58,26 +58,54 @@ def save_solution(
     return result_text(updates)
 
 
+def resolve_language(editor: Editor, lang: str | None = None) -> str:
+    """Resolve a language hint (value, label, or label prefix) to its value.
+
+    ``None`` keeps the editor's selected language. Raises ``SolverError``
+    listing available languages when nothing matches -- language values
+    are page-specific, so callers should pass labels, never raw values.
+    """
+    if not lang:
+        return editor.selected_language or ""
+    for option in editor.languages:
+        if (
+            lang == option.value
+            or lang.lower() == option.label.lower()
+            or option.label.lower().startswith(lang.lower())
+        ):
+            return option.value
+    available = (
+        ", ".join(f"{opt.label} ({opt.value})" for opt in editor.languages) or "none"
+    )
+    raise SolverError(f"unknown language {lang!r} (available: {available})")
+
+
 def solutions_for(editor: Editor, lang: str | None = None) -> dict[str, str]:
     """``editor.solutions`` filtered by a language hint (value/label/prefix)."""
     if not lang:
         return dict(editor.solutions)
-    value = lang
-    for option in editor.languages:
-        if (lang == option.value or lang.lower() == option.label.lower()
-                or option.label.lower().startswith(lang.lower())):
-            value = option.value
-            break
+    try:
+        value = resolve_language(editor, lang)
+    except SolverError:
+        return {}
     label = next((opt.label for opt in editor.languages if opt.value == value), None)
     wanted = (label or lang).split()[0].lower()  # labels: "C ( gcc 8.x)"; keys: "C"
     return {k: v for k, v in editor.solutions.items() if k.lower() == wanted}
 
 
 def view_solution(
-    client: httpx.Client, level: int, category: int, track: int, set_index: int,
-    *, problem_index: int | None = None, program_id: int | None = None,
-    lang: str | None = None, captcha_answer: str | None = None,
-    captcha_prompt=None, captcha_out: str | None = None,
+    client: httpx.Client,
+    level: int,
+    category: int,
+    track: int,
+    set_index: int,
+    *,
+    problem_index: int | None = None,
+    program_id: int | None = None,
+    lang: str | None = None,
+    captcha_answer: str | None = None,
+    captcha_prompt=None,
+    captcha_out: str | None = None,
     captcha_dir: str | None = None,
 ) -> dict[str, str]:
     """Open the editor (saves/runs nothing); return its View Solution code.
@@ -87,12 +115,27 @@ def view_solution(
     points on the site -- use on solved problems or test accounts only.
     """
     editor = open_editor(
-        client, level, category, track, set_index,
-        problem_index=problem_index, program_id=program_id,
-        captcha_answer=captcha_answer, captcha_prompt=captcha_prompt,
-        captcha_out=captcha_out, captcha_dir=captcha_dir)
+        client,
+        level,
+        category,
+        track,
+        set_index,
+        problem_index=problem_index,
+        program_id=program_id,
+        captcha_answer=captcha_answer,
+        captcha_prompt=captcha_prompt,
+        captcha_out=captcha_out,
+        captcha_dir=captcha_dir,
+    )
     return solutions_for(editor, lang)
 
 
-__all__ = ["open_editor", "run_solution", "save_solution", "solutions_for",
-           "toggle_custom", "view_solution"]
+__all__ = [
+    "open_editor",
+    "resolve_language",
+    "run_solution",
+    "save_solution",
+    "solutions_for",
+    "toggle_custom",
+    "view_solution",
+]

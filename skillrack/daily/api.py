@@ -8,7 +8,7 @@ from pathlib import Path
 import httpx
 
 from ..htmltext import html_to_text
-from ..problems.nav import get_html
+from ..nav import get_html as _get_html
 from ..problems.parsers_detail import parse_problem_detail
 from ..solver.captcha_entry import CaptchaPrompt, submit_captcha
 from ..solver.models import Editor
@@ -58,7 +58,9 @@ def parse_daily(html: str, kind: str = "DC") -> DailyProgram:
 
 
 def get_daily(client: httpx.Client, kind: str = "DC") -> DailyProgram:
-    html = get_html(client, daily_path(kind), DAILY_KINDS[normalize_kind(kind)])
+    html = _get_html(
+        client, daily_path(kind), DAILY_KINDS[normalize_kind(kind)], DailyError
+    )
     return parse_daily(html, kind)
 
 
@@ -77,7 +79,7 @@ def open_daily(
     """
     path = daily_path(kind)
     key = normalize_kind(kind)
-    html = get_html(client, path, DAILY_KINDS[key])
+    html = _get_html(client, path, DAILY_KINDS[key], DailyError)
     program = parse_daily(html, key)
     if program.completed or program.detail is None:
         raise DailyCompleted(key)

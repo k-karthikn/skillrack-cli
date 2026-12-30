@@ -7,7 +7,13 @@ from collections.abc import Callable
 
 import httpx
 
-from ..partial import DEFAULT_POLL_ID, find_poll_id, is_success, is_terminal
+from ..partial import (
+    DEFAULT_POLL_ID,
+    find_poll_id,
+    is_success,
+    is_terminal,
+    partial_updates,
+)
 from ..problems.list_cache import clear_problem_list_cache
 from .models import Editor, RunResult, SolverError
 from .payload import pf_list, post_snapshot
@@ -28,12 +34,13 @@ def _poll_run(
 ) -> RunResult:
     polls = 0
     last_text = initial_text
+    last_updates: dict[str, str] = {}
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
         sleep(poll_interval_s)
         poll_overrides = dict(overrides)
         poll_overrides[poll_id] = poll_id
-        _xml, last_text = post_run(
+        xml, last_text = post_run(
             client,
             editor,
             poll_overrides,
@@ -42,12 +49,16 @@ def _poll_run(
             render="progresspanel hintsoln",
             what="run poll",
         )
+        last_updates = partial_updates(xml)
         polls += 1
         if is_terminal(last_text):
             return RunResult(
-                last_text, is_success(last_text), custom=custom, polls=polls
+                last_text, is_success(last_text), custom=custom, polls=polls,
+                updates=last_updates,
             )
-    return RunResult(last_text, None, custom=custom, polls=polls)
+    return RunResult(
+        last_text, None, custom=custom, polls=polls, updates=last_updates
+    )
 
 
 def _validate_run(
@@ -117,9 +128,13 @@ def run_solution(
     xml_text, text = _start_run(
         client, editor, overrides, code=code, language=language
     )
+    updates = partial_updates(xml_text)
     if is_terminal(text):
         return _run_result(
-            RunResult(text, is_success(text), custom=custom is not None),
+            RunResult(
+                text, is_success(text), custom=custom is not None,
+                updates=updates,
+            ),
             custom,
         )
     poll_id = find_poll_id(xml_text) or DEFAULT_POLL_ID
