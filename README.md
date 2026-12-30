@@ -6,12 +6,24 @@ the client itself).
 
 ## Install
 
-Requires Python ≥3.11. Install from PyPI:
+Python 3.11+ (pip):
 
 ```sh
 pip install skillrack
 # or: uv add skillrack
 skillrack-cli --help
+```
+
+Standalone binary (Linux; Windows uses `install.ps1`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/k-karthikn/skillrack-cli/main/scripts/install.sh | bash
+```
+
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/k-karthikn/skillrack-cli/main/scripts/install.ps1 | iex
 ```
 
 For development from this repo:
