@@ -20,7 +20,7 @@ Evidence captured with Playwright (`playwright-cli -s=skillrack --headed --persi
 | 9. Platform support | [09-platforms.md](09-platforms.md) | cross-platform matrix, credential-file fallback, non-fatal captcha fallback, watch platform rules, device checklist |
 | 10. Manual test record | [10-manual-tests.md](10-manual-tests.md) | per-level end-to-end command checklist (how the CLI was verified by hand) |
 | 11. Releasing | [11-releasing.md](11-releasing.md) | tag → tests → build → PyPI (Trusted Publishing); PyPI-only (no GitHub Release/binaries) |
-| 12. Binary install/update | [12-binary-install-update.md](12-binary-install-update.md) | RETIRED as release channel (historical design notes) |
+| 12. Binary install/update | [12-binary-install-update.md](12-binary-install-update.md) | One-line installers + release zips (historical design notes at end) |
 | 13. Code quality | [13-code-quality.md](13-code-quality.md) | audit rules: dead code, dedupe, constants, error logging, style, verification |
 | 14. Network verification | [14-network-verification.md](14-network-verification.md) | live transport evidence (2026-12-25): Cloudflare edge, HTTP/1.1-only ALPN, cookie set, 303 login, query-dropping POSTs, Ajax paging, missing security headers, mixed-content logo |
 | — | [harvest-prompt.md](harvest-prompt.md) | reusable task brief for harvesting Level-N programs into the solutions repo |

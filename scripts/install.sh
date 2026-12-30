@@ -18,10 +18,6 @@ case "$OS" in
   *) die "unsupported OS '$OS' (Windows: use install.ps1)" ;;
 esac
 
-fetch() { # fetch URL to stdout
-  if command -v curl >/dev/null 2>&1; then curl -fsSL "$1";
-  else wget -qO- "$1"; fi
-}
 download() { # download URL DEST
   if command -v curl >/dev/null 2>&1; then curl -fsSL -o "$2" "$1";
   else wget -qO "$2" "$1"; fi
