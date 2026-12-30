@@ -17,13 +17,13 @@ produced by the `github-release` job and attached to the GitHub Release.
 Linux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/k-karthikn/skillrack-cli/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/k-karthikn/skillrack-cli/master/scripts/install.sh | bash
 ```
 
 Windows (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/k-karthikn/skillrack-cli/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/k-karthikn/skillrack-cli/master/scripts/install.ps1 | iex
 ```
 
 - POSIX script: downloads `skillrack-cli-ubuntu-latest.zip` from
@@ -40,8 +40,9 @@ irm https://raw.githubusercontent.com/k-karthikn/skillrack-cli/main/scripts/inst
   core deps (including Pillow for the bitmap captcha decoder); watch
   degrades gracefully without Playwright. Android/Termux uses the pip
   wheel (glibc binaries cannot run on Android/Bionic).
-- The repo must be **public** for the raw `install.*` URLs and
-  `releases/latest/download` assets to resolve for unauthenticated users.
+- The repo is public, so the raw `install.*` URLs (on the default
+  `master` branch) and `releases/latest/download` assets resolve without
+  auth.
 
 ## Current limitations (simplified channel)
 

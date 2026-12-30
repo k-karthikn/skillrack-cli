@@ -17,13 +17,13 @@ skillrack-cli --help
 Standalone binary (Linux; Windows uses `install.ps1`):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/k-karthikn/skillrack-cli/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/k-karthikn/skillrack-cli/master/scripts/install.sh | bash
 ```
 
 Windows (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/k-karthikn/skillrack-cli/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/k-karthikn/skillrack-cli/master/scripts/install.ps1 | iex
 ```
 
 For development from this repo:
