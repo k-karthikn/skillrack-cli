@@ -95,6 +95,8 @@ jobs:
         run: |
           cd binaries
           for d in */; do
+            # upload/download-artifact drops file modes; restore +x for Linux
+            if [ -f "$d/skillrack-cli" ]; then chmod +x "$d/skillrack-cli"; fi
             (cd "$d" && zip -qr "../$(basename "$d").zip" .)
           done
       - uses: softprops/action-gh-release@v2

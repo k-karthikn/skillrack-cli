@@ -45,6 +45,7 @@ fi
 
 BIN="$ROOT/skillrack-cli"
 [ -f "$BIN" ] || die "artifact has no skillrack-cli at root"
+chmod +x "$BIN"
 "$BIN" --version >/dev/null || die "downloaded binary failed smoke test (--version)"
 mkdir -p "$BIN_DIR"
 ln -sf "$BIN" "$BIN_DIR/skillrack-cli"
